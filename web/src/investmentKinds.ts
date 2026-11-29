@@ -195,11 +195,11 @@ export interface WorthSegment {
 }
 
 /** A kind's own colour: gold is gold, silver is silver-grey, retirement purple. */
-export const KIND_COLORS: Record<string, string> = { stock: "#2b6cde", fund: "#0f8f6e", gold: "#d9a21b", silver: "#94a3b8", crypto: "#e07a4f", retirement: "#7a5ea8", other: "#6b7280" };
+export const KIND_COLORS: Record<string, string> = { stock: "var(--d-blue)", fund: "var(--d-teal)", gold: "var(--d-yellow)", silver: "var(--d-gray)", crypto: "var(--d-orange)", retirement: "var(--d-green)", other: "color-mix(in oklab, var(--d-gray) 55%, var(--surface))" };
 /** For a kind you added, in the order they appear. */
-export const EXTRA_KIND_COLORS = ["#c2457a", "#4f8fd6", "#b3489e", "#1f3f7a", "#c0573f"];
-/** Broker accounts share a green ramp, so they read as "in a broker" against the kinds' own hues. */
-export const BROKER_COLORS = ["#1f8a5b", "#3fa476", "#6bbf94", "#92d1b0", "#b3e0c8"];
+export const EXTRA_KIND_COLORS = ["var(--d-pink)", "var(--d-mint)", "var(--d-purple)", "var(--d-brown)", "color-mix(in oklab, var(--d-blue) 55%, var(--surface))"];
+/** Broker accounts share an indigo ramp, so they read as "in a broker" against the kinds' own hues. */
+export const BROKER_COLORS = ["var(--d-indigo)", "color-mix(in oklab, var(--d-indigo) 80%, var(--surface))", "color-mix(in oklab, var(--d-indigo) 62%, var(--surface))", "color-mix(in oklab, var(--d-indigo) 46%, var(--surface))", "color-mix(in oklab, var(--d-indigo) 32%, var(--surface))"];
 
 /**
  * The stacked bar of what you hold: each broker account, and each kind outside a broker (never merged into one "other"), biggest

@@ -17,5 +17,7 @@ export default defineConfig({
     testTimeout: 30_000,
     hookTimeout: 30_000,
     setupFiles: ["./test/setup.ts"],
+    // The contrast test reads the stylesheet as text (index.css?raw); Vitest blanks CSS files unless they are let through.
+    css: { include: [/web\/src\/index\.css/] },
   },
 });

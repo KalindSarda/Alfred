@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BLUE, barColor, LONG_TERM } from "../palette";
+import { BLUE, barColor, LONG_TERM, statusInk } from "../palette";
 import { NEED_COLORS, SAVINGS_COLOR, WANT_COLORS } from "../cashflow";
 import { type FormEvent, useState } from "react";
 import { type EmergencyFund, type FireView, type FoundationRow, type Flows, type FundTarget, type MoneyHealth, type Settings, type TransferView, api, describeError } from "../api";
@@ -217,7 +217,7 @@ function EmergencyCard() {
     <Card id="emergency" className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-medium">Emergency fund</h2>
-        <button type="button" className="min-h-11 text-sm text-brand" onClick={() => setEditing(true)}>
+        <button type="button" className="min-h-11 text-sm text-accent" onClick={() => setEditing(true)}>
           Settings
         </button>
       </div>
@@ -358,7 +358,7 @@ function FoundationRowView({ r }: { r: FoundationRow }) {
           {r.title}
           {r.status === "attention" && <span className="ml-2 rounded-full bg-warn-bg px-2 py-0.5 text-xs font-medium text-warn-ink">Needs attention</span>}
         </p>
-        <p className="shrink-0 text-sm tabular-nums">{r.pct !== null ? <span className="font-medium" style={{ color: barColor(r) }}>{r.pct}%</span> : <span className={r.status === "ok" ? "font-medium text-good" : "text-soft"}>{r.status === "ok" ? "In place" : "See below"}</span>}</p>
+        <p className="shrink-0 text-sm tabular-nums">{r.pct !== null ? <span className="font-medium" style={{ color: statusInk(r) }}>{r.pct}%</span> : <span className={r.status === "ok" ? "font-medium text-good" : "text-soft"}>{r.status === "ok" ? "In place" : "See below"}</span>}</p>
       </div>
       {r.pct !== null && (
         <div className="h-2 overflow-hidden rounded-full bg-sunk" role="img" aria-label={`${r.title}: ${r.pct}% done`}>
@@ -408,7 +408,7 @@ function FoundationsCard() {
     <Card id="foundations" className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-medium">Your foundations</h2>
-        <button type="button" className="min-h-11 text-sm text-brand" onClick={() => setEditing(true)}>
+        <button type="button" className="min-h-11 text-sm text-accent" onClick={() => setEditing(true)}>
           Settings
         </button>
       </div>
@@ -551,7 +551,7 @@ function FireCard() {
     <Card id="fire" className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-medium">Financial independence</h2>
-        <button type="button" className="min-h-11 text-sm text-brand" onClick={() => setEditing(true)}>
+        <button type="button" className="min-h-11 text-sm text-accent" onClick={() => setEditing(true)}>
           Assumptions
         </button>
       </div>

@@ -15,7 +15,7 @@ export interface NavItem {
   view?: { of: "plan" | "money"; is: string };
 }
 
-export type NavIcon = "cashflow" | "transactions" | "accounts" | "budgets" | "grid";
+export type NavIcon = "home" | "transactions" | "accounts" | "budgets" | "grid";
 
 export interface NavSection {
   hub: Hub;
@@ -28,7 +28,7 @@ const plan = (id: string, label: string, view: string): NavItem => ({ id, label,
 const money = (id: string, label: string, view: string): NavItem => ({ id, label, to: view === "accounts" ? "/money" : `/money?view=${view}`, path: "/money", view: { of: "money", is: view } });
 
 export const NAV: NavSection[] = [
-  { hub: "today", label: "Today", icon: "cashflow", items: [{ id: "today", label: "Today", to: "/", path: "/" }] },
+  { hub: "today", label: "Home", icon: "home", items: [{ id: "today", label: "Home", to: "/", path: "/" }] },
   {
     hub: "activity",
     label: "Activity",

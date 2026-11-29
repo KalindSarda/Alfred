@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
 import { api, describeError } from "../api";
-import { Orb } from "../components/Alfred";
+import { Orb } from "../components/Orb";
 import { inviteEmailFromHash } from "../invite";
 import { clearInviteHash } from "../inviteUrl";
 import { Button, ErrorText, Field, inputClass } from "../components/ui";
@@ -55,7 +55,7 @@ export function Login() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
       <header className="text-center">
-        <Orb className="mx-auto mb-4 size-12" />
+        <Orb size={56} className="mx-auto mb-4 block" />
         <h1 className="text-4xl">Alfred</h1>
         <p className="mt-1 text-sm text-soft">Your personal ledger. Sign in with a one-time code.</p>
       </header>

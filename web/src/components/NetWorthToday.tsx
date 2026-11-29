@@ -48,14 +48,14 @@ export function NetWorthToday({ overview }: { overview: BalanceOverview }) {
         </svg>
       )}
 
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="mt-2 flex min-h-11 w-full items-center justify-between text-sm text-brand">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="mt-2 flex min-h-11 w-full items-center justify-between text-sm text-accent">
         {open ? "Hide the breakdown" : "What makes it up"}
         <Chevron open={open} />
       </button>
       {open && (
         <>
           <NetWorthDetails overview={overview} />
-          <Link to="/money" className="mt-2 inline-flex min-h-11 items-center text-sm text-brand">
+          <Link to="/money" className="mt-2 inline-flex min-h-11 items-center text-sm text-accent">
             Open Money
           </Link>
         </>

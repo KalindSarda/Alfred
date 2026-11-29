@@ -204,7 +204,7 @@ function DebtBlock({ debt, person }: { debt: Debt; person: Person }) {
               </span>
               <button
                 type="button"
-                className="min-h-11 px-2 text-brand"
+                className="min-h-11 px-2 text-accent"
                 onClick={() => {
                   if (window.confirm("Remove this repayment? The bank entry made with it is removed too.")) void run(() => api.del(`/api/debts/${debt.id}/payments/${p.id}`), "Repayment removed.");
                 }}

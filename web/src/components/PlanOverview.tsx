@@ -25,7 +25,7 @@ function Summary({ to, title, icon, color, children }: { to: string; title: stri
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-3">
           <span className="font-medium">{title}</span>
-          <span className="text-sm text-brand">Open →</span>
+          <span className="text-sm text-accent">Open →</span>
         </span>
         <span className="mt-0.5 block space-y-1.5 text-sm text-soft">{children}</span>
       </span>
@@ -56,7 +56,7 @@ export function PlanOverview() {
         <Card id="foundations" className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-display text-lg">Your foundations</h2>
-            <Link to={planPath("foundations")} className="text-sm text-brand hover:underline">
+            <Link to={planPath("foundations")} className="text-sm text-accent hover:underline">
               Open →
             </Link>
           </div>
@@ -95,7 +95,7 @@ export function PlanOverview() {
       )}
 
       {fire && (
-        <Summary to={planPath("foundations")} title="Independence" icon="sunrise" color="#7a5ea8">
+        <Summary to={planPath("foundations")} title="Independence" icon="sunrise" color={LONG_TERM}>
           {fire.numberPaise != null && fire.progressPct != null ? (
             <>
               <span className="block">
@@ -111,7 +111,7 @@ export function PlanOverview() {
       )}
 
       {cover && (
-        <Summary to={planPath("protection")} title="Protection" icon="heart" color="#0f8f6e">
+        <Summary to={planPath("protection")} title="Protection" icon="heart" color="var(--d-teal)">
           <span className="block">
             {cover.policies.length === 0 ? "No cover recorded." : `${cover.policies.length} ${cover.policies.length === 1 ? "policy" : "policies"} recorded.`}
             {topGap ? ` ${topGap.title}.` : cover.policies.length > 0 ? " No gaps found." : ""}
@@ -120,7 +120,7 @@ export function PlanOverview() {
       )}
 
       {budgets && (
-        <Summary to={planPath("budgets")} title="Budgets" icon="pie" color="#d98a1f">
+        <Summary to={planPath("budgets")} title="Budgets" icon="pie" color="var(--d-orange)">
           <span className="block">
             {budgets.items.length === 0
               ? "No monthly limits set yet."
@@ -130,14 +130,14 @@ export function PlanOverview() {
       )}
 
       {goals && (
-        <Summary to={planPath("goals")} title="Savings goals" icon="target" color="#c2457a">
+        <Summary to={planPath("goals")} title="Savings goals" icon="target" color="var(--d-pink)">
           <span className="block">
             {goals.goals.length === 0 ? "No goals yet." : `${rupeesCompact(goals.setAsidePaise)} put toward ${goals.goals.length} ${goals.goals.length === 1 ? "goal" : "goals"}`}
           </span>
         </Summary>
       )}
 
-      <Summary to={planPath("recurring")} title="Recurring entries" icon="repeat" color="#6b7280">
+      <Summary to={planPath("recurring")} title="Recurring entries" icon="repeat" color="var(--d-gray)">
         <span className="block">Rent, subscriptions, salary and SIPs added on their day.</span>
       </Summary>
     </div>

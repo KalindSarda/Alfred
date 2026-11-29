@@ -29,7 +29,7 @@ function BudgetRow({ item, from, to, color, onEdit }: { item: BudgetItem; from: 
           {color && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full" style={{ background: color }} />}
           {item.categoryName}
         </Link>
-        <button type="button" onClick={onEdit} className="min-h-11 shrink-0 px-2 text-sm font-medium text-brand">
+        <button type="button" onClick={onEdit} className="min-h-11 shrink-0 px-2 text-sm font-medium text-accent">
           Edit
         </button>
       </div>

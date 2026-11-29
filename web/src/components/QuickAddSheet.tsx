@@ -1,9 +1,10 @@
 import { TxnForm } from "./TxnForm";
 import { Sheet } from "./ui";
 
-export function QuickAddSheet({ onClose }: { onClose: () => void }) {
+/** The New-transaction sheet. `origin` is where it grows from (the button that opened it); null when there is no such point. */
+export function QuickAddSheet({ onClose, origin = null }: { onClose: () => void; origin?: { x: number; y: number } | null }) {
   return (
-    <Sheet title="New transaction" onClose={onClose}>
+    <Sheet title="New transaction" onClose={onClose} origin={origin}>
       <TxnForm onDone={onClose} />
     </Sheet>
   );

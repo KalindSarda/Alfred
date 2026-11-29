@@ -54,7 +54,7 @@ function RefreshResultView({ result }: { result: PriceRefresh }) {
             ))}
           </ul>
           {moved.length > 5 && (
-            <button type="button" className="min-h-11 text-sm text-brand" onClick={() => setAll((v) => !v)}>
+            <button type="button" className="min-h-11 text-sm text-accent" onClick={() => setAll((v) => !v)}>
               {all ? "Show fewer" : `Show all ${moved.length}`}
             </button>
           )}

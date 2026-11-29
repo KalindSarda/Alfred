@@ -228,7 +228,7 @@ function PlanSheet({ plan, onClose }: { plan: EmiPlan | null; onClose: () => voi
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="text-sm font-medium">Each month</p>
                   {typedOver && (
-                    <button type="button" className="min-h-11 text-sm text-brand" onClick={() => setEdits({})}>
+                    <button type="button" className="min-h-11 text-sm text-accent" onClick={() => setEdits({})}>
                       Reset to calculated
                     </button>
                   )}
@@ -385,7 +385,7 @@ function Schedule({ plan, statement }: { plan: EmiPlan; statement: { statementDa
                 {plan.status !== "cancelled" && (
                   <button
                     type="button"
-                    className="min-h-11 px-2 text-brand"
+                    className="min-h-11 px-2 text-accent"
                     onClick={() => {
                       setEditing(r.n);
                       setValue(paiseToInput(r.amountPaise));

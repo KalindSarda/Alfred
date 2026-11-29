@@ -30,7 +30,7 @@ export function FilterSheet({ filters, accounts, categories, onChange, onClose }
   );
 
   return (
-    <Sheet title="Filters" onClose={onClose}>
+    <Sheet title="Filters" onClose={onClose} guard={false}>
       <div className="space-y-5">
         <Field label="Period">
           <select

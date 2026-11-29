@@ -127,7 +127,7 @@ export function PeopleCard() {
                 {people.data.invites.map((i) => (
                   <li key={i.id} className="flex min-h-11 items-center justify-between gap-3 py-1">
                     <span className="min-w-0 truncate text-sm">{i.name ? `${i.name} (${i.email})` : i.email}</span>
-                    <button type="button" className="min-h-11 shrink-0 px-2 text-sm font-medium text-brand" disabled={withdraw.isPending} onClick={() => withdraw.mutate(i.id)}>
+                    <button type="button" className="min-h-11 shrink-0 px-2 text-sm font-medium text-accent" disabled={withdraw.isPending} onClick={() => withdraw.mutate(i.id)}>
                       Withdraw
                     </button>
                   </li>

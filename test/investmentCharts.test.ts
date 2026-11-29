@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Holding, PriceOutcome, TrendPoint, TrendSeries } from "../web/src/api";
 import { gainAt, gainBars, netPutIn, pointLabel, seriesColors, stackColumn, worthPaths, xAt, yAt } from "../web/src/investmentCharts";
+import { EXTRA_KIND_COLORS, KIND_COLORS } from "../web/src/investmentKinds";
 import { changeLines } from "../web/src/priceChanges";
 
 const point = (over: Partial<TrendPoint> = {}): TrendPoint => ({ asOf: "2026-10-27", worthPaise: 0, putInPaise: 0, soldPaise: 0, addedPaise: 0, growthPaise: 0, ...over });
@@ -59,14 +60,14 @@ describe("stacked columns", () => {
     expect(stackColumn(series, 1, 1000, 100).map((s) => s.key)).toEqual(["stock"]);
   });
 
-  it("colours a known kind as the rest of the app does, a kind of your own from the spare ones, and brokers in green", () => {
+  it("colours a known kind as the rest of the app does, a kind of your own from the spare ones, and brokers in their own ramp", () => {
     const own: TrendSeries[] = [{ key: "abc123", name: "Silver", worthPaise: [1] }, { key: "zzz", name: "Art", worthPaise: [1] }];
     const kinds = seriesColors([...series, ...own], "kind");
-    expect(kinds[0]).toBe("#2b6cde");
-    expect(kinds[1]).toBe("#d9a21b");
-    expect(kinds[2]).toBe("#94a3b8");
-    expect(kinds[3]).toBe("#c2457a");
-    expect(seriesColors([{ key: "none", name: "Not in a broker account", worthPaise: [1] }], "broker")).toEqual(["#6b7280"]);
+    expect(kinds[0]).toBe(KIND_COLORS.stock);
+    expect(kinds[1]).toBe(KIND_COLORS.gold);
+    expect(kinds[2]).toBe(KIND_COLORS.silver);
+    expect(kinds[3]).toBe(EXTRA_KIND_COLORS[0]);
+    expect(seriesColors([{ key: "none", name: "Not in a broker account", worthPaise: [1] }], "broker")).toEqual(["var(--d-gray)"]);
   });
 });
 

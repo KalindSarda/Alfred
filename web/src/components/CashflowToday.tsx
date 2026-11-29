@@ -1,11 +1,14 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { barSegments, buildFlow, categoryStyles } from "../cashflow";
 import { rupeesCompact, shortDate } from "../format";
 import { useCashflow, useCategories } from "../queries";
 import { FlowLegend } from "./FlowLegend";
 import { Link } from "../router";
-import { Sankey } from "./Sankey";
-import { Amount, Card, Empty, Sheet } from "./ui";
+import { Amount, Card, Empty, Sheet, Spinner } from "./ui";
+
+// The diagram (and the d3 code behind it) loads when the full flow is first opened.
+const Sankey = lazy(() => import("./Sankey").then((m) => ({ default: m.Sankey })));
+
 
 /**
  * This month at a glance: income, spending and what is left, then one stacked bar of where it went with a legend.
@@ -26,7 +29,7 @@ export function CashflowToday({ period }: { period: string }) {
         {d && (
           <span className="text-sm text-soft">
             {shortDate(d.period.from)} – {shortDate(d.period.to)} ·{" "}
-            <Link to="/settings#month" className="text-brand hover:underline">
+            <Link to="/settings#month" className="text-accent hover:underline">
               month start
             </Link>
           </span>
@@ -78,10 +81,10 @@ export function CashflowToday({ period }: { period: string }) {
               </ul>
               <FlowLegend />
               <div className="mt-1 flex items-center justify-between">
-                <button type="button" onClick={() => setFull(true)} className="min-h-11 text-sm text-brand">
+                <button type="button" onClick={() => setFull(true)} className="min-h-11 text-sm text-accent">
                   Full flow
                 </button>
-                <Link to="/trends" className="flex min-h-11 items-center text-sm text-brand">
+                <Link to="/trends" className="flex min-h-11 items-center text-sm text-accent">
                   More charts →
                 </Link>
               </div>
@@ -92,7 +95,9 @@ export function CashflowToday({ period }: { period: string }) {
 
       {full && model && (
         <Sheet title="Where the money went" wide onClose={() => setFull(false)}>
-          <Sankey model={model} />
+          <Suspense fallback={<Spinner label="Loading the diagram" />}>
+            <Sankey model={model} />
+          </Suspense>
           <FlowLegend />
         </Sheet>
       )}

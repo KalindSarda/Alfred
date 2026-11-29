@@ -15,7 +15,7 @@ function rowFilters(data: Cashflow, row: CashflowRow, type: "income" | "expense"
   return row.key === "" ? base : { ...base, q: row.name };
 }
 
-const BAR_COLORS = ["bg-brand", "bg-orb", "bg-brass", "bg-good", "bg-soft"];
+const BAR_COLORS = ["bg-brand", "bg-d-indigo", "bg-brass", "bg-good", "bg-soft"];
 const COLLAPSED = 6;
 
 function List({ data, rows, type }: { data: Cashflow; rows: CashflowRow[]; type: "income" | "expense" }) {
@@ -62,7 +62,7 @@ function List({ data, rows, type }: { data: Cashflow; rows: CashflowRow[]; type:
         })}
       </ul>
       {rows.length > COLLAPSED && (
-        <button type="button" className="mt-3 min-h-11 text-sm text-brand hover:underline" onClick={() => setAll((v) => !v)}>
+        <button type="button" className="mt-3 min-h-11 text-sm text-accent hover:underline" onClick={() => setAll((v) => !v)}>
           {all ? "Show fewer" : `Show all ${rows.length}`}
         </button>
       )}

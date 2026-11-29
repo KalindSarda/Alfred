@@ -154,14 +154,14 @@ export function Accounts() {
                 {overview.data.owedToYouPaise > 0 && overview.data.youOwePaise > 0 && " · "}
                 {overview.data.youOwePaise > 0 && <>you owe {rupees(overview.data.youOwePaise)}</>}
               </span>
-              <span className="font-medium text-brand">Commitments →</span>
+              <span className="font-medium text-accent">Commitments →</span>
             </Link>
           )}
           {banks.length > 0 && (
             <Card pad="p-0">
               <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-1">
                 <h2 className="text-sm font-medium text-soft">Bank accounts</h2>
-                <button type="button" onClick={() => setChecking(true)} className="min-h-11 text-sm font-medium text-brand hover:underline">
+                <button type="button" onClick={() => setChecking(true)} className="min-h-11 text-sm font-medium text-accent hover:underline">
                   Check balance
                 </button>
               </div>
@@ -193,7 +193,7 @@ export function Accounts() {
             <Card pad="p-0">
               <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-1">
                 <h2 className="text-sm font-medium text-soft">Credit cards</h2>
-                <button type="button" onClick={() => setCheckingStatement(true)} className="min-h-11 text-sm font-medium text-brand hover:underline">
+                <button type="button" onClick={() => setCheckingStatement(true)} className="min-h-11 text-sm font-medium text-accent hover:underline">
                   Check statement
                 </button>
               </div>

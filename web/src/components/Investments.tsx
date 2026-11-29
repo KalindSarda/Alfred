@@ -1019,7 +1019,7 @@ function HoldingButtons({ h, onAct }: { h: Holding; onAct: (what: Act) => void }
           {repeating.repeat.slice(1)}
           {repeating.status === "paused" ? " (paused)" : ""}
           {repeating.pensionPaise > 0 ? ` and ${rupees(repeating.pensionPaise)} to ${repeating.pensionHoldingName ?? "pension"}` : ""} ·{" "}
-          <Link to="/plan?view=recurring" className="text-brand hover:underline">
+          <Link to="/plan?view=recurring" className="text-accent hover:underline">
             Manage
           </Link>
         </p>
@@ -1176,7 +1176,7 @@ function PurchaseList({ purchases, investedPaise, unitLabel, showHolding, holdin
         ))}
       </ul>
       {purchases.length > PURCHASES && (
-        <button type="button" className="mt-2 min-h-11 text-sm text-brand" onClick={() => setAll((v) => !v)}>
+        <button type="button" className="mt-2 min-h-11 text-sm text-accent" onClick={() => setAll((v) => !v)}>
           {all ? "Show fewer" : `Show all ${purchases.length}`}
         </button>
       )}
@@ -1222,7 +1222,7 @@ function PartnerSection({ h, shared, onAct }: { h: Holding; shared: NonNullable<
                   {e.kind === "in" ? "Put in" : "Paid out"} {rupees(e.amountPaise)} · {shortDate(e.date)}
                   {e.bank ? " · through your bank" : " · no bank entry"}
                 </span>
-                <button type="button" className="min-h-11 text-brand" onClick={() => setEditing({ partner: p, entry: e })}>
+                <button type="button" className="min-h-11 text-accent" onClick={() => setEditing({ partner: p, entry: e })}>
                   edit
                 </button>
                 <button
@@ -1550,7 +1550,7 @@ function Group({ title, note, holdings, sort, open, onToggle, onAct, actions }: 
             ))}
           </ul>
           {sorted.length > TOP && (
-            <button type="button" className="min-h-11 w-full border-t border-line pl-7 text-left text-sm text-brand" onClick={() => setAll((v) => !v)}>
+            <button type="button" className="min-h-11 w-full border-t border-line pl-7 text-left text-sm text-accent" onClick={() => setAll((v) => !v)}>
               {all ? "Show fewer" : `Show ${sorted.length - TOP} more`}
             </button>
           )}
@@ -1869,7 +1869,7 @@ export function Investments() {
                 </button>
               ))}
               {accounts.length > 0 && (
-                <button type="button" className="ml-auto min-h-11 text-sm text-brand" onClick={() => setManage("move")}>
+                <button type="button" className="ml-auto min-h-11 text-sm text-accent" onClick={() => setManage("move")}>
                   Move investments…
                 </button>
               )}

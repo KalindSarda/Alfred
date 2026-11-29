@@ -24,15 +24,15 @@ export interface FlowModel {
   totalPaise: number;
 }
 
-const SOURCE_COLORS = ["#1f8a5b", "#3fa476", "#6bbf94", "#92d1b0", "#b3e0c8", "#cdeadb"];
-const SINK_COLORS = ["#2b6cde", "#c9a96a", "#7a5ea8", "#d98a3d", "#3f8fa6", "#b3638a", "#6b8e23", "#8a6d3b", "#4c7fa8", "#a0522d"];
+const SOURCE_COLORS = ["var(--d-green)", "color-mix(in oklab, var(--d-green) 80%, var(--surface))", "color-mix(in oklab, var(--d-green) 62%, var(--surface))", "color-mix(in oklab, var(--d-green) 46%, var(--surface))", "color-mix(in oklab, var(--d-green) 32%, var(--surface))", "color-mix(in oklab, var(--d-green) 20%, var(--surface))"];
+const SINK_COLORS = ["var(--d-blue)", "var(--d-brown)", "var(--d-purple)", "var(--d-orange)", "var(--d-teal)", "var(--d-pink)", "var(--d-indigo)", "var(--d-yellow)", "var(--d-mint)", "color-mix(in oklab, var(--d-blue) 55%, var(--surface))"];
 /** Spending that cannot stop is drawn in blues, the rest in warm colours, so a colour says which group a category is in. */
-export const NEED_COLORS = ["#2b6cde", "#0f8f6e", "#7a5ea8", "#4f8fd6", "#1f3f7a", "#6f86b8"];
-export const WANT_COLORS = ["#d98a1f", "#c2457a", "#e07a4f", "#e9b949", "#b3489e", "#c0573f"];
-export const SAVINGS_COLOR = "#1f8a5b";
-export const SHORTFALL_COLOR = "#b3372f";
-export const MIDDLE_COLOR = "#6b7280";
-export const OTHER_COLOR = "#6b7280";
+export const NEED_COLORS = ["var(--d-blue)", "var(--d-indigo)", "var(--d-teal)", "var(--d-purple)", "var(--d-mint)", "color-mix(in oklab, var(--d-blue) 55%, var(--surface))"];
+export const WANT_COLORS = ["var(--d-orange)", "var(--d-pink)", "var(--d-yellow)", "var(--d-brown)", "color-mix(in oklab, var(--d-orange) 60%, var(--surface))", "color-mix(in oklab, var(--d-pink) 60%, var(--surface))"];
+export const SAVINGS_COLOR = "var(--d-green)";
+export const SHORTFALL_COLOR = "var(--d-red)";
+export const MIDDLE_COLOR = "var(--d-gray)";
+export const OTHER_COLOR = "var(--d-gray)";
 
 /**
  * Folds slivers into one "Other (n)" row so labels stay readable. Rows smaller than `threshold` of the total

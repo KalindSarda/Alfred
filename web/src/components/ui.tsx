@@ -1,8 +1,9 @@
-import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { type CloseState, closesOnBackdrop, isEntryElement, SWIPE_DISTANCE, swipeOutcome } from "../sheetRules";
 import { caretAfter, formatAmountInput, formatRupees, formatRupeesCompact } from "../../../src/domain/money";
 
 export const inputClass =
-  "w-full rounded-xl border border-line bg-card px-3 py-3 text-base text-ink placeholder:text-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
+  "w-full rounded-xl border border-line bg-card px-3 py-3 text-base text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
 
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 
@@ -10,7 +11,7 @@ const variants: Record<Variant, string> = {
   primary: "bg-brand text-white hover:bg-brand-strong disabled:bg-brand/50",
   secondary:
     "border border-line bg-card text-ink hover:bg-hover",
-  danger: "bg-bad text-white hover:opacity-90 disabled:bg-bad/50",
+  danger: "bg-bad-fill text-white hover:opacity-90 disabled:bg-bad-fill/50",
   ghost: "text-soft hover:bg-hover",
 };
 
@@ -21,7 +22,7 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   return (
     <button
-      className={`min-h-11 rounded-xl px-4 py-2.5 text-base font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed ${variants[variant]} ${className}`}
+      className={`min-h-11 rounded-xl px-4 py-2.5 text-base font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed ${variants[variant]} ${className}`}
       {...rest}
     />
   );
@@ -77,44 +78,166 @@ export function Card({
   );
 }
 
-export function Sheet({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * A bottom sheet on a phone (grabber, swipe down to close), a centred dialog from 768 px up. It traps focus, returns it to
+ * whatever opened it, and closes on Escape or the X. Tapping outside it or swiping it down closes it only while nothing has
+ * been typed in it: a half-written form is never thrown away by a stray tap (`guard={false}` turns that off for a sheet that is
+ * only a picker or a search; `dirty` lets a caller say the form has changes that are not typed into a box).
+ * `origin` (a point on screen, usually the centre of the button that opened it) makes it grow out of that point; it is skipped
+ * when the person asks for reduced motion.
+ */
+export function Sheet({
+  title,
+  onClose,
+  children,
+  wide = false,
+  dirty = false,
+  guard = true,
+  origin = null,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  wide?: boolean;
+  dirty?: boolean;
+  guard?: boolean;
+  origin?: { x: number; y: number } | null;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const touched = useRef(false);
+  const pressedOutside = useRef(false);
+  const latest = useRef({ dirty, guard });
+  latest.current = { dirty, guard };
+  // Read when the tap or swipe happens: typing changes `touched` without drawing the sheet again.
+  const current = (): CloseState => ({ ...latest.current, touched: touched.current });
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    ref.current?.focus();
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const el = panel.current;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    if (el && !el.contains(document.activeElement)) el.focus();
+    if (el && origin && !reducedMotion()) {
+      const box = el.getBoundingClientRect();
+      const at = `${Math.round(origin.x - box.left)}px ${Math.round(origin.y - box.top)}px`;
+      el.animate([{ clipPath: `circle(0px at ${at})` }, { clipPath: `circle(150vmax at ${at})` }], { duration: 500, easing: "cubic-bezier(.3,.9,.2,1)" });
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close.current();
+    };
+    document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previous;
+      if (opener?.isConnected) opener.focus();
     };
-  }, [onClose]);
+    // Runs once per opening; `origin` and the close callback are read as they were then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const trapTab = (event: ReactKeyboardEvent) => {
+    if (event.key !== "Tab" || !panel.current) return;
+    const items = Array.from(panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((n) => n.offsetParent !== null);
+    if (items.length === 0) {
+      event.preventDefault();
+      panel.current.focus();
+      return;
+    }
+    const first = items[0] as HTMLElement;
+    const last = items[items.length - 1] as HTMLElement;
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === panel.current)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
+  const nudge = () => {
+    if (!reducedMotion()) panel.current?.animate([{ transform: "scale(1)" }, { transform: "scale(1.012)" }, { transform: "scale(1)" }], { duration: 220, easing: "ease-out" });
+  };
+
+  // Swipe down on the grabber and title to close (a phone only; the dialog on a desktop has no grabber).
+  const drag = useRef<{ startY: number; lastY: number; lastT: number; speed: number } | null>(null);
+  const onDragStart = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest("button")) return;
+    drag.current = { startY: event.clientY, lastY: event.clientY, lastT: event.timeStamp, speed: 0 };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    if (panel.current) panel.current.style.transition = "";
+  };
+  const onDragMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || !panel.current) return;
+    const dy = Math.max(0, event.clientY - d.startY);
+    const dt = Math.max(1, event.timeStamp - d.lastT);
+    d.speed = (event.clientY - d.lastY) / dt;
+    d.lastY = event.clientY;
+    d.lastT = event.timeStamp;
+    panel.current.style.transform = `translateY(${dy}px)`;
+  };
+  const onDragEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    const el = panel.current;
+    if (!d || !el) return;
+    const dy = Math.max(0, event.clientY - d.startY);
+    const outcome = swipeOutcome({ dy, speed: d.speed }, current());
+    if (outcome === "close") {
+      el.style.transition = "transform 200ms cubic-bezier(.2,.8,.2,1)";
+      el.style.transform = "translateY(100%)";
+      window.setTimeout(() => close.current(), reducedMotion() ? 0 : 180);
+    } else {
+      el.style.transition = "transform 350ms cubic-bezier(.2,1.3,.4,1)";
+      el.style.transform = "";
+      if (dy >= SWIPE_DISTANCE) nudge();
+    }
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center" onMouseDown={onClose}>
+    <div
+      className="sheet-scrim fixed inset-0 z-50 flex items-end justify-center bg-scrim md:items-center"
+      onPointerDown={(e) => {
+        pressedOutside.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        const outside = pressedOutside.current && e.target === e.currentTarget;
+        pressedOutside.current = false;
+        if (!outside) return;
+        if (closesOnBackdrop(current())) close.current();
+        else nudge();
+      }}
+    >
       <div
-        ref={ref}
+        ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        onMouseDown={(e) => e.stopPropagation()}
-        className={`max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-paper p-5 pb-8 shadow-xl focus:outline-none md:rounded-3xl ${wide ? "md:max-w-5xl" : "md:max-w-md"}`}
+        onKeyDown={trapTab}
+        onInput={(e) => {
+          if (isEntryElement(e.target as HTMLElement)) touched.current = true;
+        }}
+        onChange={(e) => {
+          if (isEntryElement(e.target as HTMLElement)) touched.current = true;
+        }}
+        className={`sheet-panel max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-bg px-5 pb-8 shadow-xl focus:outline-none md:rounded-3xl md:pb-6 ${wide ? "md:max-w-5xl" : "md:max-w-md"}`}
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex size-11 items-center justify-center rounded-full text-soft hover:bg-hover"
-          >
-            ✕
-          </button>
+        <div className="sticky top-0 z-10 -mx-5 touch-none bg-bg px-5 pt-2 md:touch-auto" onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd}>
+          <div aria-hidden="true" className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line md:hidden" />
+          <div className="mb-3 flex items-center justify-between md:pt-3">
+            <h2 className="text-lg font-extrabold">{title}</h2>
+            <button type="button" onClick={onClose} aria-label="Close" className="flex size-11 items-center justify-center rounded-full text-soft hover:bg-hover">
+              ✕
+            </button>
+          </div>
         </div>
         {children}
       </div>
@@ -140,6 +263,12 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 }
 
 const icons: Record<string, ReactNode> = {
+  home: (
+    <>
+      <path d="M3 11l9-8 9 8" />
+      <path d="M5 10v10h5v-6h4v6h5V10" />
+    </>
+  ),
   cashflow: (
     <>
       <polyline points="3 17 9 11 13 15 21 7" />

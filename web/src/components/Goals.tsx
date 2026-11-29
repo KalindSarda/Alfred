@@ -222,7 +222,7 @@ function GoalRow({ goal, onAct }: { goal: Goal; onAct: (what: "add" | "take" | "
                   {active && (
                     <button
                       type="button"
-                      className="min-h-11 px-2 text-brand"
+                      className="min-h-11 px-2 text-accent"
                       onClick={() => {
                         if (window.confirm("Remove this entry?")) void act(() => api.del(`/api/goals/${goal.id}/contributions/${c.id}`), "Entry removed.");
                       }}

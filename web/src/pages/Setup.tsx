@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { type Me, type Settings, api, describeError } from "../api";
 import { AccountForm } from "../components/AccountForm";
-import { Orb } from "../components/Alfred";
+import { Orb } from "../components/Orb";
 import { TelegramCard } from "../components/TelegramCard";
 import { Button, ErrorText, Field, Sheet, inputClass } from "../components/ui";
 import { useLoadDemo } from "../demo";
@@ -34,7 +34,7 @@ function Shell({
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 p-6 pb-10">
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Orb className="size-7" />
+          <Orb size={32} />
           <span className="font-display text-2xl">Alfred</span>
         </div>
         <button type="button" onClick={onSkipAll} className="min-h-11 px-2 text-sm text-soft hover:underline">

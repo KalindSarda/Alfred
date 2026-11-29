@@ -5,6 +5,9 @@ import { ApiError } from "./api";
 import { App } from "./App";
 import { ToastProvider } from "./components/toast";
 import "./index.css";
+import { startTheme } from "./theme";
+
+startTheme();
 
 const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({

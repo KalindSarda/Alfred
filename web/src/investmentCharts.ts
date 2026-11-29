@@ -64,7 +64,7 @@ export function gainAt(p: TrendPoint): { gainPaise: number; pct: number | null }
 export function seriesColors(series: readonly TrendSeries[], by: "kind" | "broker"): string[] {
   let extra = 0;
   return series.map((s, i) => {
-    if (by === "broker") return s.key === "none" ? "#6b7280" : (BROKER_COLORS[i % BROKER_COLORS.length] as string);
+    if (by === "broker") return s.key === "none" ? "var(--d-gray)" : (BROKER_COLORS[i % BROKER_COLORS.length] as string);
     return KIND_COLORS[s.key] ?? KIND_COLORS[s.name.toLowerCase()] ?? (EXTRA_KIND_COLORS[extra++ % EXTRA_KIND_COLORS.length] as string);
   });
 }

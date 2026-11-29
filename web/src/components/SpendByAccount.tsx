@@ -47,7 +47,7 @@ export function SpendByAccount({ period = "cycle" }: { period?: string }) {
                     </span>
                   </span>
                   <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-sunk" aria-hidden="true">
-                    <span className="block h-full rounded-full" style={{ width: `${Math.max(a.spentPaise > 0 ? 2 : 0, a.sharePct)}%`, background: colors.get(a.id) ?? "#6b7280" }} />
+                    <span className="block h-full rounded-full" style={{ width: `${Math.max(a.spentPaise > 0 ? 2 : 0, a.sharePct)}%`, background: colors.get(a.id) ?? "var(--d-gray)" }} />
                   </span>
                   {change && (change.kind === "up" || change.kind === "down") && (
                     <span className={`mt-1 block text-xs ${change.kind === "up" ? "text-warn-ink" : "text-good"}`}>

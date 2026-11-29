@@ -91,7 +91,7 @@ export function AccountsSheet({ onClose }: { onClose: () => void }) {
                 <span className="flex shrink-0 gap-2">
                   <button
                     type="button"
-                    className="min-h-11 text-sm text-brand"
+                    className="min-h-11 text-sm text-accent"
                     onClick={() => {
                       setEditing(a);
                       setName(a.name);
@@ -194,7 +194,7 @@ export function MoveSheet({ holdings, start, onClose }: { holdings: Holding[]; /
         <div className="flex items-center justify-between text-sm">
           <span className="text-soft">{picked.size} ticked</span>
           <span className="flex gap-3">
-            <button type="button" className="min-h-11 text-brand" onClick={() => setPicked((prev) => new Set([...prev, ...shown.map((h) => h.id)]))}>
+            <button type="button" className="min-h-11 text-accent" onClick={() => setPicked((prev) => new Set([...prev, ...shown.map((h) => h.id)]))}>
               Tick all shown
             </button>
             <button type="button" className="min-h-11 text-soft" onClick={() => setPicked(new Set())}>

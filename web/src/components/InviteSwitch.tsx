@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, describeError } from "../api";
 import { endSession } from "../queries";
-import { Orb } from "./Alfred";
+import { Orb } from "./Orb";
 import { Button, ErrorText } from "./ui";
 
 /** Shown when an invitation link is opened in a browser that is signed in as someone else. */
@@ -16,7 +16,7 @@ export function InviteSwitch({ current, invited, onStay }: { current: string; in
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
       <header className="text-center">
-        <Orb className="mx-auto mb-4 size-12" />
+        <Orb size={56} className="mx-auto mb-4 block" />
         <h1 className="text-3xl">Someone else is signed in</h1>
       </header>
       <p className="text-center text-soft">

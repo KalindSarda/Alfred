@@ -117,7 +117,7 @@ export function AllowanceCard() {
           <li className="font-medium text-ink">Left to spend: {rupees(Math.max(0, a.flexiblePaise))}, in weeks from {shortDate(a.from)}. What you do not spend rolls into the later weeks.</li>
         </ul>
         <p className="mt-2 text-soft">
-          <Link to="/plan" className="text-brand hover:underline">
+          <Link to="/plan" className="text-accent hover:underline">
             Set what moves first →
           </Link>
         </p>

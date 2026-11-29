@@ -1,9 +1,12 @@
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { buildFlow, categoryStyles } from "../cashflow";
 import { useCashflow, useCategories } from "../queries";
 import { FlowLegend } from "./FlowLegend";
-import { Sankey } from "./Sankey";
-import { Card, Empty } from "./ui";
+import { Card, Empty, Spinner } from "./ui";
+
+// The diagram (and the d3 code behind it) loads when a card first needs to draw it.
+const Sankey = lazy(() => import("./Sankey").then((m) => ({ default: m.Sankey })));
+
 
 /** "Where the money went": income flowing through to expenses and savings for the chosen period. */
 export function CashflowCard({ period }: { period: string }) {
@@ -25,7 +28,9 @@ export function CashflowCard({ period }: { period: string }) {
         <Empty title="Nothing to chart in this period">Income and expenses you record will flow through here.</Empty>
       ) : (
         <>
-          <Sankey model={model} />
+          <Suspense fallback={<Spinner label="Loading the diagram" />}>
+            <Sankey model={model} />
+          </Suspense>
           <FlowLegend />
         </>
       )}

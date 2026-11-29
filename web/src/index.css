@@ -1,57 +1,171 @@
 @import "tailwindcss";
 
 /*
-  Ledger and Alfred: ivory paper and ink for the data, a dark navy panel with a blue orb for Alfred.
-  Screens use only these semantic tokens, so dark mode (follows the phone) is a value swap here.
+  Daylight (design system section 2): a bright, friendly ledger. Every colour is a semantic token, written once as
+  light-dark(light, dark). The theme is System (follow the phone), Light or Dark: `color-scheme` does the switching, and the
+  `data-theme` attribute on <html> (set from localStorage "alfred.theme") pins it. Screens never use raw colours.
+  `test/web/contrast.test.ts` reads this file and checks the text and fill pairs.
 */
-:root {
-  color-scheme: light dark;
-  --paper: #f5f1e8;
-  --card: #fffdf8;
-  --ink: #1b2433;
-  --soft: #5b6372;
-  --faint: #7c8290;
-  --line: #ddd6c6;
-  --hover: #f0ebdf;
-  --sunk: #e8e2d3;
-  --brand: #1f5d4a;
-  --brand-strong: #17493a;
-  --good: #1f6b4f;
-  --bad: #b3372f;
-  --bad-bg: #f8e4e1;
-  --warn-bg: #f6ecd2;
-  --warn-ink: #6b4a0e;
-  --brass: #c9a96a;
-  --navy: #101a2e;
-  --navy-soft: #1a2748;
-  --on-navy: #dce8ff;
-  --navy-muted: #9fb4da;
-  --orb: #2b6cde;
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(/fonts/nunito-latin-ext-400.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(/fonts/nunito-latin-400.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(/fonts/nunito-latin-ext-600.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(/fonts/nunito-latin-600.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(/fonts/nunito-latin-ext-700.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(/fonts/nunito-latin-700.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url(/fonts/nunito-latin-ext-800.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url(/fonts/nunito-latin-800.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0b101a;
-    --card: #131a27;
-    --ink: #ece6d8;
-    --soft: #a3a9b5;
-    --faint: #7b8290;
-    --line: #263042;
-    --hover: #1a2332;
-    --sunk: #1b2433;
-    --brand: #2f8566;
-    --brand-strong: #3a9c78;
-    --good: #5bc29b;
-    --bad: #f08b80;
-    --bad-bg: #3a1d1b;
-    --warn-bg: #3a2f14;
-    --warn-ink: #f1d79a;
-    --navy: #142040;
-    --navy-soft: #1d2d57;
-  }
+:root {
+  color-scheme: light dark;
+
+  /* 2.1 Surfaces and text */
+  --bg: light-dark(#f7f7f5, #000000);
+  --surface: light-dark(#ffffff, #1c1c1e);
+  --field: light-dark(#f2f2f4, #2c2c2e);
+  --chip: light-dark(#efeff1, #2c2c2e);
+  --ink: light-dark(#1f2023, #f2f2f7);
+  --soft: light-dark(#6c6c70, #9a9aa0);
+  --line: light-dark(rgb(60 60 67 / 0.12), rgb(84 84 88 / 0.6));
+  --accent: light-dark(#0062d6, #409cff);
+  --accent-fill: light-dark(#006ae6, #0062d6);
+  --accent-strong: light-dark(#0057bd, #0a6fe8);
+  --good-text: light-dark(#1b7a33, #30d158);
+  --bad-text: light-dark(#d70015, #ff6961);
+  --bad-fill: light-dark(#d70015, #d70015);
+  --bad-bg: light-dark(#ffecee, #3a1517);
+  --warn-bg: light-dark(#fff3d1, #3a2d0a);
+  --warn-ink: light-dark(#7a4b00, #ffd66b);
+  --scrim: light-dark(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.55));
+
+  /* 2.2 Data colours: each fill has a fixed text colour (--d-*-ink). Most system colours fail with white text. */
+  --d-blue: #006ae6;
+  --d-blue-ink: #ffffff;
+  --d-indigo: #5856d6;
+  --d-indigo-ink: #ffffff;
+  --d-purple: #9a44c9;
+  --d-purple-ink: #ffffff;
+  --d-pink: #d9264a;
+  --d-pink-ink: #ffffff;
+  --d-red: #e0312a;
+  --d-red-ink: #ffffff;
+  --d-orange: #ff9500;
+  --d-orange-ink: #1f2023;
+  --d-yellow: #ffcc00;
+  --d-yellow-ink: #1f2023;
+  --d-green: #34c759;
+  --d-green-ink: #1f2023;
+  --d-mint: #00c7be;
+  --d-mint-ink: #1f2023;
+  --d-teal: #30b0c7;
+  --d-teal-ink: #1f2023;
+  --d-gray: #8e8e93;
+  --d-gray-ink: #1f2023;
+  --d-brown: #a2845e;
+  --d-brown-ink: #1f2023;
+
+  /* Text on a data-colour fill that is not tied to the theme: a tile keeps its text colour in light and dark. */
+  --on-fill-white: #ffffff;
+  --on-fill-ink: #1f2023;
+
+  /* Kept money (hatched): stripe base, darker step, text. Debt is hatched --d-red with white text. */
+  --kept-a: light-dark(#eef1f5, #1d2230);
+  --kept-b: light-dark(#e1e5ec, #252b3b);
+  --kept-ink: light-dark(#1f2023, #f2f2f7);
+
+  /* Depth: cards get a hairline shadow in light, a 1px border in dark; floating things get the larger one. */
+  --shadow-card: light-dark(0 1px 2px rgb(0 0 0 / 0.05), 0 0 0 transparent);
+  --shadow-float: light-dark(0 14px 40px rgb(0 0 0 / 0.1), 0 0 0 transparent);
+
+  /* Alfred panel (Home keeps it until slice R2 replaces it). */
+  --navy: light-dark(#101a2e, #142040);
+  --navy-soft: light-dark(#1a2748, #1d2d57);
+  --on-navy: #dce8ff;
+  --navy-muted: #9fb4da;
+
+  /* The old Ledger names, mapped onto Daylight so existing screens recolour without edits. */
+  --paper: var(--bg);
+  --card: var(--surface);
+  --hover: var(--chip);
+  --sunk: var(--chip);
+  --faint: var(--soft);
+  --brand: var(--accent-fill);
+  --brand-strong: var(--accent-strong);
+  --good: var(--good-text);
+  --bad: var(--bad-text);
+  --brass: var(--d-orange);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-field: var(--field);
+  --color-chip: var(--chip);
+  --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
+  --color-bad-fill: var(--bad-fill);
   --color-paper: var(--paper);
   --color-card: var(--card);
   --color-ink: var(--ink);
@@ -72,50 +186,127 @@
   --color-navy-soft: var(--navy-soft);
   --color-on-navy: var(--on-navy);
   --color-navy-muted: var(--navy-muted);
-  --color-orb: var(--orb);
-  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --color-scrim: var(--scrim);
+  --color-d-blue: var(--d-blue);
+  --color-d-blue-ink: var(--d-blue-ink);
+  --color-d-indigo: var(--d-indigo);
+  --color-d-indigo-ink: var(--d-indigo-ink);
+  --color-d-purple: var(--d-purple);
+  --color-d-purple-ink: var(--d-purple-ink);
+  --color-d-pink: var(--d-pink);
+  --color-d-pink-ink: var(--d-pink-ink);
+  --color-d-red: var(--d-red);
+  --color-d-red-ink: var(--d-red-ink);
+  --color-d-orange: var(--d-orange);
+  --color-d-orange-ink: var(--d-orange-ink);
+  --color-d-yellow: var(--d-yellow);
+  --color-d-yellow-ink: var(--d-yellow-ink);
+  --color-d-green: var(--d-green);
+  --color-d-green-ink: var(--d-green-ink);
+  --color-d-mint: var(--d-mint);
+  --color-d-mint-ink: var(--d-mint-ink);
+  --color-d-teal: var(--d-teal);
+  --color-d-teal-ink: var(--d-teal-ink);
+  --color-d-gray: var(--d-gray);
+  --color-d-gray-ink: var(--d-gray-ink);
+  --color-d-brown: var(--d-brown);
+  --color-d-brown-ink: var(--d-brown-ink);
+  --font-sans: ui-rounded, "Nunito", system-ui, sans-serif;
+  --font-display: ui-rounded, "Nunito", system-ui, sans-serif;
+  /* Radii (design system section 4): buttons and chips 12 to 14, cards and lists 20, sheets 30. */
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+  --radius-3xl: 30px;
+  --shadow-sm: var(--shadow-card);
+  --shadow-md: var(--shadow-float);
+  --shadow-xl: var(--shadow-float);
 }
 
 @layer base {
+  html {
+    font-family: ui-rounded, "Nunito", system-ui, sans-serif;
+  }
   h1 {
     font-family: var(--font-display);
-    font-weight: 500;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  /* Dark cards use a hairline instead of a shadow (design system section 4). */
+  :root[data-theme="dark"] .border-line {
+    border-color: var(--line);
   }
 }
 
 body {
-  background: var(--paper);
+  background: var(--bg);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Alfred's orb: a soft blue sphere that breathes slowly. */
-.orb {
-  border-radius: 9999px;
-  background: radial-gradient(circle at 35% 30%, #8fb8ff 0%, #2b6cde 45%, #16327a 100%);
-  box-shadow:
-    0 0 0 3px rgba(43, 108, 222, 0.18),
-    0 0 18px 2px rgba(43, 108, 222, 0.45);
-  animation: orb-breathe 5s ease-in-out infinite;
+/* Amounts: tabular figures, so columns of money line up. Also the hook for "hide amounts". */
+.amt {
+  font-variant-numeric: tabular-nums;
 }
 
-@keyframes orb-breathe {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 3px rgba(43, 108, 222, 0.18),
-      0 0 16px 2px rgba(43, 108, 222, 0.4);
-  }
-  50% {
-    box-shadow:
-      0 0 0 5px rgba(43, 108, 222, 0.12),
-      0 0 26px 6px rgba(43, 108, 222, 0.55);
-  }
-}
-
+/* Reduced motion: nothing moves for decoration (design system section 4). */
 @media (prefers-reduced-motion: reduce) {
-  .orb {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
+}
+
+/* Sheet entrance: rises from the bottom on a phone, fades in as a dialog on a desktop. */
+@keyframes sheet-rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.sheet-panel {
+  animation: sheet-rise 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sheet-scrim {
+  animation: scrim-in 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Mosaic tiles (design system 5.2): they arrive one after another, and money kept or owed is hatched. */
+@keyframes tile-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.mosaic-tile {
+  animation: tile-in 500ms cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+.mosaic-kept {
+  background: repeating-linear-gradient(135deg, var(--kept-a) 0 8px, var(--kept-b) 8px 10px);
+  color: var(--kept-ink);
+}
+.mosaic-owe {
+  background: repeating-linear-gradient(135deg, var(--d-red) 0 8px, color-mix(in oklab, var(--d-red) 78%, black) 8px 10px);
+  color: var(--on-fill-white);
 }

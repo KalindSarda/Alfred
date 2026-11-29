@@ -225,7 +225,7 @@ function GainCard({ holdings }: { holdings: Holding[] }) {
         ))}
       </ul>
       {bars.length > 8 && (
-        <button type="button" className="mt-1 min-h-11 text-sm text-brand" onClick={() => setAll((v) => !v)}>
+        <button type="button" className="mt-1 min-h-11 text-sm text-accent" onClick={() => setAll((v) => !v)}>
           {all ? "Show fewer" : `Show all ${bars.length}`}
         </button>
       )}

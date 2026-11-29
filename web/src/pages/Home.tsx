@@ -33,7 +33,7 @@ function SectionTitle({ children, to, action }: { children: string; to?: string;
     <div className="mb-3 flex items-baseline justify-between border-b border-brass/50 pb-2">
       <h2 className="font-display text-lg">{children}</h2>
       {to && action && (
-        <Link to={to} className="text-sm text-brand hover:underline">
+        <Link to={to} className="text-sm text-accent hover:underline">
           {action}
         </Link>
       )}
@@ -53,7 +53,7 @@ function CashflowTiles({ period }: { period: string }) {
         <span className="text-sm text-soft">
           {shortDate(s.period.from)} – {shortDate(s.period.to)}
           {" · "}
-          <Link to="/settings#month" className="text-brand hover:underline">
+          <Link to="/settings#month" className="text-accent hover:underline">
             change month start
           </Link>
         </span>

@@ -71,7 +71,7 @@ export function JumpSearch({ onClose }: { onClose: () => void }) {
   const current = Math.min(active, Math.max(0, rows.length - 1));
 
   return (
-    <Sheet title="Find anything" onClose={onClose}>
+    <Sheet title="Find anything" onClose={onClose} guard={false}>
       <div className="space-y-3">
         <div className="relative">
           <Icon name="search" className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-soft" />

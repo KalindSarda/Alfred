@@ -10,8 +10,11 @@ import { endSession, useMe, useRefreshMoney } from "../queries";
 import { useState } from "react";
 import { useClearDemo, useDemoStatus, useLoadDemo } from "../demo";
 import { Link, navigate } from "../router";
+import { setTheme, useTheme } from "../theme";
+import { THEME_CHOICES } from "../themeChoice";
 
 export function Settings() {
+  const theme = useTheme();
   const client = useQueryClient();
   const toast = useToast();
   const refresh = useRefreshMoney();
@@ -213,6 +216,25 @@ export function Settings() {
           </>
         )}
         <ErrorText>{saveHabit.isError ? describeError(saveHabit.error) : ""}</ErrorText>
+      </Card>
+
+      <Card id="appearance" className="space-y-3">
+        <h2 className="font-medium">Appearance</h2>
+        <p className="text-sm text-soft">System follows your phone or computer. This is saved on this device only.</p>
+        <div role="radiogroup" aria-label="Appearance" className="flex gap-1 rounded-xl bg-chip p-1">
+          {THEME_CHOICES.map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              role="radio"
+              aria-checked={theme === choice}
+              onClick={() => setTheme(choice)}
+              className={`min-h-11 flex-1 rounded-lg text-sm font-semibold capitalize ${theme === choice ? "bg-accent-fill text-white" : "text-soft"}`}
+            >
+              {choice}
+            </button>
+          ))}
+        </div>
       </Card>
 
       <Card id="data" className="space-y-3">

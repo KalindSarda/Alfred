@@ -162,7 +162,7 @@ export function Transactions() {
             {chips.map((c) => (
               <Chip key={c.key} label={c.label} onRemove={c.remove} />
             ))}
-            <button type="button" className="min-h-9 px-2 text-sm text-brand hover:underline" onClick={() => setFilters({ ...emptyFilters, q: filters.q })}>
+            <button type="button" className="min-h-9 px-2 text-sm text-accent hover:underline" onClick={() => setFilters({ ...emptyFilters, q: filters.q })}>
               Clear all
             </button>
           </div>

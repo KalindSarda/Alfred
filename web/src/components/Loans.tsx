@@ -454,7 +454,7 @@ function Instalments({ loan }: { loan: Loan }) {
                   <>
                     <button
                       type="button"
-                      className="min-h-11 px-2 text-brand"
+                      className="min-h-11 px-2 text-accent"
                       onClick={() => {
                         setEditing(i.loanOn);
                         setValue(paiseToInput(i.totalPaise));

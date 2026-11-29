@@ -197,7 +197,7 @@ export function Categories() {
   return (
     <div className="space-y-4">
       <div>
-        <Link to="/you" className="text-sm text-brand">
+        <Link to="/you" className="text-sm text-accent">
           ← You
         </Link>
         <div className="flex items-end justify-between gap-3">
