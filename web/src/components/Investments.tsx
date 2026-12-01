@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { type Holding, type HoldingContribution, type HoldingEntry, type HoldingKind, type HoldingLot, type HoldingPartner, type HoldingsOverview, type Partner, type PartnerEntry, api, describeError } from "../api";
 import { rupeesToPaise } from "../filters";
 import { e4ToQty, paiseToInput, qtyToE4, rupees, rupeesCompact, shortDate, today } from "../format";
@@ -1751,7 +1751,7 @@ function SharedView({ overview, holdings, sort, onAct }: { overview: HoldingsOve
   );
 }
 
-export function Investments() {
+export function Investments({ embedded = false, addSignal = 0, accountsSignal = 0 }: { embedded?: boolean; addSignal?: number; accountsSignal?: number } = {}) {
   const query = useHoldings("all");
   const brokers = useInvestmentAccounts();
   const kindsList = useHoldingKinds().data ?? [];
@@ -1791,17 +1791,27 @@ export function Investments() {
       return next;
     });
 
+  useEffect(() => {
+    if (addSignal > 0) setSheet({ kind: "edit", holding: null });
+  }, [addSignal]);
+
+  useEffect(() => {
+    if (accountsSignal > 0) setManage("accounts");
+  }, [accountsSignal]);
+
   return (
     <div className="space-y-4" id="investments">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-soft">{active.length === 0 ? "Nothing recorded yet" : `${active.length} ${active.length === 1 ? "investment" : "investments"}`}</p>
-        <div className="flex gap-2">
-          <Button variant="secondary" className="min-h-11 py-1.5 text-sm" onClick={() => setManage("accounts")}>
-            Broker accounts
-          </Button>
-          <Button onClick={() => setSheet({ kind: "edit", holding: null })}>Add investment</Button>
+      {!embedded && (
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-soft">{active.length === 0 ? "Nothing recorded yet" : `${active.length} ${active.length === 1 ? "investment" : "investments"}`}</p>
+          <div className="flex gap-2">
+            <Button variant="secondary" className="min-h-11 py-1.5 text-sm" onClick={() => setManage("accounts")}>
+              Broker accounts
+            </Button>
+            <Button onClick={() => setSheet({ kind: "edit", holding: null })}>Add investment</Button>
+          </div>
         </div>
-      </div>
+      )}
 
       {sharedAny && (
         <div role="tablist" aria-label="Which investments" className="grid grid-cols-3 gap-1 rounded-xl bg-sunk p-1">
@@ -1819,7 +1829,7 @@ export function Investments() {
         </div>
       )}
 
-      {view !== "shared" && active.length > 0 && (
+      {!embedded && view !== "shared" && active.length > 0 && (
         <Card>
           <p className="text-xs tracking-wide text-soft uppercase">{view === "personal" ? "Personal, worth now" : sharedAny ? "Everything invested, worth now" : "Worth now"}</p>
           <p className="font-display mt-1 text-4xl tabular-nums">
@@ -1853,7 +1863,7 @@ export function Investments() {
         </Card>
       )}
 
-      {view !== "shared" && active.length > 0 && <RefreshPrices />}
+      {!embedded && view !== "shared" && active.length > 0 && <RefreshPrices />}
 
       {view === "shared" ? (
         <SharedView overview={overview} holdings={sharedActive} sort={sort} onAct={act} />

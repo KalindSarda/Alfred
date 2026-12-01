@@ -184,7 +184,7 @@ describe("buildInvestmentMosaic", () => {
     expect(res.items[0]?.paise).toBe(500_000);
     expect(res.items[0]?.children?.[0]?.sub).toContain("your 60% share");
     expect(res.items[0]?.children?.[0]?.sub).toContain("Arun");
-    expect(res.items[1]?.label).toBe("Outside brokers");
+    expect(res.items[1]?.label).toBe("Mutual fund");
     expect(res.items[1]?.paise).toBe(100_000);
   });
 });

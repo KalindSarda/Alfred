@@ -9,13 +9,15 @@ import { Orb } from "./Orb";
 import { RefreshPrices } from "./PriceSheets";
 import { Button, Card, Chevron, Sheet } from "./ui";
 
-/** Money > Investments tab: v6 Prices strip + Broker mosaic with drill-in + full holding management below. */
+/** Money > Investments tab: Broker/kind mosaic + right sidebar (Broker accounts & Add investment above Prices strip) + holdings list below. */
 export function InvestmentsTab() {
   const holdingsQuery = useHoldings("active");
   const accountsQuery = useInvestmentAccounts(false);
   const priceStatus = usePriceStatus();
   const [pricesOpen, setPricesOpen] = useState(false);
   const [selectedHolding, setSelectedHolding] = useState<Holding | null>(null);
+  const [addSignal, setAddSignal] = useState(0);
+  const [accountsSignal, setAccountsSignal] = useState(0);
 
   const holdings = holdingsQuery.data?.holdings ?? [];
   const accounts = accountsQuery.data?.accounts ?? [];
@@ -27,7 +29,7 @@ export function InvestmentsTab() {
     : "Prices not refreshed yet";
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-2.5">
           {mosaic.items.length > 0 && (
@@ -42,12 +44,12 @@ export function InvestmentsTab() {
                     {mosaic.gainPaise >= 0 ? "+" : ""}
                     {rupeesCompact(mosaic.gainPaise)}
                   </strong>{" "}
-                  · tap a broker
+                  · tap a group
                 </span>
               </div>
               <Mosaic
                 items={mosaic.items}
-                label="Investments by broker"
+                label="Investments by broker and kind"
                 height={360}
                 rootLabel="All"
                 onOpen={(item) => {
@@ -60,6 +62,15 @@ export function InvestmentsTab() {
         </div>
 
         <div className="min-w-0 space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" className="min-h-11 flex-1 py-1.5 text-sm" onClick={() => setAccountsSignal((n) => n + 1)}>
+              Broker accounts
+            </Button>
+            <Button className="min-h-11 flex-1 py-1.5 text-sm" onClick={() => setAddSignal((n) => n + 1)}>
+              Add investment
+            </Button>
+          </div>
+
           <button
             type="button"
             aria-expanded={pricesOpen}
@@ -83,12 +94,12 @@ export function InvestmentsTab() {
           )}
 
           <p className="text-xs text-soft">
-            Only your share of anything shared counts. Tap a broker to see its holdings.
+            Only your share of anything shared counts. Tap a tile to see its holdings.
           </p>
         </div>
       </div>
 
-      <Investments />
+      <Investments embedded addSignal={addSignal} accountsSignal={accountsSignal} />
 
       {selectedHolding && (
         <Sheet title={selectedHolding.name} onClose={() => setSelectedHolding(null)}>

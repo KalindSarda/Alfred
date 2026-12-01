@@ -102,8 +102,8 @@ export function buildInvestmentMosaic(
 
   const groups = new Map<string, { key: string; name: string; holdings: Holding[] }>();
   for (const h of active) {
-    const key = h.investmentAccountId ?? "outside";
-    const name = h.investmentAccountId ? (acctMap.get(h.investmentAccountId)?.name ?? h.accountName ?? "Broker") : "Outside brokers";
+    const key = h.investmentAccountId ?? `kind:${h.kind}`;
+    const name = h.investmentAccountId ? (acctMap.get(h.investmentAccountId)?.name ?? h.accountName ?? "Broker") : h.kindName;
     const entry = groups.get(key) ?? { key, name, holdings: [] };
     entry.holdings.push(h);
     groups.set(key, entry);
