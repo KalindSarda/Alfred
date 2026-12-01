@@ -362,7 +362,7 @@ export function Accounts() {
 
       {(() => {
         const debtBars = [
-          ...(loansQuery.data?.loans ?? []).filter((l) => l.balancePaise > 0).map((l) => ({ key: `loan:${l.id}`, label: l.name, paise: l.balancePaise })),
+          ...(loansQuery.data?.loans ?? []).filter((l) => l.outstandingPaise > 0).map((l) => ({ key: `loan:${l.id}`, label: l.name, paise: l.outstandingPaise })),
           ...cards.filter((c) => !c.archived && c.outstandingPaise > 0).map((c) => ({ key: `card:${c.id}`, label: c.name, paise: c.outstandingPaise })),
         ].sort((a, b) => b.paise - a.paise);
         if (debtBars.length === 0) return null;
