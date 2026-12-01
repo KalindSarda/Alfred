@@ -79,6 +79,7 @@ export interface BankAccount {
   kind: "bank";
   name: string;
   last4: string | null;
+  color: string | null;
   openingBalancePaise: number;
   countsTowardSafeToSpend: boolean;
   /** Part of the emergency fund. */
@@ -95,6 +96,7 @@ export interface CardAccount {
   kind: "card";
   name: string;
   last4: string | null;
+  color: string | null;
   creditLimitPaise: number;
   statementDay: number;
   dueDay: number;

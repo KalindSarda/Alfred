@@ -1,0 +1,105 @@
+import type { BankAccount, CardAccount } from "./api";
+import type { DataColor, MosaicItem } from "./mosaic";
+
+export type AccountColorKey =
+  | "blue"
+  | "indigo"
+  | "purple"
+  | "pink"
+  | "red"
+  | "orange"
+  | "teal"
+  | "green"
+  | "graphite"
+  | "sunset"
+  | "ocean"
+  | "dusk";
+
+export interface AccountSwatch {
+  key: AccountColorKey;
+  label: string;
+  mosaicColor: DataColor;
+  cssBg: string;
+  darkText?: boolean;
+}
+
+export const ACCOUNT_SWATCHES: readonly AccountSwatch[] = [
+  { key: "blue", label: "Blue", mosaicColor: "blue", cssBg: "var(--sw-blue)" },
+  { key: "indigo", label: "Indigo", mosaicColor: "indigo", cssBg: "var(--sw-indigo)" },
+  { key: "purple", label: "Purple", mosaicColor: "purple", cssBg: "var(--sw-purple)" },
+  { key: "pink", label: "Pink", mosaicColor: "pink", cssBg: "var(--sw-pink)" },
+  { key: "red", label: "Red", mosaicColor: "red", cssBg: "var(--sw-red)" },
+  { key: "orange", label: "Orange", mosaicColor: "orange", cssBg: "var(--sw-orange)", darkText: true },
+  { key: "teal", label: "Teal", mosaicColor: "teal", cssBg: "var(--sw-teal)", darkText: true },
+  { key: "green", label: "Green", mosaicColor: "green", cssBg: "var(--sw-green)", darkText: true },
+  { key: "graphite", label: "Graphite", mosaicColor: "gray", cssBg: "var(--sw-graphite)" },
+  { key: "sunset", label: "Sunset", mosaicColor: "orange", cssBg: "var(--sw-sunset)" },
+  { key: "ocean", label: "Ocean", mosaicColor: "blue", cssBg: "var(--sw-ocean)" },
+  { key: "dusk", label: "Dusk", mosaicColor: "indigo", cssBg: "var(--sw-dusk)" },
+];
+
+const SUGGESTIONS: [RegExp, AccountColorKey][] = [
+  [/hdfc/i, "indigo"],
+  [/icici|amazon/i, "graphite"],
+  [/\bsbi\b|state bank/i, "blue"],
+  [/axis/i, "pink"],
+  [/kotak/i, "red"],
+  [/amex|american/i, "teal"],
+  [/onecard|one card/i, "dusk"],
+  [/idfc/i, "purple"],
+  [/\byes\b/i, "ocean"],
+  [/hsbc/i, "red"],
+];
+
+/** Suggests a swatch key from an account/card name (design system §5.6). */
+export function suggestAccountColor(name: string): AccountColorKey | null {
+  for (const [re, key] of SUGGESTIONS) {
+    if (re.test(name)) return key;
+  }
+  return null;
+}
+
+export function swatchFor(color: string | null | undefined, fallback: AccountColorKey = "blue"): AccountSwatch {
+  return ACCOUNT_SWATCHES.find((s) => s.key === color) ?? ACCOUNT_SWATCHES.find((s) => s.key === fallback)!;
+}
+
+export interface AccountsMosaicItem extends MosaicItem {
+  accountId: string;
+  accountKind: "bank" | "card";
+}
+
+/** Builds Money > Accounts mosaic items: positive bank balances + hatched red card debt (design system §5.2). */
+export function buildAccountsMosaic(banks: readonly BankAccount[], cards: readonly CardAccount[]): AccountsMosaicItem[] {
+  const items: AccountsMosaicItem[] = [];
+  for (const b of banks) {
+    if (b.archived || b.balancePaise <= 0) continue;
+    const sw = swatchFor(b.color, b.isEmergency ? "green" : b.countsTowardSafeToSpend ? "blue" : "graphite");
+    items.push({
+      key: `bank:${b.id}`,
+      label: b.name,
+      paise: b.balancePaise,
+      color: sw.mosaicColor,
+      accountId: b.id,
+      accountKind: "bank",
+    });
+  }
+  for (const c of cards) {
+    if (c.archived || c.outstandingPaise <= 0) continue;
+    items.push({
+      key: `card:${c.id}`,
+      label: `${c.name} owes`,
+      paise: c.outstandingPaise,
+      color: "red",
+      variant: "owe",
+      accountId: c.id,
+      accountKind: "card",
+    });
+  }
+  return items;
+}
+
+/** Card utilisation % including EMIs to come (design system §5.3). */
+export function cardFillPct(card: CardAccount): number {
+  if (card.creditLimitPaise <= 0) return 0;
+  return Math.min(100, Math.round(((Math.max(0, card.outstandingPaise) + card.emiToComePaise) / card.creditLimitPaise) * 100));
+}

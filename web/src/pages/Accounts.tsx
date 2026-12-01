@@ -1,61 +1,24 @@
 import { useState } from "react";
+import { buildAccountsMosaic, swatchFor } from "../accountsModel";
 import { type AccountsView, accountsPath, searchForView, viewFromSearch } from "../accountsView";
 import type { Account, BankAccount, CardAccount } from "../api";
 import { AccountForm } from "../components/AccountForm";
 import { BalanceCheckSheet } from "../components/BalanceCheck";
 import { BestCard, StatementCheckSheet } from "../components/CardTools";
+import { CardStack } from "../components/CardStack";
 import { BlockedFunds } from "../components/BlockedFunds";
+import { Mosaic } from "../components/Mosaic";
 import { SpendByAccount } from "../components/SpendByAccount";
 import { EmiPlans } from "../components/EmiPlans";
 import { Investments } from "../components/Investments";
 import { LentBorrowed } from "../components/LentBorrowed";
 import { Loans } from "../components/Loans";
 import { Button, Card, Empty, Sheet, Spinner } from "../components/ui";
-import { rupees, rupeesCompact, shortDate } from "../format";
-import { NetWorthCard } from "../components/NetWorth";
+import { rupees, rupeesCompact } from "../format";
 import { useAccounts, useBalanceOverview } from "../queries";
 import { screenTitle } from "../nav";
 import { Link, replaceSearch, usePath, useSearch } from "../router";
 import { useSidebar } from "../useWide";
-
-function CardRow({ card, onOpen }: { card: CardAccount; onOpen: () => void }) {
-  const pct = Math.min(100, Math.max(0, card.utilizationPct));
-  const bar = pct >= 80 ? "bg-bad" : pct >= 50 ? "bg-brass" : "bg-good";
-  return (
-    <li>
-      <button type="button" onClick={onOpen} className="w-full space-y-3 px-4 py-4 text-left hover:bg-hover">
-        <span className="flex items-baseline justify-between gap-3">
-          <span className="font-medium">
-            {card.name}
-            {card.last4 && <span className="ml-2 text-sm text-soft">•••• {card.last4}</span>}
-          </span>
-          <span className="text-lg font-semibold tabular-nums">{rupees(card.outstandingPaise)}</span>
-        </span>
-        <span className="block">
-          <span className="block h-2 overflow-hidden rounded-full bg-sunk" aria-hidden="true">
-            <span className={`block h-full rounded-full ${bar}`} style={{ width: `${pct}%` }} />
-          </span>
-          <span className="mt-1 flex justify-between text-xs text-soft">
-            <span>
-              {card.utilizationPct}% of {rupees(card.creditLimitPaise)}
-            </span>
-            <span>Unbilled {rupees(card.unbilledPaise)}</span>
-          </span>
-          <span className="mt-1 flex justify-between text-xs text-soft">
-            <span>Available credit {rupees(card.availableCreditPaise)}</span>
-            {card.emiToComePaise > 0 && <span>{rupees(card.emiToComePaise)} in EMIs to come</span>}
-          </span>
-        </span>
-        <span className="flex justify-between text-sm text-soft">
-          <span>
-            Statement due: <strong>{rupees(card.statementOutstandingPaise)}</strong>
-          </span>
-          <span>Due {shortDate(card.nextDueDate)}</span>
-        </span>
-      </button>
-    </li>
-  );
-}
 
 const VIEWS: { value: AccountsView; label: string }[] = [
   { value: "accounts", label: "Accounts" },
@@ -74,6 +37,8 @@ export function Accounts() {
   const [editing, setEditing] = useState<Account | "new" | null>(null);
   const [checking, setChecking] = useState(false);
   const [checkingStatement, setCheckingStatement] = useState(false);
+  const [mapView, setMapView] = useState<"mosaic" | "bar">("mosaic");
+  const [cardsSpread, setCardsSpread] = useState(false);
 
   // Each tab says what is behind it, so the hub reads as a summary before a tap.
   const figure = (v: AccountsView): string | null => {
@@ -141,27 +106,119 @@ export function Accounts() {
           </>
         ) : (
         <>
-          {overview.data && <NetWorthCard overview={overview.data} />}
-          <SpendByAccount />
+          {overview.data && (
+            <Card pad="p-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-lg font-extrabold">Where your money sits</h2>
+                  <p className="text-xs text-soft">
+                    Own <span className="amt font-bold text-ink">{rupeesCompact(overview.data.totalInBanksPaise)}</span>
+                    {" · "}Owe <span className="amt font-bold text-bad">{rupeesCompact(overview.data.cardsOwedPaise)}</span>
+                    {" · "}Safe to spend <span className="amt font-bold text-ink">{rupeesCompact(overview.data.safeToSpendPaise)}</span>
+                  </p>
+                </div>
+                <div className="inline-flex rounded-xl bg-chip p-1" role="group" aria-label="Accounts view">
+                  {(["mosaic", "bar"] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setMapView(m)}
+                      aria-pressed={mapView === m}
+                      className={`min-h-9 rounded-lg px-3 text-xs font-bold capitalize transition-colors ${
+                        mapView === m ? "bg-brand text-white" : "text-soft hover:text-ink"
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {(() => {
+                const bankList = banks.filter((b): b is BankAccount => b.kind === "bank");
+                const mosaicItems = buildAccountsMosaic(bankList, cards);
+                if (mosaicItems.length === 0) {
+                  return <p className="py-8 text-center text-sm text-soft">No positive balances or card debt yet.</p>;
+                }
+                if (mapView === "bar") {
+                  const total = mosaicItems.reduce((s, i) => s + i.paise, 0) || 1;
+                  return (
+                    <div className="space-y-2">
+                      <div className="flex h-10 w-full overflow-hidden rounded-2xl bg-field">
+                        {mosaicItems.map((item) => (
+                          <button
+                            key={item.key}
+                            type="button"
+                            title={`${item.label}: ${rupees(item.paise)}`}
+                            onClick={() => {
+                              if (item.accountKind === "bank") {
+                                const found = bankList.find((b) => b.id === item.accountId);
+                                if (found) setEditing(found);
+                              } else {
+                                setCardsSpread(true);
+                              }
+                            }}
+                            className={`h-full transition-opacity hover:opacity-90 ${item.variant === "owe" ? "mosaic-owe" : ""}`}
+                            style={{
+                              width: `${Math.max(4, (item.paise / total) * 100)}%`,
+                              ...(item.variant !== "owe" ? { background: `var(--d-${item.color})` } : {}),
+                            }}
+                          />
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap gap-3 text-xs text-soft">
+                        {mosaicItems.map((item) => (
+                          <span key={item.key} className="inline-flex items-center gap-1.5">
+                            <span className="size-2.5 rounded-full" style={{ background: `var(--d-${item.color})` }} />
+                            <span>{item.label}</span>
+                            <span className="amt font-semibold text-ink">{rupeesCompact(item.paise)}</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                }
+                return (
+                  <Mosaic
+                    items={mosaicItems}
+                    label="Where your money sits"
+                    height={260}
+                    onOpen={(clicked) => {
+                      const item = mosaicItems.find((m) => m.key === clicked.key);
+                      if (!item) return;
+                      if (item.accountKind === "bank") {
+                        const found = bankList.find((b) => b.id === item.accountId);
+                        if (found) setEditing(found);
+                      } else {
+                        setCardsSpread(true);
+                      }
+                    }}
+                  />
+                );
+              })()}
+            </Card>
+          )}
+
           {overview.data && (overview.data.blockedPaise > 0 || overview.data.emiToComePaise > 0 || overview.data.owedToYouPaise > 0 || overview.data.youOwePaise > 0) && (
             <Link to={accountsPath("commitments")} className="flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-sm hover:bg-hover">
               <span className="text-soft">
-                {overview.data.blockedPaise > 0 && <>{rupees(overview.data.blockedPaise)} blocked</>}
+                {overview.data.blockedPaise > 0 && <><span className="amt">{rupees(overview.data.blockedPaise)}</span> blocked</>}
                 {overview.data.blockedPaise > 0 && overview.data.emiToComePaise > 0 && " · "}
-                {overview.data.emiToComePaise > 0 && <>{rupees(overview.data.emiToComePaise)} of EMIs to come</>}
+                {overview.data.emiToComePaise > 0 && <><span className="amt">{rupees(overview.data.emiToComePaise)}</span> of EMIs to come</>}
                 {(overview.data.blockedPaise > 0 || overview.data.emiToComePaise > 0) && (overview.data.owedToYouPaise > 0 || overview.data.youOwePaise > 0) && " · "}
-                {overview.data.owedToYouPaise > 0 && <>{rupees(overview.data.owedToYouPaise)} owed to you</>}
+                {overview.data.owedToYouPaise > 0 && <><span className="amt">{rupees(overview.data.owedToYouPaise)}</span> owed to you</>}
                 {overview.data.owedToYouPaise > 0 && overview.data.youOwePaise > 0 && " · "}
-                {overview.data.youOwePaise > 0 && <>you owe {rupees(overview.data.youOwePaise)}</>}
+                {overview.data.youOwePaise > 0 && <>you owe <span className="amt">{rupees(overview.data.youOwePaise)}</span></>}
               </span>
-              <span className="font-medium text-accent">Commitments →</span>
+              <span className="font-bold text-accent">Commitments ›</span>
             </Link>
           )}
+
           {banks.length > 0 && (
             <Card pad="p-0">
               <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-1">
-                <h2 className="text-sm font-medium text-soft">Bank accounts</h2>
-                <button type="button" onClick={() => setChecking(true)} className="min-h-11 text-sm font-medium text-accent hover:underline">
+                <h2 className="font-display text-base font-extrabold">Bank accounts</h2>
+                <button type="button" onClick={() => setChecking(true)} className="min-h-11 text-sm font-bold text-accent hover:underline">
                   Check balance
                 </button>
               </div>
@@ -170,16 +227,24 @@ export function Accounts() {
                   b.kind === "bank" ? (
                     <li key={b.id}>
                       <button type="button" onClick={() => setEditing(b)} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-hover">
-                        <span className="min-w-0">
-                          <span className="block truncate font-medium">
-                            {b.name}
-                            {b.archived && <span className="ml-2 text-xs text-faint">archived</span>}
+                        <span className="flex min-w-0 items-center gap-3">
+                          <span
+                            className="size-3 shrink-0 rounded-full"
+                            style={{ background: swatchFor(b.color, b.isEmergency ? "green" : b.countsTowardSafeToSpend ? "blue" : "graphite").cssBg }}
+                            aria-hidden="true"
+                          />
+                          <span className="min-w-0">
+                            <span className="block truncate font-bold">
+                              {b.name}
+                              {b.archived && <span className="ml-2 text-xs text-soft">archived</span>}
+                            </span>
+                            {!b.countsTowardSafeToSpend && <span className="block text-xs text-soft">Not counted in safe-to-spend</span>}
+                            {b.isEmergency && <span className="block text-xs text-good">Emergency fund</span>}
                           </span>
-                          {!b.countsTowardSafeToSpend && <span className="block text-xs text-soft">Not counted in safe-to-spend</span>}
                         </span>
                         <span className="text-right">
-                          <span className="block font-semibold tabular-nums">{rupees(b.balancePaise)}</span>
-                          {b.blockedPaise > 0 && <span className="block text-xs text-soft">{rupees(b.blockedPaise)} blocked, {rupees(b.availablePaise)} available</span>}
+                          <span className="amt block font-extrabold">{rupees(b.balancePaise)}</span>
+                          {b.blockedPaise > 0 && <span className="amt block text-xs text-soft">{rupees(b.blockedPaise)} blocked, {rupees(b.availablePaise)} free</span>}
                         </span>
                       </button>
                     </li>
@@ -190,22 +255,24 @@ export function Accounts() {
           )}
 
           {cards.length > 0 && (
-            <Card pad="p-0">
-              <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-1">
-                <h2 className="text-sm font-medium text-soft">Credit cards</h2>
-                <button type="button" onClick={() => setCheckingStatement(true)} className="min-h-11 text-sm font-medium text-accent hover:underline">
+            <Card pad="p-4">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="font-display text-base font-extrabold">Credit cards</h2>
+                <button type="button" onClick={() => setCheckingStatement(true)} className="min-h-11 text-sm font-bold text-accent hover:underline">
                   Check statement
                 </button>
               </div>
-              <ul className="divide-y divide-line">
-                {cards.map((c) => (
-                  <CardRow key={c.id} card={c} onOpen={() => setEditing(c)} />
-                ))}
-              </ul>
+              <CardStack
+                cards={cards}
+                spread={cardsSpread}
+                onToggleSpread={setCardsSpread}
+                onEdit={(c) => setEditing(c)}
+              />
             </Card>
           )}
 
           {cards.some((c) => !c.archived) && <BestCard />}
+          <SpendByAccount />
         </>
         )
       )}

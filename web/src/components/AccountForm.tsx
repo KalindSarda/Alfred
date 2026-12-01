@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { parsePaise } from "../../../src/domain/money";
+import { ACCOUNT_SWATCHES, type AccountColorKey, suggestAccountColor, swatchFor } from "../accountsModel";
 import { type Account, api, describeError } from "../api";
-import { paiseToInput, parseSignedPaise } from "../format";
+import { paiseToInput, parseSignedPaise, rupeesCompact } from "../format";
 import { useAccounts, useRefreshMoney } from "../queries";
 import { useToast } from "./toast";
 import { AmountInput, Button, ErrorText, Field, inputClass } from "./ui";
@@ -16,6 +17,8 @@ export function AccountForm({ initial, onDone, kind: fixedKind }: { initial?: Ac
   const [kind, setKind] = useState<"bank" | "card">(initial?.kind ?? fixedKind ?? "bank");
   const [name, setName] = useState(initial?.name ?? "");
   const [last4, setLast4] = useState(initial?.last4 ?? "");
+  const [color, setColor] = useState<AccountColorKey>((initial?.color as AccountColorKey | null) ?? (kind === "card" ? "indigo" : "blue"));
+  const [colorTouched, setColorTouched] = useState(Boolean(initial?.color));
   const [opening, setOpening] = useState(initial?.kind === "bank" ? paiseToInput(initial.openingBalancePaise) : "");
   const [counts, setCounts] = useState(initial?.kind === "bank" ? initial.countsTowardSafeToSpend : true);
   const [emergency, setEmergency] = useState(initial?.kind === "bank" ? initial.isEmergency : false);
@@ -27,9 +30,17 @@ export function AccountForm({ initial, onDone, kind: fixedKind }: { initial?: Ac
   );
   const [localError, setLocalError] = useState("");
 
+  const onNameChange = (next: string) => {
+    setName(next);
+    if (!colorTouched) {
+      const suggested = suggestAccountColor(next);
+      if (suggested) setColor(suggested);
+    }
+  };
+
   const save = useMutation({
     mutationFn: () => {
-      const common = { name: name.trim(), last4: last4.trim() || null };
+      const common = { name: name.trim(), last4: last4.trim() || null, color };
       let body: Record<string, unknown>;
       if (kind === "bank") {
         const openingBalancePaise = parseSignedPaise(opening);
@@ -119,8 +130,53 @@ export function AccountForm({ initial, onDone, kind: fixedKind }: { initial?: Ac
       )}
 
       <Field label="Name">
-        <input className={inputClass} required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === "bank" ? "HDFC Bank" : "HDFC Millennia"} />
+        <input className={inputClass} required maxLength={40} value={name} onChange={(e) => onNameChange(e.target.value)} placeholder={kind === "bank" ? "HDFC Bank" : "HDFC Millennia"} />
       </Field>
+
+      {kind === "card" && (
+        <div
+          className={`flex aspect-[1.9/1] w-full flex-col justify-between rounded-2xl p-4 shadow-sm ${swatchFor(color).darkText ? "text-ink" : "text-white"}`}
+          style={{ background: swatchFor(color).cssBg }}
+        >
+          <div className="flex items-baseline justify-between text-sm font-extrabold">
+            <span className="truncate">{name.trim() || "Your card"}</span>
+            <span className="opacity-80">•• {last4 || "0000"}</span>
+          </div>
+          <div className="flex items-baseline justify-between text-xs font-bold opacity-85">
+            <span className="amt">{parsePaise(limit) ? `Limit ${rupeesCompact(parsePaise(limit)!)}` : "Credit limit"}</span>
+            <span>{swatchFor(color).label}</span>
+          </div>
+        </div>
+      )}
+
+      <div>
+        <div className="mb-1.5 flex items-baseline justify-between">
+          <span className="text-sm font-medium text-ink">Colour</span>
+          {!colorTouched && suggestAccountColor(name) && (
+            <span className="text-xs text-soft">suggested {swatchFor(color).label}</span>
+          )}
+        </div>
+        <div className="grid grid-cols-6 gap-2" role="radiogroup" aria-label="Account colour">
+          {ACCOUNT_SWATCHES.map((sw) => (
+            <button
+              key={sw.key}
+              type="button"
+              role="radio"
+              aria-checked={color === sw.key}
+              aria-label={sw.label}
+              title={sw.label}
+              onClick={() => {
+                setColor(sw.key);
+                setColorTouched(true);
+              }}
+              className={`h-10 rounded-xl transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                color === sw.key ? "scale-105 ring-2 ring-ink ring-offset-2 ring-offset-surface" : "hover:scale-105"
+              }`}
+              style={{ background: sw.cssBg }}
+            />
+          ))}
+        </div>
+      </div>
 
       <Field label="Last 4 digits (optional)" hint="Only the last four digits are ever stored. Never enter a full card or account number.">
         <input className={inputClass} inputMode="numeric" maxLength={4} pattern="\d{4}|" value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, ""))} />

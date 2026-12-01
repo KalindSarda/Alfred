@@ -3,14 +3,17 @@ import { useState } from "react";
 import { type CardAccount, type RankedCard, type StatementAnalysis, type StatementSettled, api, describeError } from "../api";
 import { rupeesToPaise } from "../filters";
 import { rupees, shortDate } from "../format";
-import { useRefreshMoney } from "../queries";
+import { useAccounts, useRefreshMoney } from "../queries";
+import { CardFace } from "./CardStack";
 import { useToast } from "./toast";
 import { AmountInput, Button, Card, ErrorText, Field, Sheet, inputClass } from "./ui";
 
-/** Which card to use today for a purchase: the longest interest-free time before the bill falls due. */
+/** Which card to use today for a purchase: mini card faces reordered by days-to-pay (design system §5.3). */
 export function BestCard() {
   const [amount, setAmount] = useState("");
   const paise = rupeesToPaise(amount);
+  const accounts = useAccounts();
+  const cardById = new Map((accounts.data ?? []).filter((a): a is CardAccount => a.kind === "card").map((c) => [c.id, c]));
   const ranked = useQuery({
     queryKey: ["card-float", paise ?? 1],
     queryFn: async () => (await api.get<{ items: RankedCard[] }>(`/api/cards/float?amountPaise=${paise ?? 1}`)).items,
@@ -21,28 +24,35 @@ export function BestCard() {
   return (
     <Card className="space-y-3">
       <div>
-        <h2 className="font-medium">Which card today?</h2>
+        <h2 className="font-display text-lg font-extrabold">Which card today?</h2>
         <p className="text-sm text-soft">The card that gives the longest time before its bill is due.</p>
       </div>
-      <Field label="Purchase (₹)" hint="Optional. With an amount, cards that cannot take it go last.">
+      <Field label="Purchase (₹)" hint="Optional. Cards that cannot take the amount fade and move last.">
         <AmountInput className={inputClass} autoComplete="off" placeholder="20000" value={amount} onChange={(e) => setAmount(e.target.value)} />
       </Field>
       <ul className="divide-y divide-line">
-        {cards.map((c) => (
-          <li key={c.id} className="flex min-h-14 items-center justify-between gap-3 py-2">
-            <span className="min-w-0">
-              <span className="block truncate font-medium">{c.name}</span>
-              <span className="block text-xs text-soft">
-                Statement {shortDate(c.statementDate)} · bill due {shortDate(c.dueDate)}
-                {!c.fits && ` · only ${rupees(Math.max(0, c.availableCreditPaise))} of credit left`}
+        {cards.map((c, idx) => {
+          const fullCard = cardById.get(c.id);
+          return (
+            <li key={c.id} className={`flex min-h-16 items-center gap-3 py-2.5 transition-opacity ${c.fits ? "" : "opacity-45"}`}>
+              {fullCard && <CardFace card={fullCard} mini />}
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2">
+                  <span className="truncate font-bold">{idx === 0 && c.fits ? "Use this one" : c.fits ? c.name : "Not enough room"}</span>
+                  {idx === 0 && c.fits && <span className="rounded-full bg-chip px-2 py-0.5 text-[11px] font-bold text-accent">best</span>}
+                </span>
+                <span className="block text-xs text-soft">
+                  Statement {shortDate(c.statementDate)} · due {shortDate(c.dueDate)}
+                  {!c.fits && ` · only ${rupees(Math.max(0, c.availableCreditPaise))} left`}
+                </span>
               </span>
-            </span>
-            <span className={`shrink-0 text-lg font-semibold tabular-nums ${c.fits ? "" : "text-soft"}`}>{c.days} days</span>
-          </li>
-        ))}
+              <span className={`shrink-0 text-base font-extrabold tabular-nums ${c.fits ? "text-ink" : "text-soft"}`}>{c.days}d</span>
+            </li>
+          );
+        })}
       </ul>
       {best?.waitDate && best.waitDays !== null && (
-        <p className="rounded-lg bg-sunk px-3 py-2 text-sm">
+        <p className="rounded-xl bg-field px-3 py-2 text-sm">
           If it can wait until {shortDate(best.waitDate)}, the day after its statement, {best.name} would give {best.waitDays} days instead of {best.days}.
         </p>
       )}

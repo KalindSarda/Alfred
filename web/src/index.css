@@ -316,3 +316,19 @@ body {
   background: repeating-linear-gradient(135deg, var(--d-red) 0 8px, color-mix(in oklab, var(--d-red) 78%, black) 8px 10px);
   color: var(--on-fill-white);
 }
+
+/* 12-swatch set for accounts & credit cards (design system 5.6). */
+:root {
+  --sw-blue: var(--d-blue);
+  --sw-indigo: var(--d-indigo);
+  --sw-purple: var(--d-purple);
+  --sw-pink: var(--d-pink);
+  --sw-red: var(--d-red);
+  --sw-orange: var(--d-orange);
+  --sw-teal: var(--d-teal);
+  --sw-green: var(--d-green);
+  --sw-graphite: #1c1c1e;
+  --sw-sunset: linear-gradient(135deg, var(--d-red), var(--d-orange));
+  --sw-ocean: linear-gradient(135deg, var(--d-blue), var(--d-teal));
+  --sw-dusk: linear-gradient(135deg, var(--d-indigo), var(--d-pink));
+}

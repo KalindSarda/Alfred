@@ -21,8 +21,8 @@ export function SpendByAccount({ period = "cycle" }: { period?: string }) {
 
   return (
     <Card>
-      <div className="mb-3 border-b border-brass/50 pb-2">
-        <h2 className="font-display text-lg">Spent by account</h2>
+      <div className="mb-3 pb-1">
+        <h2 className="font-display text-lg font-extrabold">Spent by account</h2>
         <p className="text-xs text-soft">
           {shortDate(d.period.from)} – {shortDate(d.period.to)}
           {compared && <>, against {shortDate(d.previousPeriod.from)} – {shortDate(d.previousPeriod.to)}</>}
@@ -42,8 +42,8 @@ export function SpendByAccount({ period = "cycle" }: { period?: string }) {
                       {a.name}
                       {a.kind === "card" && <span className="ml-2 rounded bg-sunk px-1.5 py-0.5 text-xs font-normal text-soft">card</span>}
                     </span>
-                    <span className="shrink-0 tabular-nums">
-                      <Amount paise={a.spentPaise} /> <span className="text-sm text-soft">{a.sharePct}%</span>
+                    <span className="amt shrink-0 font-bold">
+                      <Amount paise={a.spentPaise} /> <span className="text-xs font-semibold text-soft">{a.sharePct}%</span>
                     </span>
                   </span>
                   <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-sunk" aria-hidden="true">
