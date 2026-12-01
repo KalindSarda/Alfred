@@ -179,4 +179,30 @@ describe("POST /api/accounts/:id/merge", () => {
     expect((await api("POST", `/api/accounts/${a.id}/merge`, {})).status).toBe(422);
     expect((await api("POST", `/api/accounts/${a.id}/merge`, { intoId: "x", extra: 1 })).status).toBe(422);
   });
+
+  it("stores, updates, clears, and validates optional account color", async () => {
+    const { api } = await setup();
+    const created = await api("POST", "/api/accounts", {
+      kind: "card",
+      name: "HDFC Millennia",
+      last4: "8812",
+      color: "indigo",
+      creditLimitPaise: 1_00_000_00,
+      statementDay: 18,
+      dueDay: 3,
+    });
+    expect(created.status).toBe(201);
+    expect(created.json.color).toBe("indigo");
+
+    const updated = await api("PATCH", `/api/accounts/${created.json.id}`, { color: "dusk" });
+    expect(updated.status).toBe(200);
+    expect(updated.json.color).toBe("dusk");
+
+    const cleared = await api("PATCH", `/api/accounts/${created.json.id}`, { color: null });
+    expect(cleared.status).toBe(200);
+    expect(cleared.json.color).toBeNull();
+
+    const invalid = await api("PATCH", `/api/accounts/${created.json.id}`, { color: "neon-lime" });
+    expect(invalid.status).toBe(422);
+  });
 });

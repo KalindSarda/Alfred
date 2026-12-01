@@ -35,6 +35,7 @@ export const accounts = sqliteTable(
     kind: text("kind", { enum: ["bank", "card"] }).notNull(),
     name: text("name").notNull(),
     last4: text("last4"),
+    color: text("color"),
     // bank
     openingBalancePaise: integer("opening_balance_paise").notNull().default(0),
     countsTowardSafeToSpend: integer("counts_toward_safe_to_spend", { mode: "boolean" }).notNull().default(true),
