@@ -6,17 +6,35 @@ import { Link } from "../router";
 import { useToast } from "./toast";
 import { Card, Sheet } from "./ui";
 
+/** Wraps ₹ amounts inside briefing sentences with `.amt` so the hide-amounts toggle blurs them too. */
+function TextWithAmounts({ text }: { text: string }) {
+  const parts = text.split(/(₹[\d,]+(?:\.\d+)?(?:\s?(?:L|Cr|K))?)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.startsWith("₹") ? (
+          <span key={i} className="amt">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
 function ActionRow({ line }: { line: BriefingLine }) {
   return line.to ? (
     <Link
       to={line.to}
       className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-field px-3 py-2 text-sm font-medium text-ink hover:bg-chip"
     >
-      <span>{line.text}</span>
+      <span><TextWithAmounts text={line.text} /></span>
       <span className="shrink-0 font-bold text-accent">Open ›</span>
     </Link>
   ) : (
-    <p className="rounded-xl bg-field px-3 py-2 text-sm text-ink">{line.text}</p>
+    <p className="rounded-xl bg-field px-3 py-2 text-sm text-ink"><TextWithAmounts text={line.text} /></p>
   );
 }
 
@@ -140,7 +158,7 @@ export function HomeAlfredCard({
             <p className="mb-1.5 text-xs font-bold tracking-wide text-soft uppercase">Since yesterday</p>
             <ul className="space-y-1.5 text-sm text-ink">
               {sinceLines.slice(0, 3).map((l) => (
-                <li key={l.key}>{l.text}</li>
+                <li key={l.key}><TextWithAmounts text={l.text} /></li>
               ))}
             </ul>
           </div>
@@ -151,7 +169,7 @@ export function HomeAlfredCard({
             <p className="mb-1.5 text-xs font-bold tracking-wide text-soft uppercase">Progress</p>
             <ul className="space-y-1.5 text-sm text-ink">
               {progressLines.map((l) => (
-                <li key={l.key}>{l.text}</li>
+                <li key={l.key}><TextWithAmounts text={l.text} /></li>
               ))}
             </ul>
           </div>
@@ -162,7 +180,7 @@ export function HomeAlfredCard({
             <p className="mb-1.5 text-xs font-bold tracking-wide text-soft uppercase">Coming up</p>
             <ul className="space-y-1.5 text-sm text-ink">
               {comingLines.map((l) => (
-                <li key={l.key}>{l.text}</li>
+                <li key={l.key}><TextWithAmounts text={l.text} /></li>
               ))}
             </ul>
           </div>
@@ -183,7 +201,7 @@ export function HomeAlfredCard({
                     <p className="mb-1.5 text-xs font-bold tracking-wide text-soft uppercase">Progress</p>
                     <ul className="space-y-1.5 text-sm text-ink">
                       {progressLines.map((l) => (
-                        <li key={l.key}>{l.text}</li>
+                        <li key={l.key}><TextWithAmounts text={l.text} /></li>
                       ))}
                     </ul>
                   </div>
@@ -193,7 +211,7 @@ export function HomeAlfredCard({
                     <p className="mb-1.5 text-xs font-bold tracking-wide text-soft uppercase">Coming up</p>
                     <ul className="space-y-1.5 text-sm text-ink">
                       {comingLines.map((l) => (
-                        <li key={l.key}>{l.text}</li>
+                        <li key={l.key}><TextWithAmounts text={l.text} /></li>
                       ))}
                     </ul>
                   </div>

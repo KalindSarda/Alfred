@@ -251,7 +251,8 @@ body {
   transition: filter 180ms ease;
 }
 :root[data-hide-amounts="true"] .amt {
-  filter: blur(9px);
+  filter: blur(13px);
+  opacity: 0.75;
   user-select: none;
 }
 
