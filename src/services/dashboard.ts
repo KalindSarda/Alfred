@@ -1,8 +1,9 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { transactions } from "../db/schema";
+import { checkinLog, transactions } from "../db/schema";
 import { addDays, type DateRange, type IstDate, type PeriodKey, previousCycleSameDays, resolvePeriod } from "../domain/dates";
 import { FLOW_TYPES } from "../domain/txnTypes";
+import { MANUAL_SOURCES } from "./habit";
 import { getSafeToSpend } from "./ledger";
 import { getSettings } from "./settings";
 
@@ -86,4 +87,66 @@ export async function getSummary(db: Db, userId: string, key: PeriodKey, today: 
     previousExpensePaise: previous.expensePaise,
     ...review,
   };
+}
+
+export interface DailySpendDay {
+  date: IstDate;
+  spendPaise: number;
+  nothingToday: boolean;
+}
+
+export interface DailySpendDto {
+  from: IstDate;
+  to: IstDate;
+  days: DailySpendDay[];
+}
+
+/**
+ * Per-day confirmed manual spending and "nothing today" markers for a bounded IST date range.
+ * Aggregated in SQL (2 queries total) to stay within Workers Free limits.
+ */
+export async function getDailySpending(db: Db, userId: string, from: IstDate, to: IstDate): Promise<DailySpendDto> {
+  const [spendRows, checkinRows] = await Promise.all([
+    db
+      .select({
+        date: transactions.txnDate,
+        total: sql<number>`COALESCE(SUM(${transactions.amountPaise}), 0)`,
+      })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          eq(transactions.status, "confirmed"),
+          isNull(transactions.deletedAt),
+          eq(transactions.type, "expense"),
+          inArray(transactions.source, [...MANUAL_SOURCES]),
+          sql`${transactions.txnDate} >= ${from}`,
+          sql`${transactions.txnDate} <= ${to}`,
+        ),
+      )
+      .groupBy(transactions.txnDate),
+    db
+      .select({ day: checkinLog.day })
+      .from(checkinLog)
+      .where(
+        and(
+          eq(checkinLog.userId, userId),
+          eq(checkinLog.kind, "none_today"),
+          sql`${checkinLog.day} >= ${from}`,
+          sql`${checkinLog.day} <= ${to}`,
+        ),
+      ),
+  ]);
+
+  const spendByDate = new Map(spendRows.map((r) => [r.date, Number(r.total)]));
+  const nothingSet = new Set(checkinRows.map((r) => r.day));
+  const days: DailySpendDay[] = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    days.push({
+      date: d,
+      spendPaise: spendByDate.get(d) ?? 0,
+      nothingToday: nothingSet.has(d),
+    });
+  }
+  return { from, to, days };
 }
