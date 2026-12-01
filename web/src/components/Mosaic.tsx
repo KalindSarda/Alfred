@@ -124,7 +124,7 @@ export function Mosaic({
               <span className="amt font-extrabold" style={{ fontSize: t.fontPx }}>
                 {t.text}
               </span>
-              {t.fit === "full" && <span className="text-[11.5px] font-bold opacity-80">{Math.round(t.pct)}%</span>}
+              {t.fit === "full" && <span className="truncate text-[11.5px] font-bold opacity-80">{t.item.sub ?? `${Math.round(t.pct)}%`}</span>}
             </span>
           );
           // A tiny tile only shows its value and cannot be tapped; the hidden list below still names it.

@@ -15,7 +15,7 @@ import { LentBorrowed } from "../components/LentBorrowed";
 import { Loans } from "../components/Loans";
 import { Button, Card, Empty, Sheet, Spinner } from "../components/ui";
 import { rupees, rupeesCompact } from "../format";
-import { useAccounts, useBalanceOverview, useInvestmentTrend, useNetWorthTrend } from "../queries";
+import { useAccounts, useBalanceOverview, useInvestmentTrend, useLoans, useNetWorthTrend } from "../queries";
 import { useHideAmounts } from "../hideAmounts";
 import { replaceSearch, useSearch } from "../router";
 
@@ -118,10 +118,10 @@ export function Accounts() {
   const overview = useBalanceOverview();
   const trend = useNetWorthTrend(12);
   const invTrend = useInvestmentTrend("1y");
+  const loansQuery = useLoans("active");
   const [editing, setEditing] = useState<Account | "new" | null>(null);
   const [checking, setChecking] = useState(false);
   const [checkingStatement, setCheckingStatement] = useState(false);
-  const [mapView, setMapView] = useState<"mosaic" | "bar">("mosaic");
   const [cardsSpread, setCardsSpread] = useState(false);
 
   const banks = (accounts.data ?? []).filter((a) => a.kind === "bank");
@@ -245,30 +245,9 @@ export function Accounts() {
           <div className="min-w-0 space-y-6">
             {overview.data && (
               <section className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="font-display text-lg font-extrabold">Where your money sits</h2>
-                    <p className="text-xs text-soft">
-                      Own <span className="amt font-bold text-ink">{rupeesCompact(overview.data.totalInBanksPaise)}</span>
-                      {" · "}Owe <span className="amt font-bold text-bad">{rupeesCompact(overview.data.cardsOwedPaise)}</span>
-                      {" · "}Safe <span className="amt font-bold text-ink">{rupeesCompact(overview.data.safeToSpendPaise)}</span>
-                    </p>
-                  </div>
-                  <div className="inline-flex rounded-xl bg-chip p-1" role="group" aria-label="Accounts view">
-                    {(["mosaic", "bar"] as const).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => setMapView(m)}
-                        aria-pressed={mapView === m}
-                        className={`min-h-9 rounded-lg px-3 text-xs font-bold capitalize transition-colors ${
-                          mapView === m ? "bg-brand text-white" : "text-soft hover:text-ink"
-                        }`}
-                      >
-                        {m}
-                      </button>
-                    ))}
-                  </div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="font-display text-lg font-extrabold">Where your money sits</h2>
+                  <span className="text-xs font-semibold text-soft">tap one to edit</span>
                 </div>
 
                 {(() => {
@@ -276,44 +255,6 @@ export function Accounts() {
                   const mosaicItems = buildAccountsMosaic(bankList, cards);
                   if (mosaicItems.length === 0) {
                     return <p className="py-8 text-center text-sm text-soft">No positive balances or card debt yet.</p>;
-                  }
-                  if (mapView === "bar") {
-                    const total = mosaicItems.reduce((s, i) => s + i.paise, 0) || 1;
-                    return (
-                      <div className="space-y-2">
-                        <div className="flex h-10 w-full overflow-hidden rounded-2xl bg-field">
-                          {mosaicItems.map((item) => (
-                            <button
-                              key={item.key}
-                              type="button"
-                              title={`${item.label}: ${rupees(item.paise)}`}
-                              onClick={() => {
-                                if (item.accountKind === "bank") {
-                                  const found = bankList.find((b) => b.id === item.accountId);
-                                  if (found) setEditing(found);
-                                } else {
-                                  setCardsSpread(true);
-                                }
-                              }}
-                              className={`h-full transition-opacity hover:opacity-90 ${item.variant === "owe" ? "mosaic-owe" : ""}`}
-                              style={{
-                                width: `${Math.max(4, (item.paise / total) * 100)}%`,
-                                ...(item.variant !== "owe" ? { background: `var(--d-${item.color})` } : {}),
-                              }}
-                            />
-                          ))}
-                        </div>
-                        <div className="flex flex-wrap gap-3 text-xs text-soft">
-                          {mosaicItems.map((item) => (
-                            <span key={item.key} className="inline-flex items-center gap-1.5">
-                              <span className="size-2.5 rounded-full" style={{ background: `var(--d-${item.color})` }} />
-                              <span>{item.label}</span>
-                              <span className="amt font-semibold text-ink">{rupeesCompact(item.paise)}</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    );
                   }
                   return (
                     <Mosaic
@@ -333,6 +274,12 @@ export function Accounts() {
                     />
                   );
                 })()}
+
+                <p className="text-xs text-soft">
+                  You own <strong className="amt text-ink">{rupees(overview.data.totalInBanksPaise)}</strong> in banks and owe{" "}
+                  <strong className="amt text-ink">{rupees(overview.data.cardsOwedPaise)}</strong> on cards. Safe to spend{" "}
+                  <strong className="amt text-ink">{rupees(overview.data.safeToSpendPaise)}</strong>.
+                </p>
               </section>
             )}
 
@@ -412,6 +359,35 @@ export function Accounts() {
         </div>
         )
       )}
+
+      {(() => {
+        const debtBars = [
+          ...(loansQuery.data?.loans ?? []).filter((l) => l.balancePaise > 0).map((l) => ({ key: `loan:${l.id}`, label: l.name, paise: l.balancePaise })),
+          ...cards.filter((c) => !c.archived && c.outstandingPaise > 0).map((c) => ({ key: `card:${c.id}`, label: c.name, paise: c.outstandingPaise })),
+        ].sort((a, b) => b.paise - a.paise);
+        if (debtBars.length === 0) return null;
+        const maxDebt = debtBars[0]!.paise || 1;
+        return (
+          <section className="space-y-2.5 pt-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="font-display text-lg font-extrabold">What you owe</h2>
+              <span className="text-xs font-semibold text-soft">sized by amount</span>
+            </div>
+            <div className="space-y-2">
+              {debtBars.map((d) => (
+                <div
+                  key={d.key}
+                  className="rounded-2xl bg-bad-bg px-4 py-3 text-bad"
+                  style={{ width: `${Math.max(35, Math.round((d.paise / maxDebt) * 100))}%` }}
+                >
+                  <p className="truncate text-xs font-semibold">{d.label}</p>
+                  <p className="font-display amt text-lg font-extrabold">{rupeesCompact(d.paise)}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
 
       {view === "accounts" && (
         <label className="flex min-h-11 items-center gap-3 text-sm text-soft">

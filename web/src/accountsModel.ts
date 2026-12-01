@@ -1,4 +1,5 @@
 import type { BankAccount, CardAccount } from "./api";
+import { rupeesCompact } from "./format";
 import type { DataColor, MosaicItem } from "./mosaic";
 
 export type AccountColorKey =
@@ -74,11 +75,19 @@ export function buildAccountsMosaic(banks: readonly BankAccount[], cards: readon
   for (const b of banks) {
     if (b.archived || b.balancePaise <= 0) continue;
     const sw = swatchFor(b.color, b.isEmergency ? "green" : b.countsTowardSafeToSpend ? "blue" : "graphite");
+    const sub = b.isEmergency
+      ? "emergency fund"
+      : b.blockedPaise > 0
+        ? `${rupeesCompact(b.blockedPaise)} blocked`
+        : b.countsTowardSafeToSpend
+          ? "counts toward spending"
+          : "set aside";
     items.push({
       key: `bank:${b.id}`,
       label: b.name,
       paise: b.balancePaise,
       color: sw.mosaicColor,
+      sub,
       accountId: b.id,
       accountKind: "bank",
     });
@@ -90,6 +99,7 @@ export function buildAccountsMosaic(banks: readonly BankAccount[], cards: readon
       label: `${c.name} owes`,
       paise: c.outstandingPaise,
       color: "red",
+      sub: "on your card",
       variant: "owe",
       accountId: c.id,
       accountKind: "card",

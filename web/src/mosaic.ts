@@ -155,6 +155,8 @@ export interface MosaicItem {
   /** Integer paise. */
   paise: number;
   color: DataColor;
+  /** Optional subtitle shown in place of `%` on full-size tiles. */
+  sub?: string;
   /** How a tile is filled: plain colour, hatched grey-blue for money kept, hatched red for debt. */
   variant?: "plain" | "kept" | "owe";
   /** Opens one level down (holdings in a broker). Without children a tap opens the details instead. */
