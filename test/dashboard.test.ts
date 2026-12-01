@@ -101,3 +101,42 @@ describe("GET /api/dashboard/summary", () => {
     });
   });
 });
+
+describe("GET /api/dashboard/daily", () => {
+  it("returns per-day confirmed manual spending and nothingToday flags", async () => {
+    const { api } = await session();
+    const hdfc = (await api("POST", "/api/accounts", { kind: "bank", name: "HDFC", openingBalancePaise: 50_000_00 })).json;
+    const card = (await api("POST", "/api/accounts", { kind: "card", name: "Card", creditLimitPaise: 1_00_000_00, statementDay: 23, dueDay: 12 })).json;
+    await api("POST", "/api/transactions", { type: "expense", amountPaise: 300_00, txnDate: "2026-10-25", accountId: hdfc.id });
+    await api("POST", "/api/transactions", { type: "expense", amountPaise: 200_00, txnDate: "2026-10-25", accountId: card.id });
+    await api("POST", "/api/transactions", { type: "expense", amountPaise: 900_00, txnDate: "2026-10-26", accountId: hdfc.id, status: "draft" });
+    await api("POST", "/api/transactions", { type: "bill_payment", amountPaise: 500_00, txnDate: "2026-10-26", accountId: hdfc.id, toAccountId: card.id });
+    // Mark "nothing today" (test clock is 2026-10-27)
+    await api("POST", "/api/allowance/nothing-today");
+
+    const res = await api("GET", "/api/dashboard/daily?from=2026-10-25&to=2026-10-27");
+    expect(res.status).toBe(200);
+    expect(res.json.days).toEqual([
+      { date: "2026-10-25", spendPaise: 500_00, nothingToday: false },
+      { date: "2026-10-26", spendPaise: 0, nothingToday: false },
+      { date: "2026-10-27", spendPaise: 0, nothingToday: true },
+    ]);
+  });
+
+  it("validates range bounds and requires a session", async () => {
+    const { api } = await session();
+    expect((await api("GET", "/api/dashboard/daily?from=2026-10-27&to=2026-10-25")).status).toBe(422);
+    expect((await api("GET", "/api/dashboard/daily?from=2026-01-01&to=2026-04-01")).status).toBe(422);
+    expect((await makeApp().call("GET", "/api/dashboard/daily?from=2026-10-25&to=2026-10-27")).status).toBe(401);
+  });
+
+  it("isolates users", async () => {
+    const { api } = await session();
+    const other = await session();
+    const bank = (await other.api("POST", "/api/accounts", { kind: "bank", name: "Other", openingBalancePaise: 10_000_00 })).json;
+    await other.api("POST", "/api/transactions", { type: "expense", amountPaise: 500_00, txnDate: "2026-10-25", accountId: bank.id });
+
+    const res = await api("GET", "/api/dashboard/daily?from=2026-10-25&to=2026-10-25");
+    expect(res.json.days).toEqual([{ date: "2026-10-25", spendPaise: 0, nothingToday: false }]);
+  });
+});
