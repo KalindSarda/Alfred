@@ -5,11 +5,12 @@ import { parsePaise } from "../../../src/domain/money";
 import { type Transaction, type TxnType, api, describeError } from "../api";
 import { newKey, paiseToInput, rupees, rupeesCompact, shortDate, today } from "../format";
 import { clearNewEntryDraft, hasDraftContent, loadNewEntryDraft, saveNewEntryDraft, TYPE_META } from "../newEntryDraft";
+import { categoryColor } from "../homeModel";
 import { defaultAccountId, describeQuickLine, memoryFor, parseQuickLine, quickFailure, topMerchants } from "../quickLine";
 import { useAccounts, useCategories, useEntryHints, useHoldings, useRefreshMoney } from "../queries";
 import { Orb } from "./Orb";
 import { useToast } from "./toast";
-import { AmountInput, Button, ErrorText, inputClass } from "./ui";
+import { AmountInput, Button, ErrorText, Sheet, inputClass } from "./ui";
 
 const isMovement = (type: TxnType) => type === "transfer" || type === "bill_payment";
 /** Movements and investments are not income or expense, so they have no category. */
@@ -193,7 +194,20 @@ export function TxnForm({
   };
 
   const serverError = save.isError ? (save.error instanceof Error && !("status" in save.error) ? save.error.message : describeError(save.error)) : "";
-  const togglePicker = (k: PickerKey) => setActivePicker((cur) => (cur === k ? null : k));
+  const openPicker = (k: Exclude<PickerKey, null>) => setActivePicker(k);
+  const closePicker = () => setActivePicker(null);
+
+  const pickerTitle: Record<Exclude<PickerKey, null>, string> = {
+    amount: "Amount (₹)",
+    account: isMovement(type) ? "Pay from" : type === "investment" ? "Paid from" : "Account",
+    toAccount: type === "bill_payment" ? "Credit card" : "To account",
+    category: "Category",
+    date: "Date",
+    merchant: type === "investment" ? "What" : "Merchant",
+    holding: "Belongs to",
+    countsFor: "For spending on",
+    note: "Note",
+  };
 
   const selectedAccount = accounts.find((a) => a.id === effectiveAccount);
   const selectedTo = accounts.find((a) => a.id === toAccountId);
@@ -201,6 +215,7 @@ export function TxnForm({
   const selectedHolding = (holdingsQuery.data?.holdings ?? []).find((h) => h.id === holdingId);
   const todayDate = today();
   const yesterdayDate = addDays(todayDate, -1);
+  const twoDaysAgoDate = addDays(todayDate, -2);
   const dateLabel = date === todayDate ? "Today" : date === yesterdayDate ? "Yesterday" : shortDate(date);
   const parsedPaise = parsePaise(amount);
 
@@ -286,61 +301,67 @@ export function TxnForm({
         </div>
       )}
 
-      {/* Summary chips — tap any chip to open its inline picker below */}
+      {/* Summary chips — tap any chip to open a pop-up picker with boxes/tiles */}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Entry details">
-        <button type="button" onClick={() => togglePicker("amount")} className={chipClass(activePicker === "amount", parsedPaise !== null)}>
+        <button type="button" onClick={() => openPicker("amount")} className={chipClass(activePicker === "amount", parsedPaise !== null)}>
           <span className="amt">{parsedPaise !== null ? rupees(parsedPaise) : "₹ Amount"}</span>
         </button>
 
-        <button type="button" onClick={() => togglePicker("account")} className={chipClass(activePicker === "account", Boolean(selectedAccount))}>
+        <button type="button" onClick={() => openPicker("account")} className={chipClass(activePicker === "account", Boolean(selectedAccount))}>
           <span>{isMovement(type) ? `From: ${selectedAccount?.name ?? "Account"}` : selectedAccount?.name ?? "Account"}</span>
         </button>
 
         {isMovement(type) && (
-          <button type="button" onClick={() => togglePicker("toAccount")} className={chipClass(activePicker === "toAccount", Boolean(selectedTo))}>
+          <button type="button" onClick={() => openPicker("toAccount")} className={chipClass(activePicker === "toAccount", Boolean(selectedTo))}>
             <span>{selectedTo ? `To: ${selectedTo.name}` : type === "bill_payment" ? "To card" : "To account"}</span>
           </button>
         )}
 
         {!noCategory(type) && (
-          <button type="button" onClick={() => togglePicker("category")} className={chipClass(activePicker === "category", Boolean(selectedCategory))}>
+          <button type="button" onClick={() => openPicker("category")} className={chipClass(activePicker === "category", Boolean(selectedCategory))}>
+            {selectedCategory && (
+              <span
+                className="size-2.5 shrink-0 rounded-full"
+                style={{ background: `var(--d-${categoryColor(selectedCategory.name)})` }}
+                aria-hidden="true"
+              />
+            )}
             <span>{selectedCategory?.name ?? "Category"}</span>
           </button>
         )}
 
-        <button type="button" onClick={() => togglePicker("date")} className={chipClass(activePicker === "date", true)}>
+        <button type="button" onClick={() => openPicker("date")} className={chipClass(activePicker === "date", true)}>
           <span>{dateLabel}</span>
         </button>
 
         {!isMovement(type) && (
-          <button type="button" onClick={() => togglePicker("merchant")} className={chipClass(activePicker === "merchant", Boolean(merchant.trim()))}>
+          <button type="button" onClick={() => openPicker("merchant")} className={chipClass(activePicker === "merchant", Boolean(merchant.trim()))}>
             <span>{merchant.trim() || (type === "investment" ? "What" : "Merchant")}</span>
           </button>
         )}
 
         {type === "investment" && (holdingsQuery.data?.holdings.length ?? 0) > 0 && (
-          <button type="button" onClick={() => togglePicker("holding")} className={chipClass(activePicker === "holding", Boolean(selectedHolding))}>
+          <button type="button" onClick={() => openPicker("holding")} className={chipClass(activePicker === "holding", Boolean(selectedHolding))}>
             <span>{selectedHolding ? `Holding: ${selectedHolding.name}` : "Belongs to"}</span>
           </button>
         )}
 
         {comesBack && (
-          <button type="button" onClick={() => togglePicker("countsFor")} className={chipClass(activePicker === "countsFor", Boolean(countsFor))}>
+          <button type="button" onClick={() => openPicker("countsFor")} className={chipClass(activePicker === "countsFor", Boolean(countsFor))}>
             <span>{countsFor ? `For ${shortDate(countsFor)}` : "For spending on"}</span>
           </button>
         )}
 
-        <button type="button" onClick={() => togglePicker("note")} className={chipClass(activePicker === "note", Boolean(note.trim()))}>
+        <button type="button" onClick={() => openPicker("note")} className={chipClass(activePicker === "note", Boolean(note.trim()))}>
           <span>{note.trim() ? `Note: ${note.trim().slice(0, 18)}${note.trim().length > 18 ? "…" : ""}` : "Add note"}</span>
         </button>
       </div>
 
-      {/* Inline picker panel */}
+      {/* Pop-up picker Sheet (boxes / colour tiles for every option) */}
       {activePicker && (
-        <div className="rounded-2xl border border-line bg-field p-3.5">
+        <Sheet title={pickerTitle[activePicker]} onClose={closePicker} guard={false}>
           {activePicker === "amount" && (
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-soft uppercase">Amount (₹)</label>
+            <div className="space-y-4">
               <AmountInput
                 className={`${inputClass} text-2xl font-extrabold`}
                 placeholder="0"
@@ -348,203 +369,226 @@ export function TxnForm({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
               />
+              <Button type="button" className="w-full" onClick={closePicker}>
+                Done
+              </Button>
             </div>
           )}
 
           {activePicker === "account" && (
-            <div className="space-y-1.5">
-              <p className="text-xs font-bold text-soft uppercase">{isMovement(type) ? "Pay from" : type === "investment" ? "Paid from" : "Account"}</p>
-              <div className="grid gap-1.5 sm:grid-cols-2">
-                {fromOptions.map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    onClick={() => {
-                      setAccountId(a.id);
-                      setAccountTouched(true);
-                      setActivePicker(null);
-                    }}
-                    className={`flex min-h-11 items-center justify-between rounded-xl px-3 text-left text-sm font-semibold ${
-                      effectiveAccount === a.id ? "bg-brand text-white" : "bg-surface text-ink hover:bg-chip"
-                    }`}
-                  >
-                    <span className="truncate">{a.name}</span>
-                    <span className={`amt text-xs ${effectiveAccount === a.id ? "text-white/90" : "text-soft"}`}>
-                      {a.kind === "card" ? `${rupeesCompact(a.outstandingPaise)} owed` : rupeesCompact(a.balancePaise)}
-                    </span>
-                  </button>
-                ))}
-              </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {fromOptions.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => {
+                    setAccountId(a.id);
+                    setAccountTouched(true);
+                    closePicker();
+                  }}
+                  className={`flex min-h-[76px] flex-col justify-between rounded-2xl border p-3.5 text-left transition-colors ${
+                    effectiveAccount === a.id ? "border-accent bg-brand text-white" : "border-line bg-field text-ink hover:bg-chip"
+                  }`}
+                >
+                  <span className="truncate text-sm font-bold">{a.name}</span>
+                  <span className={`amt text-xs font-semibold ${effectiveAccount === a.id ? "text-white/90" : "text-soft"}`}>
+                    {a.kind === "card" ? `${rupeesCompact(a.outstandingPaise)} owed` : rupeesCompact(a.balancePaise)}
+                  </span>
+                </button>
+              ))}
             </div>
           )}
 
           {activePicker === "toAccount" && (
-            <div className="space-y-1.5">
-              <p className="text-xs font-bold text-soft uppercase">{type === "bill_payment" ? "Credit card" : "To account"}</p>
-              <div className="grid gap-1.5 sm:grid-cols-2">
-                {toOptions
-                  .filter((a) => a.id !== effectiveAccount)
-                  .map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      onClick={() => {
-                        setToAccountId(a.id);
-                        setActivePicker(null);
-                      }}
-                      className={`flex min-h-11 items-center justify-between rounded-xl px-3 text-left text-sm font-semibold ${
-                        toAccountId === a.id ? "bg-brand text-white" : "bg-surface text-ink hover:bg-chip"
-                      }`}
-                    >
-                      <span className="truncate">{a.name}</span>
-                      <span className={`amt text-xs ${toAccountId === a.id ? "text-white/90" : "text-soft"}`}>
-                        {a.kind === "card" ? `${rupeesCompact(a.outstandingPaise)} owed` : rupeesCompact(a.balancePaise)}
-                      </span>
-                    </button>
-                  ))}
-              </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {toOptions
+                .filter((a) => a.id !== effectiveAccount)
+                .map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => {
+                      setToAccountId(a.id);
+                      closePicker();
+                    }}
+                    className={`flex min-h-[76px] flex-col justify-between rounded-2xl border p-3.5 text-left transition-colors ${
+                      toAccountId === a.id ? "border-accent bg-brand text-white" : "border-line bg-field text-ink hover:bg-chip"
+                    }`}
+                  >
+                    <span className="truncate text-sm font-bold">{a.name}</span>
+                    <span className={`amt text-xs font-semibold ${toAccountId === a.id ? "text-white/90" : "text-soft"}`}>
+                      {a.kind === "card" ? `${rupeesCompact(a.outstandingPaise)} owed` : rupeesCompact(a.balancePaise)}
+                    </span>
+                  </button>
+                ))}
             </div>
           )}
 
           {activePicker === "category" && (
-            <div className="space-y-2">
-              <p className="text-xs font-bold text-soft uppercase">Category</p>
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCategoryId("");
-                    setCategoryTouched(true);
-                    setActivePicker(null);
-                  }}
-                  className={`min-h-10 rounded-xl px-3 text-xs font-bold ${
-                    !categoryId ? "bg-brand text-white" : "bg-surface text-ink hover:bg-chip"
-                  }`}
-                >
-                  Uncategorized
-                </button>
-                {categories.map((c) => (
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setCategoryId("");
+                  setCategoryTouched(true);
+                  closePicker();
+                }}
+                className={`flex min-h-14 items-center gap-2 rounded-2xl border p-3 text-left text-xs font-bold ${
+                  !categoryId ? "border-accent bg-brand text-white" : "border-line bg-field text-ink hover:bg-chip"
+                }`}
+              >
+                <span className="size-3 shrink-0 rounded-full bg-soft" aria-hidden="true" />
+                <span>Uncategorized</span>
+              </button>
+              {categories.map((c) => {
+                const col = categoryColor(c.name);
+                const selected = categoryId === c.id;
+                return (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => {
                       setCategoryId(c.id);
                       setCategoryTouched(true);
-                      setActivePicker(null);
+                      closePicker();
                     }}
-                    className={`min-h-10 rounded-xl px-3 text-xs font-bold ${
-                      categoryId === c.id ? "bg-brand text-white" : "bg-surface text-ink hover:bg-chip"
+                    className={`flex min-h-14 items-center gap-2 rounded-2xl border p-3 text-left text-xs font-bold transition-colors ${
+                      selected ? "border-accent bg-brand text-white" : "border-line bg-field text-ink hover:bg-chip"
                     }`}
                   >
-                    {c.name}
+                    <span
+                      className="size-3 shrink-0 rounded-full"
+                      style={{ background: selected ? "var(--surface)" : `var(--d-${col})` }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{c.name}</span>
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
           )}
 
           {activePicker === "date" && (
-            <div className="space-y-2">
-              <p className="text-xs font-bold text-soft uppercase">Date</p>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDate(todayDate);
-                    setActivePicker(null);
-                  }}
-                  className={`min-h-10 rounded-xl px-3 text-xs font-bold ${date === todayDate ? "bg-brand text-white" : "bg-surface text-ink"}`}
-                >
-                  Today
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDate(yesterdayDate);
-                    setActivePicker(null);
-                  }}
-                  className={`min-h-10 rounded-xl px-3 text-xs font-bold ${date === yesterdayDate ? "bg-brand text-white" : "bg-surface text-ink"}`}
-                >
-                  Yesterday
-                </button>
+            <div className="space-y-4">
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { label: "Today", value: todayDate },
+                  { label: "Yesterday", value: yesterdayDate },
+                  { label: shortDate(twoDaysAgoDate), value: twoDaysAgoDate },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      setDate(opt.value);
+                      closePicker();
+                    }}
+                    className={`min-h-12 rounded-2xl border px-3 text-xs font-bold ${
+                      date === opt.value ? "border-accent bg-brand text-white" : "border-line bg-field text-ink hover:bg-chip"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
               <input className={inputClass} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+              <Button type="button" className="w-full" onClick={closePicker}>
+                Done
+              </Button>
             </div>
           )}
 
           {activePicker === "merchant" && (
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-soft uppercase">
-                {type === "investment" ? "What (for example, the IPO)" : "Merchant"}
-              </label>
+            <div className="space-y-3">
               <input
                 className={inputClass}
                 maxLength={80}
                 autoComplete="off"
                 autoFocus
-                list={initial ? undefined : "known-merchants"}
+                placeholder={type === "investment" ? "e.g. Parag Parikh or IPO" : "Merchant name"}
                 value={merchant}
                 onChange={(e) => {
                   setMerchant(e.target.value);
                   applyMemory(e.target.value);
                 }}
               />
-              {!initial && (
-                <datalist id="known-merchants">
-                  {(hints?.merchants ?? []).map((m) => (
-                    <option key={m.merchant} value={m.merchant} />
+              {!initial && (hints?.merchants.length ?? 0) > 0 && (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {topMerchants(hints, 9).map((m) => (
+                    <button
+                      key={m.merchant}
+                      type="button"
+                      onClick={() => {
+                        setMerchant(m.merchant);
+                        applyMemory(m.merchant, true);
+                        closePicker();
+                      }}
+                      className={`min-h-11 truncate rounded-2xl border px-3 text-left text-xs font-bold ${
+                        merchant === m.merchant ? "border-accent bg-brand text-white" : "border-line bg-field text-ink hover:bg-chip"
+                      }`}
+                    >
+                      {m.merchant}
+                    </button>
                   ))}
-                </datalist>
+                </div>
               )}
+              <Button type="button" className="w-full" onClick={closePicker}>
+                Done
+              </Button>
             </div>
           )}
 
           {activePicker === "holding" && (
-            <div className="space-y-2">
-              <p className="text-xs font-bold text-soft uppercase">Belongs to holding</p>
-              <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setHoldingId("");
+                  closePicker();
+                }}
+                className={`min-h-14 rounded-2xl border p-3 text-left text-xs font-bold ${
+                  !holdingId ? "border-accent bg-brand text-white" : "border-line bg-field text-ink hover:bg-chip"
+                }`}
+              >
+                None
+              </button>
+              {(holdingsQuery.data?.holdings ?? []).map((h) => (
                 <button
+                  key={h.id}
                   type="button"
                   onClick={() => {
-                    setHoldingId("");
-                    setActivePicker(null);
+                    setHoldingId(h.id);
+                    closePicker();
                   }}
-                  className={`min-h-10 rounded-xl px-3 text-xs font-bold ${!holdingId ? "bg-brand text-white" : "bg-surface text-ink"}`}
+                  className={`min-h-14 truncate rounded-2xl border p-3 text-left text-xs font-bold ${
+                    holdingId === h.id ? "border-accent bg-brand text-white" : "border-line bg-field text-ink hover:bg-chip"
+                  }`}
                 >
-                  None
+                  {h.name}
                 </button>
-                {(holdingsQuery.data?.holdings ?? []).map((h) => (
-                  <button
-                    key={h.id}
-                    type="button"
-                    onClick={() => {
-                      setHoldingId(h.id);
-                      setActivePicker(null);
-                    }}
-                    className={`min-h-10 rounded-xl px-3 text-xs font-bold ${holdingId === h.id ? "bg-brand text-white" : "bg-surface text-ink"}`}
-                  >
-                    {h.name}
-                  </button>
-                ))}
-              </div>
+              ))}
             </div>
           )}
 
           {activePicker === "countsFor" && (
-            <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-soft uppercase">For spending on (optional)</label>
+            <div className="space-y-3">
               <input className={inputClass} type="date" value={countsFor} onChange={(e) => setCountsFor(e.target.value)} />
               <p className="text-xs text-soft">Set to the day you spent the money so that month shows true spending.</p>
+              <Button type="button" className="w-full" onClick={closePicker}>
+                Done
+              </Button>
             </div>
           )}
 
           {activePicker === "note" && (
-            <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-soft uppercase">Note</label>
+            <div className="space-y-3">
               <input className={inputClass} maxLength={280} autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional note" />
+              <Button type="button" className="w-full" onClick={closePicker}>
+                Done
+              </Button>
             </div>
           )}
-        </div>
+        </Sheet>
       )}
 
       <ErrorText>{localError || serverError || (remove.isError ? describeError(remove.error) : "")}</ErrorText>
