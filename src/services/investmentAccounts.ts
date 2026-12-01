@@ -14,6 +14,7 @@ export interface InvestmentAccountDto {
   id: string;
   name: string;
   purpose: string | null;
+  color: string | null;
   archived: boolean;
   /** Active holdings in it, what they are worth, what was put in and the gain. */
   holdingCount: number;
@@ -84,7 +85,7 @@ export async function listInvestmentAccounts(db: Db, userId: string, today: IstD
     .filter((r) => options.includeArchived || !r.archivedAt)
     .map((r): InvestmentAccountDto => {
       const mine = sum(overview.holdings.filter((h) => h.investmentAccountId === r.id));
-      return { id: r.id, name: r.name, purpose: r.purpose, archived: r.archivedAt !== null, ...mine, gainPct: pct(mine.gainPaise, mine.investedPaise), sharePct: pct(mine.valuePaise, total) };
+      return { id: r.id, name: r.name, purpose: r.purpose, color: r.color ?? null, archived: r.archivedAt !== null, ...mine, gainPct: pct(mine.gainPaise, mine.investedPaise), sharePct: pct(mine.valuePaise, total) };
     })
     .sort((a, b) => b.valuePaise - a.valuePaise || a.name.localeCompare(b.name));
   const known = new Set(rows.map((r) => r.id));
@@ -94,7 +95,7 @@ export async function listInvestmentAccounts(db: Db, userId: string, today: IstD
 export async function createInvestmentAccount(db: Db, userId: string, input: CreateInvestmentAccountData): Promise<Row> {
   const name = tidy(input.name);
   await requireFreeName(db, userId, name);
-  const row = { id: newId(), userId, name, purpose: input.purpose ? input.purpose : null, archivedAt: null, createdAt: nowIso() };
+  const row = { id: newId(), userId, name, purpose: input.purpose ? input.purpose : null, color: input.color ?? null, archivedAt: null, createdAt: nowIso() };
   await db.insert(investmentAccounts).values(row);
   return row;
 }
@@ -102,7 +103,7 @@ export async function createInvestmentAccount(db: Db, userId: string, input: Cre
 export async function updateInvestmentAccount(db: Db, userId: string, id: string, patch: UpdateInvestmentAccountData): Promise<Row> {
   const row = await requireRow(db, userId, id);
   if (patch.name !== undefined) await requireFreeName(db, userId, patch.name, id);
-  const next = { name: patch.name === undefined ? row.name : tidy(patch.name), purpose: patch.purpose === undefined ? row.purpose : patch.purpose || null };
+  const next = { name: patch.name === undefined ? row.name : tidy(patch.name), purpose: patch.purpose === undefined ? row.purpose : patch.purpose || null, color: patch.color === undefined ? row.color : patch.color };
   await db.update(investmentAccounts).set(next).where(and(eq(investmentAccounts.id, id), eq(investmentAccounts.userId, userId)));
   return { ...row, ...next };
 }

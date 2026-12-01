@@ -88,6 +88,7 @@ describe("buildInvestmentMosaic", () => {
         id: "acc1",
         name: "Zerodha",
         purpose: null,
+        color: null,
         archived: false,
         holdingCount: 2,
         valuePaise: 500_000,

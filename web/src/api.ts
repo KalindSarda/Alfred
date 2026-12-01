@@ -642,6 +642,7 @@ export interface HoldingKind {
   isSystem: boolean;
   /** Held through a broker account: required, optional, or never. */
   brokerUse: "required" | "optional" | "never";
+  color: string | null;
   holdingCount: number;
   locked: boolean;
   /** The price feed (gold or silver from the IBJA benchmark); null when rates are typed. */
@@ -730,6 +731,7 @@ export interface InvestmentAccount {
   id: string;
   name: string;
   purpose: string | null;
+  color: string | null;
   archived: boolean;
   holdingCount: number;
   valuePaise: number;

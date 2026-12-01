@@ -1,6 +1,6 @@
 import { bpFromPct, firstDueAfter, levelEmi, projectSchedule } from "../../src/domain/loans";
-import type { Commitment, CommitmentsView, Holding, InvestmentAccount, Loan } from "./api";
-import type { DataColor, MosaicItem } from "./mosaic";
+import type { Commitment, CommitmentsView, Holding, HoldingKind, InvestmentAccount, Loan } from "./api";
+import { DATA_FILL, type DataColor, type MosaicItem } from "./mosaic";
 import { rupeesCompact } from "./format";
 
 export interface TimelineRow {
@@ -85,10 +85,26 @@ export function simulateLoanPartPay(
 
 const BROKER_PALETTE: readonly DataColor[] = ["green", "blue", "purple", "orange", "teal", "mint", "indigo"];
 
-/** Groups active holdings by broker/investment account (counting only your share) for the v6 Investments mosaic. */
+const isDataColor = (c: string | null | undefined): c is DataColor => Boolean(c && c in DATA_FILL);
+
+/** Smart default colour by kind/broker name when no explicit colour is saved. */
+export function defaultInvestmentColor(hint: string): DataColor | null {
+  const s = hint.toLowerCase();
+  if (s.includes("gold")) return "yellow";
+  if (s.includes("silver")) return "gray";
+  if (s.includes("retire") || s.includes("epf") || s.includes("ppf") || s.includes("nps")) return "green";
+  if (s.includes("crypto") || s.includes("coin")) return "purple";
+  if (s.includes("fd") || s.includes("deposit")) return "teal";
+  if (s.includes("mutual") || s.includes("fund") || s.includes("mf")) return "indigo";
+  if (s.includes("stock") || s.includes("share") || s.includes("equity") || s.includes("broker")) return "blue";
+  return null;
+}
+
+/** Groups active holdings by broker/investment account or kind (counting only your share) for the v6 Investments mosaic. */
 export function buildInvestmentMosaic(
   holdings: readonly Holding[],
   accounts: readonly InvestmentAccount[],
+  kinds: readonly HoldingKind[] = [],
 ): {
   items: MosaicItem[];
   totalPaise: number;
@@ -98,13 +114,18 @@ export function buildInvestmentMosaic(
 } {
   const active = holdings.filter((h) => h.status === "active" && h.myValuePaise > 0);
   const acctMap = new Map(accounts.map((a) => [a.id, a]));
+  const kindMap = new Map(kinds.map((k) => [k.key, k]));
   const byId = new Map<string, Holding>(active.map((h) => [h.id, h]));
 
-  const groups = new Map<string, { key: string; name: string; holdings: Holding[] }>();
+  const groups = new Map<string, { key: string; name: string; savedColor: DataColor | null; hint: string; holdings: Holding[] }>();
   for (const h of active) {
+    const acct = h.investmentAccountId ? acctMap.get(h.investmentAccountId) : undefined;
+    const kind = kindMap.get(h.kind);
     const key = h.investmentAccountId ?? `kind:${h.kind}`;
-    const name = h.investmentAccountId ? (acctMap.get(h.investmentAccountId)?.name ?? h.accountName ?? "Broker") : h.kindName;
-    const entry = groups.get(key) ?? { key, name, holdings: [] };
+    const name = h.investmentAccountId ? (acct?.name ?? h.accountName ?? "Broker") : h.kindName;
+    const rawColor = h.investmentAccountId ? acct?.color : kind?.color;
+    const savedColor = isDataColor(rawColor) ? rawColor : null;
+    const entry = groups.get(key) ?? { key, name, savedColor, hint: `${h.kind} ${name}`, holdings: [] };
     entry.holdings.push(h);
     groups.set(key, entry);
   }
@@ -117,7 +138,7 @@ export function buildInvestmentMosaic(
     .sort((a, b) => b.totalPaise - a.totalPaise);
 
   const items: MosaicItem[] = sortedGroups.map((g, idx) => {
-    const color = BROKER_PALETTE[idx % BROKER_PALETTE.length]!;
+    const color = g.savedColor ?? defaultInvestmentColor(g.hint) ?? BROKER_PALETTE[idx % BROKER_PALETTE.length]!;
     const children: MosaicItem[] = [...g.holdings]
       .sort((a, b) => b.myValuePaise - a.myValuePaise)
       .map((h) => {

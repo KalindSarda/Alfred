@@ -624,6 +624,7 @@ export const holdingKinds = sqliteTable(
     brokerUse: text("broker_use", { enum: ["required", "optional", "never"] }).notNull().default("never"),
     /** A price feed for holdings of this kind outside a broker (gold or silver from the IBJA benchmark), or null for typed rates. */
     feed: text("feed", { enum: ["gold", "silver"] }),
+    color: text("color"),
     archivedAt: text("archived_at"),
     createdAt: text("created_at").notNull(),
   },
@@ -836,6 +837,7 @@ export const investmentAccounts = sqliteTable(
     name: text("name").notNull(),
     /** What it is for, in a few words: "Long term, family". */
     purpose: text("purpose"),
+    color: text("color"),
     archivedAt: text("archived_at"),
     createdAt: text("created_at").notNull(),
   },

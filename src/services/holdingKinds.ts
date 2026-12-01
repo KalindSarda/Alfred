@@ -40,6 +40,7 @@ const toDto = (row: HoldingKindRow, usage?: Usage): HoldingKindDto => ({
   holdingCount: usage?.count ?? 0,
   locked: (usage?.counted ?? 0) > 0,
   feed: row.feed,
+  color: row.color ?? null,
 });
 
 export async function listKinds(db: Db, userId: string): Promise<HoldingKindDto[]> {
@@ -58,7 +59,7 @@ export async function createKind(db: Db, userId: string, input: CreateHoldingKin
   await requireFreeName(db, userId, input.name);
   const [row] = await db
     .insert(holdingKinds)
-    .values({ id: newId(), userId, key: newId(), name: input.name.trim().replace(/\s+/g, " "), unit, ratePer: unit ? (input.ratePer ?? 1) : 1, isSystem: false, brokerUse: input.brokerUse ?? "never", createdAt: nowIso() })
+    .values({ id: newId(), userId, key: newId(), name: input.name.trim().replace(/\s+/g, " "), unit, ratePer: unit ? (input.ratePer ?? 1) : 1, isSystem: false, brokerUse: input.brokerUse ?? "never", color: input.color ?? null, createdAt: nowIso() })
     .returning();
   if (!row) throw new Error("Holding kind insert returned no row");
   return toDto(row);
@@ -94,6 +95,8 @@ export async function updateKind(db: Db, userId: string, id: string, patch: Upda
     if (patch.feed !== null && !(set.unit ?? nextUnit)) throw invalid("feed", "A price feed needs a kind counted by weight, such as grams");
     set.feed = patch.feed;
   }
+
+  if (patch.color !== undefined && patch.color !== row.color) set.color = patch.color;
 
   if (patch.archived !== undefined) {
     if (patch.archived && row.isSystem) throw new ConflictError("Built-in kinds cannot be archived");

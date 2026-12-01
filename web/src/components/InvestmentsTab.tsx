@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Holding } from "../api";
 import { buildInvestmentMosaic } from "../commitmentsAndInvestmentsModel";
 import { rupees, rupeesCompact, shortDate } from "../format";
-import { useHoldings, useInvestmentAccounts, usePriceStatus } from "../queries";
+import { useHoldingKinds, useHoldings, useInvestmentAccounts, usePriceStatus } from "../queries";
 import { Investments } from "./Investments";
 import { Mosaic } from "./Mosaic";
 import { Orb } from "./Orb";
@@ -13,6 +13,7 @@ import { Button, Card, Chevron, Sheet } from "./ui";
 export function InvestmentsTab() {
   const holdingsQuery = useHoldings("active");
   const accountsQuery = useInvestmentAccounts(false);
+  const kindsQuery = useHoldingKinds();
   const priceStatus = usePriceStatus();
   const [pricesOpen, setPricesOpen] = useState(false);
   const [selectedHolding, setSelectedHolding] = useState<Holding | null>(null);
@@ -21,7 +22,8 @@ export function InvestmentsTab() {
 
   const holdings = holdingsQuery.data?.holdings ?? [];
   const accounts = accountsQuery.data?.accounts ?? [];
-  const mosaic = buildInvestmentMosaic(holdings, accounts);
+  const kinds = kindsQuery.data ?? [];
+  const mosaic = buildInvestmentMosaic(holdings, accounts, kinds);
   const status = priceStatus.data;
 
   const refreshedText = status?.checkedAt

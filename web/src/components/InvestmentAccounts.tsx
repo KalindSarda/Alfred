@@ -2,7 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useMemo, useState } from "react";
 import { type Holding, type InvestmentAccount, api, describeError } from "../api";
 import { rupees } from "../format";
+import type { DataColor } from "../mosaic";
 import { useInvestmentAccounts, useRefreshMoney } from "../queries";
+import { DataColorPicker } from "./DataColorPicker";
 import { useToast } from "./toast";
 import { Button, ErrorText, Field, Sheet, inputClass } from "./ui";
 
@@ -37,6 +39,7 @@ export function AccountsSheet({ onClose }: { onClose: () => void }) {
   const query = useInvestmentAccounts(true);
   const [name, setName] = useState("");
   const [purpose, setPurpose] = useState("");
+  const [color, setColor] = useState<DataColor | null>(null);
   const [editing, setEditing] = useState<InvestmentAccount | null>(null);
   const [error, setError] = useState("");
 
@@ -47,7 +50,7 @@ export function AccountsSheet({ onClose }: { onClose: () => void }) {
   };
   const save = useMutation({
     mutationFn: () => {
-      const body = { name: name.trim(), purpose: purpose.trim() || null };
+      const body = { name: name.trim(), purpose: purpose.trim() || null, color };
       return editing ? api.patch(`/api/investment-accounts/${editing.id}`, body) : api.post("/api/investment-accounts", body);
     },
     onSuccess: async () => {
@@ -55,6 +58,7 @@ export function AccountsSheet({ onClose }: { onClose: () => void }) {
       setEditing(null);
       setName("");
       setPurpose("");
+      setColor(null);
     },
   });
   const archive = useMutation({
@@ -96,6 +100,7 @@ export function AccountsSheet({ onClose }: { onClose: () => void }) {
                       setEditing(a);
                       setName(a.name);
                       setPurpose(a.purpose ?? "");
+                      setColor((a.color as DataColor | null) ?? null);
                     }}
                   >
                     Edit
@@ -116,6 +121,7 @@ export function AccountsSheet({ onClose }: { onClose: () => void }) {
           <Field label="What it is for (optional)" hint="A few words, such as long term, family, or IPOs and learning.">
             <input className={inputClass} maxLength={80} autoComplete="off" placeholder="Long term, family" value={purpose} onChange={(e) => setPurpose(e.target.value)} />
           </Field>
+          <DataColorPicker value={color} onChange={setColor} />
           <ErrorText>{error || (save.isError ? describeError(save.error) : archive.isError ? describeError(archive.error) : "")}</ErrorText>
           <div className="flex gap-3">
             <Button type="submit" className="flex-1" disabled={save.isPending}>
@@ -129,6 +135,7 @@ export function AccountsSheet({ onClose }: { onClose: () => void }) {
                   setEditing(null);
                   setName("");
                   setPurpose("");
+                  setColor(null);
                 }}
               >
                 Cancel

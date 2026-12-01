@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { type HoldingKind, api, describeError } from "../api";
+import type { DataColor } from "../mosaic";
 import { useHoldingKinds, useRefreshMoney } from "../queries";
+import { DataColorPicker } from "./DataColorPicker";
 import { useToast } from "./toast";
 import { Button, Card, Empty, ErrorText, Field, Sheet, Spinner, inputClass } from "./ui";
 
@@ -74,6 +76,7 @@ export function NewKindSheet({ onCreated, onClose }: { onCreated?: (kind: Holdin
   const [unit, setUnit] = useState("g");
   const [ratePer, setRatePer] = useState(1);
   const [brokerUse, setBrokerUse] = useState<HoldingKind["brokerUse"]>("never");
+  const [color, setColor] = useState<DataColor | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -83,7 +86,7 @@ export function NewKindSheet({ onCreated, onClose }: { onCreated?: (kind: Holdin
     setBusy(true);
     setError("");
     try {
-      const kind = await api.post<HoldingKind>("/api/holding-kinds", { name: name.trim(), brokerUse, ...(counted ? { unit: unit.trim(), ratePer } : {}) });
+      const kind = await api.post<HoldingKind>("/api/holding-kinds", { name: name.trim(), brokerUse, color, ...(counted ? { unit: unit.trim(), ratePer } : {}) });
       await refresh();
       toast.show(`${kind.name} added.`);
       onCreated?.(kind);
@@ -108,6 +111,7 @@ export function NewKindSheet({ onCreated, onClose }: { onCreated?: (kind: Holdin
         </Field>
         <UnitFields counted={counted} setCounted={setCounted} unit={unit} setUnit={setUnit} ratePer={ratePer} setRatePer={setRatePer} />
         <BrokerUseField value={brokerUse} onChange={setBrokerUse} />
+        <DataColorPicker value={color} onChange={setColor} />
         <ErrorText>{error}</ErrorText>
         <Button type="submit" className="w-full" disabled={busy}>
           Add
@@ -125,6 +129,7 @@ function EditKindSheet({ kind, others, onClose }: { kind: HoldingKind; others: H
   const [unit, setUnit] = useState(kind.unit ?? "g");
   const [ratePer, setRatePer] = useState<number>(kind.ratePer);
   const [brokerUse, setBrokerUse] = useState<HoldingKind["brokerUse"]>(kind.brokerUse);
+  const [color, setColor] = useState<DataColor | null>((kind.color as DataColor | null) ?? null);
   const [target, setTarget] = useState("");
   const [merging, setMerging] = useState(false);
   const [error, setError] = useState("");
@@ -132,7 +137,7 @@ function EditKindSheet({ kind, others, onClose }: { kind: HoldingKind; others: H
   const url = `/api/holding-kinds/${kind.id}`;
   const into = others.find((o) => o.id === target);
   const mergeable = others.filter((o) => (o.unit ?? null) === (kind.unit ?? null) && o.ratePer === kind.ratePer);
-  const changed = name.trim() !== kind.name || brokerUse !== kind.brokerUse || (!kind.locked && (counted ? unit.trim() !== (kind.unit ?? "") || ratePer !== kind.ratePer : kind.unit !== null));
+  const changed = name.trim() !== kind.name || brokerUse !== kind.brokerUse || color !== ((kind.color as DataColor | null) ?? null) || (!kind.locked && (counted ? unit.trim() !== (kind.unit ?? "") || ratePer !== kind.ratePer : kind.unit !== null));
 
   const run = async (work: () => Promise<unknown>, done: string) => {
     setBusy(true);
@@ -161,7 +166,7 @@ function EditKindSheet({ kind, others, onClose }: { kind: HoldingKind; others: H
             e.preventDefault();
             if (!name.trim()) return setError("The name cannot be empty.");
             if (counted && !unit.trim()) return setError("Give the unit, such as g.");
-            const body = kind.locked ? { name: name.trim(), brokerUse } : { name: name.trim(), brokerUse, unit: counted ? unit.trim() : null, ...(counted ? { ratePer } : {}) };
+            const body = kind.locked ? { name: name.trim(), brokerUse, color } : { name: name.trim(), brokerUse, color, unit: counted ? unit.trim() : null, ...(counted ? { ratePer } : {}) };
             void run(() => api.patch(url, body), "Saved.");
           }}
         >
@@ -170,6 +175,7 @@ function EditKindSheet({ kind, others, onClose }: { kind: HoldingKind; others: H
           </Field>
           <UnitFields counted={counted} setCounted={setCounted} unit={unit} setUnit={setUnit} ratePer={ratePer} setRatePer={setRatePer} disabled={kind.locked} />
           <BrokerUseField value={brokerUse} onChange={setBrokerUse} />
+          <DataColorPicker value={color} onChange={setColor} />
           {kind.locked && <p className="text-xs text-soft">Its unit and rate are fixed because something is counted by quantity in it. Changing them would change every value. Add a new kind instead.</p>}
           <Button type="submit" variant="secondary" disabled={busy || !changed}>
             Save
