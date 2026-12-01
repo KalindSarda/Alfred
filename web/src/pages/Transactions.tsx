@@ -48,7 +48,7 @@ function Row({
             {txn.source === "seed" && <span className="ml-2 text-xs text-faint">demo</span>}
           </span>
         </span>
-        <span className={`shrink-0 font-semibold tabular-nums ${amountTone(txn.type)}`}>
+        <span className={`amt shrink-0 font-semibold tabular-nums ${amountTone(txn.type)}`}>
           {amountSign(txn.type)}
           {rupees(txn.amountPaise)}
         </span>
@@ -127,7 +127,7 @@ export function Transactions() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl">{sidebar ? "Entries" : "Activity"}</h1>
+      <h1 className="font-display text-3xl font-extrabold">{sidebar ? "Entries" : "Activity"}</h1>
       {!sidebar && <ActivityTabs current="entries" />}
 
       <div className="space-y-3">

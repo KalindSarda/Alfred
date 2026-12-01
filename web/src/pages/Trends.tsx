@@ -21,8 +21,8 @@ export function Trends() {
   const sidebar = useSidebar();
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-3xl">{sidebar ? "Trends" : "Activity"}</h1>
+    <div className="space-y-6">
+      <h1 className="font-display text-3xl font-extrabold">{sidebar ? "Trends" : "Activity"}</h1>
       {!sidebar && <ActivityTabs current="trends" />}
 
       <div role="group" aria-label="Period" className="flex gap-1 overflow-x-auto pb-1">
@@ -32,18 +32,26 @@ export function Trends() {
             type="button"
             aria-pressed={period === p.key}
             onClick={() => setPeriod(p.key)}
-            className={`min-h-11 shrink-0 rounded-full px-3 text-sm font-medium ${period === p.key ? "bg-brand text-white" : "bg-sunk text-soft"}`}
+            className={`min-h-11 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${
+              period === p.key ? "bg-brand text-white" : "bg-sunk text-soft hover:text-ink"
+            }`}
           >
             {p.label}
           </button>
         ))}
       </div>
 
-      <CashflowCard period={period} />
-      <SpendByAccount period={period} />
-      <Breakdown period={period} stacked={!wide} />
-      <NetWorthTrend />
-      <InvestmentCharts />
+      <div className="grid items-start gap-6 md:grid-cols-2">
+        <div className="min-w-0 space-y-6">
+          <CashflowCard period={period} />
+          <SpendByAccount period={period} />
+          <NetWorthTrend />
+        </div>
+        <div className="min-w-0 space-y-6">
+          <Breakdown period={period} stacked={!wide} />
+          <InvestmentCharts />
+        </div>
+      </div>
     </div>
   );
 }
