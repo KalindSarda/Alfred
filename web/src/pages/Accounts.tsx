@@ -47,7 +47,7 @@ function HeaderSpark({
 }: {
   mode: "net" | "inv";
   netPoints: { month: string; netWorthPaise: number }[];
-  invPoints: { date: string; valuePaise: number; putInPaise: number }[];
+  invPoints: { asOf: string; worthPaise: number; putInPaise: number }[];
 }) {
   const w = 260;
   const h = 56;
@@ -55,13 +55,13 @@ function HeaderSpark({
 
   if (mode === "inv") {
     if (invPoints.length < 2) return <p className="text-xs text-soft">Not enough investment history yet.</p>;
-    const vals = invPoints.flatMap((p) => [p.valuePaise, p.putInPaise]);
+    const vals = invPoints.flatMap((p) => [p.worthPaise, p.putInPaise]);
     const lo = Math.min(...vals);
     const hi = Math.max(...vals);
     const span = hi - lo || 1;
     const x = (i: number) => pad + (i / (invPoints.length - 1)) * (w - pad * 2);
     const y = (v: number) => pad + (1 - (v - lo) / span) * (h - pad * 2);
-    const line = invPoints.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p.valuePaise).toFixed(1)}`).join(" ");
+    const line = invPoints.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p.worthPaise).toFixed(1)}`).join(" ");
     const putLine = invPoints.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p.putInPaise).toFixed(1)}`).join(" ");
     const area = `${line} L${x(invPoints.length - 1).toFixed(1)},${h - pad} L${x(0).toFixed(1)},${h - pad} Z`;
     const last = invPoints[invPoints.length - 1]!;
@@ -71,10 +71,10 @@ function HeaderSpark({
           <path d={area} className="fill-brand/10" />
           <path d={putLine} className="fill-none stroke-soft" strokeWidth={1.6} strokeDasharray="4 4" />
           <path d={line} className="fill-none stroke-brand" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx={x(invPoints.length - 1)} cy={y(last.valuePaise)} r={3.5} className="fill-brand" />
+          <circle cx={x(invPoints.length - 1)} cy={y(last.worthPaise)} r={3.5} className="fill-brand" />
         </svg>
         <p className="mt-1 text-xs text-soft">
-          Worth <span className="amt font-semibold text-ink">{rupeesCompact(last.valuePaise)}</span> · put in{" "}
+          Worth <span className="amt font-semibold text-ink">{rupeesCompact(last.worthPaise)}</span> · put in{" "}
           <span className="amt font-semibold text-ink">{rupeesCompact(last.putInPaise)}</span> (dashed)
         </p>
       </div>
