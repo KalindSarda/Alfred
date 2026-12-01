@@ -1,58 +1,74 @@
 import { Goals } from "../components/Goals";
-import { PlanOverview } from "../components/PlanOverview";
+import { EmergencyFundCard, FoundationsCard, MonthReviewCard, MoveFirstCard } from "../components/PlanTabs";
 import { Recurring } from "../components/Recurring";
-import { type PlanView, searchForView, viewFromSearch } from "../planView";
-import { screenTitle } from "../nav";
-import { replaceSearch, usePath, useSearch } from "../router";
-import { useSidebar } from "../useWide";
+import { type PlanTab, planTabFromSearch, searchForPlanTab } from "../planView";
+import { replaceSearch, useSearch } from "../router";
 import { BudgetsView } from "./Budgets";
 import { Freedom } from "./Freedom";
 import { Protection } from "./Protection";
 
-const VIEWS: { value: PlanView; label: string }[] = [
-  { value: "overview", label: "Overview" },
-  { value: "budgets", label: "Budgets" },
-  { value: "recurring", label: "Recurring" },
-  { value: "goals", label: "Goals" },
-  { value: "foundations", label: "Foundations" },
-  { value: "protection", label: "Protection" },
+const TABS: { value: PlanTab; label: string }[] = [
+  { value: "month", label: "This month" },
+  { value: "safety", label: "Safety net" },
+  { value: "future", label: "Future" },
 ];
 
-/** Where you stand and what you set up ahead of time: an overview first, then budgets, what repeats, goals, the foundations and cover. */
+/** Plan screen in Daylight v6: This month, Safety net, and Future. */
 export function Plan() {
   const search = useSearch();
-  const view = viewFromSearch(search);
-  const sidebar = useSidebar();
-  const path = usePath();
+  const tab = planTabFromSearch(search);
+
   return (
-    <div className="space-y-4">
-      <h1 className="text-3xl">{sidebar ? screenTitle(path, search, "Plan") : "Plan"}</h1>
-      <div role="tablist" aria-label="View" className={`flex gap-1 overflow-x-auto rounded-xl bg-sunk p-1 ${sidebar ? "hidden" : ""}`}>
-        {VIEWS.map((v) => (
+    <div className="space-y-6">
+      <h1 className="font-display text-3xl font-extrabold">Plan</h1>
+
+      <div role="tablist" aria-label="Plan section" className="grid max-w-md grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1 shadow-sm">
+        {TABS.map((t) => (
           <button
-            key={v.value}
+            key={t.value}
             type="button"
             role="tab"
-            aria-selected={view === v.value}
-            onClick={() => replaceSearch(searchForView(v.value))}
-            className={`min-h-11 shrink-0 grow rounded-lg px-4 text-sm font-medium whitespace-nowrap ${view === v.value ? "bg-card shadow-sm" : "text-soft"}`}
+            aria-selected={tab === t.value}
+            onClick={() => replaceSearch(searchForPlanTab(t.value))}
+            className={`min-h-10 rounded-lg px-2 text-xs font-bold transition-colors ${
+              tab === t.value ? "bg-brand text-white" : "text-soft hover:text-ink"
+            }`}
           >
-            {v.label}
+            {t.label}
           </button>
         ))}
       </div>
-      {view === "overview" ? (
-        <PlanOverview />
-      ) : view === "recurring" ? (
-        <Recurring />
-      ) : view === "goals" ? (
-        <Goals />
-      ) : view === "foundations" ? (
-        <Freedom embedded />
-      ) : view === "protection" ? (
-        <Protection embedded />
+
+      {tab === "month" ? (
+        <div className="grid items-start gap-6 md:grid-cols-2">
+          <div className="min-w-0 space-y-6">
+            <MonthReviewCard />
+            <MoveFirstCard />
+            <Recurring />
+          </div>
+          <div className="min-w-0 space-y-6">
+            <BudgetsView />
+          </div>
+        </div>
+      ) : tab === "safety" ? (
+        <div className="grid items-start gap-6 md:grid-cols-2">
+          <div className="min-w-0 space-y-6">
+            <FoundationsCard />
+          </div>
+          <div className="min-w-0 space-y-6">
+            <EmergencyFundCard />
+            <Protection embedded />
+          </div>
+        </div>
       ) : (
-        <BudgetsView />
+        <div className="grid items-start gap-6 md:grid-cols-2">
+          <div className="min-w-0 space-y-6">
+            <Goals />
+          </div>
+          <div className="min-w-0 space-y-6">
+            <Freedom embedded />
+          </div>
+        </div>
       )}
     </div>
   );
