@@ -105,29 +105,20 @@ export function CardStack({
 
   if (!spread && cards.length > 1) {
     return (
-      <div className="space-y-2.5">
-        <div className="relative" style={{ paddingBottom: `${(cards.length - 1) * 48}px` }}>
-          {cards.map((c, idx) => (
-            <div
-              key={c.id}
-              className="transition-transform duration-500 ease-[cubic-bezier(.2,1.3,.4,1)]"
-              style={
-                idx === 0
-                  ? { position: "relative", zIndex: idx + 1 }
-                  : { position: "absolute", inset: "0 0 auto 0", transform: `translateY(${idx * 48}px)`, zIndex: idx + 1 }
-              }
-            >
-              <CardFace card={c} onClick={() => onToggleSpread(true)} />
-            </div>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={() => onToggleSpread(true)}
-          className="flex min-h-11 w-full items-center justify-center rounded-xl bg-chip text-xs font-bold text-accent hover:bg-field"
-        >
-          {cards.length} cards · tap to spread out
-        </button>
+      <div className="relative" style={{ paddingBottom: `${(cards.length - 1) * 48}px` }}>
+        {cards.map((c, idx) => (
+          <div
+            key={c.id}
+            className="transition-transform duration-500 ease-[cubic-bezier(.2,1.3,.4,1)]"
+            style={
+              idx === 0
+                ? { position: "relative", zIndex: idx + 1 }
+                : { position: "absolute", inset: "0 0 auto 0", transform: `translateY(${idx * 48}px)`, zIndex: idx + 1 }
+            }
+          >
+            <CardFace card={c} onClick={() => onToggleSpread(true)} />
+          </div>
+        ))}
       </div>
     );
   }

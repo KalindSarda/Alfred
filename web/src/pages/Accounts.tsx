@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { buildAccountsMosaic } from "../accountsModel";
-import { type AccountsView, accountsPath, searchForView, viewFromSearch } from "../accountsView";
+import { type AccountsView, searchForView, viewFromSearch } from "../accountsView";
 import type { Account, BankAccount, CardAccount } from "../api";
 import { AccountForm } from "../components/AccountForm";
 import { BalanceCheckSheet } from "../components/BalanceCheck";
@@ -134,8 +134,8 @@ export function Accounts() {
         <div className="grid items-start gap-6 md:grid-cols-2">
           <div className="min-w-0 space-y-6">
             {overview.data && (
-              <Card pad="p-5">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <section className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="font-display text-lg font-extrabold">Where your money sits</h2>
                     <p className="text-xs text-soft">
@@ -223,7 +223,7 @@ export function Accounts() {
                     />
                   );
                 })()}
-              </Card>
+              </section>
             )}
 
             {cards.some((c) => !c.archived) && <BestCard />}
@@ -274,9 +274,9 @@ export function Accounts() {
 
           <div className="min-w-0 space-y-6">
             {cards.length > 0 && (
-              <Card pad="p-4">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <h2 className="font-display text-base font-extrabold">Cards</h2>
+              <section className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-display text-lg font-extrabold">Cards</h2>
                   <div className="flex items-center gap-3">
                     {cards.length > 1 && (
                       <button type="button" onClick={() => setCardsSpread((s) => !s)} className="min-h-11 text-xs font-bold text-accent hover:underline">
@@ -294,25 +294,10 @@ export function Accounts() {
                   onToggleSpread={setCardsSpread}
                   onEdit={(c) => setEditing(c)}
                 />
-              </Card>
+              </section>
             )}
 
             <SpendByAccount />
-
-            {overview.data && (overview.data.blockedPaise > 0 || overview.data.emiToComePaise > 0 || overview.data.owedToYouPaise > 0 || overview.data.youOwePaise > 0) && (
-              <Link to={accountsPath("commitments")} className="flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-sm hover:bg-hover">
-                <span className="text-soft">
-                  {overview.data.blockedPaise > 0 && <><span className="amt">{rupees(overview.data.blockedPaise)}</span> blocked</>}
-                  {overview.data.blockedPaise > 0 && overview.data.emiToComePaise > 0 && " · "}
-                  {overview.data.emiToComePaise > 0 && <><span className="amt">{rupees(overview.data.emiToComePaise)}</span> of EMIs to come</>}
-                  {(overview.data.blockedPaise > 0 || overview.data.emiToComePaise > 0) && (overview.data.owedToYouPaise > 0 || overview.data.youOwePaise > 0) && " · "}
-                  {overview.data.owedToYouPaise > 0 && <><span className="amt">{rupees(overview.data.owedToYouPaise)}</span> owed to you</>}
-                  {overview.data.owedToYouPaise > 0 && overview.data.youOwePaise > 0 && " · "}
-                  {overview.data.youOwePaise > 0 && <>you owe <span className="amt">{rupees(overview.data.youOwePaise)}</span></>}
-                </span>
-                <span className="font-bold text-accent">Commitments ›</span>
-              </Link>
-            )}
           </div>
         </div>
         )
