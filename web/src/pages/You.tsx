@@ -15,7 +15,7 @@ export function You({ onSearch }: { onSearch: () => void }) {
   const [hidden, toggleHidden] = useHideAmounts();
   const [signingOut, setSigningOut] = useState(false);
 
-  const name = me.data?.name ?? "You";
+  const name = me.data?.displayName ?? "You";
   const initial = (name.trim()[0] ?? "K").toUpperCase();
   const groups = groupedFeatures(undefined, Boolean(me.data?.isOwner));
 
