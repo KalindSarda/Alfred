@@ -6,7 +6,7 @@ import { type Account, api, describeError } from "../api";
 import { paiseToInput, parseSignedPaise, rupeesCompact } from "../format";
 import { useAccounts, useRefreshMoney } from "../queries";
 import { useToast } from "./toast";
-import { AmountInput, Button, ErrorText, Field, inputClass } from "./ui";
+import { AmountInput, Button, ErrorText, Field, Sheet, inputClass } from "./ui";
 
 const entriesText = (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`;
 
@@ -14,11 +14,22 @@ export function AccountForm({ initial, onDone, kind: fixedKind }: { initial?: Ac
   const refresh = useRefreshMoney();
   const client = useQueryClient();
   const toast = useToast();
+  const all = useAccounts(true);
   const [kind, setKind] = useState<"bank" | "card">(initial?.kind ?? fixedKind ?? "bank");
   const [name, setName] = useState(initial?.name ?? "");
   const [last4, setLast4] = useState(initial?.last4 ?? "");
-  const [color, setColor] = useState<AccountColorKey>((initial?.color as AccountColorKey | null) ?? (kind === "card" ? "indigo" : "blue"));
+
+  const usedColors = new Set(
+    (all.data ?? [])
+      .filter((a) => !a.archived && a.id !== initial?.id)
+      .map((a) => (a.color as AccountColorKey | null) ?? (a.kind === "card" ? "indigo" : a.isEmergency ? "green" : a.countsTowardSafeToSpend ? "blue" : "graphite")),
+  );
+  const availableSwatches = ACCOUNT_SWATCHES.filter((sw) => !usedColors.has(sw.key) || sw.key === initial?.color);
+  const firstFree = availableSwatches[0]?.key ?? (kind === "card" ? "indigo" : "blue");
+
+  const [color, setColor] = useState<AccountColorKey>((initial?.color as AccountColorKey | null) ?? firstFree);
   const [colorTouched, setColorTouched] = useState(Boolean(initial?.color));
+  const [pickingColor, setPickingColor] = useState(false);
   const [opening, setOpening] = useState(initial?.kind === "bank" ? paiseToInput(initial.openingBalancePaise) : "");
   const [counts, setCounts] = useState(initial?.kind === "bank" ? initial.countsTowardSafeToSpend : true);
   const [emergency, setEmergency] = useState(initial?.kind === "bank" ? initial.isEmergency : false);
@@ -34,7 +45,7 @@ export function AccountForm({ initial, onDone, kind: fixedKind }: { initial?: Ac
     setName(next);
     if (!colorTouched) {
       const suggested = suggestAccountColor(next);
-      if (suggested) setColor(suggested);
+      if (suggested && !usedColors.has(suggested)) setColor(suggested);
     }
   };
 
@@ -90,7 +101,6 @@ export function AccountForm({ initial, onDone, kind: fixedKind }: { initial?: Ac
 
   const [merging, setMerging] = useState(false);
   const [target, setTarget] = useState("");
-  const all = useAccounts(true);
   const candidates = (all.data ?? []).filter((a) => initial && a.kind === initial.kind && a.id !== initial.id && !a.archived);
   const into = candidates.find((a) => a.id === target);
   const merge = useMutation({
@@ -135,48 +145,87 @@ export function AccountForm({ initial, onDone, kind: fixedKind }: { initial?: Ac
 
       {kind === "card" && (
         <div
-          className={`flex aspect-[1.9/1] w-full flex-col justify-between rounded-2xl p-4 shadow-sm ${swatchFor(color).darkText ? "text-ink" : "text-white"}`}
+          className={`relative flex aspect-[1.9/1] w-full flex-col justify-between overflow-hidden rounded-2xl p-4 shadow-sm ${swatchFor(color).darkText ? "text-ink" : "text-white"}`}
           style={{ background: swatchFor(color).cssBg }}
         >
-          <div className="flex items-baseline justify-between text-sm font-extrabold">
+          <div className="cardface-sheen pointer-events-none absolute inset-0" aria-hidden="true" />
+          <div className="relative flex items-baseline justify-between text-sm font-extrabold">
             <span className="truncate">{name.trim() || "Your card"}</span>
             <span className="opacity-80">•• {last4 || "0000"}</span>
           </div>
-          <div className="flex items-baseline justify-between text-xs font-bold opacity-85">
+          <div className="relative flex items-baseline justify-between text-xs font-bold opacity-85">
             <span className="amt">{parsePaise(limit) ? `Limit ${rupeesCompact(parsePaise(limit)!)}` : "Credit limit"}</span>
             <span>{swatchFor(color).label}</span>
           </div>
         </div>
       )}
 
-      <div>
-        <div className="mb-1.5 flex items-baseline justify-between">
+      {initial ? (
+        <div className="flex items-center justify-between rounded-xl border border-line bg-field px-3.5 py-2.5">
           <span className="text-sm font-medium text-ink">Colour</span>
-          {!colorTouched && suggestAccountColor(name) && (
-            <span className="text-xs text-soft">suggested {swatchFor(color).label}</span>
-          )}
+          <button
+            type="button"
+            onClick={() => setPickingColor(true)}
+            className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-surface px-3 text-xs font-bold text-ink shadow-sm hover:bg-chip"
+          >
+            <span className="size-4 rounded-md" style={{ background: swatchFor(color).cssBg }} aria-hidden="true" />
+            <span>{swatchFor(color).label}</span>
+          </button>
         </div>
-        <div className="grid grid-cols-6 gap-2" role="radiogroup" aria-label="Account colour">
-          {ACCOUNT_SWATCHES.map((sw) => (
-            <button
-              key={sw.key}
-              type="button"
-              role="radio"
-              aria-checked={color === sw.key}
-              aria-label={sw.label}
-              title={sw.label}
-              onClick={() => {
-                setColor(sw.key);
-                setColorTouched(true);
-              }}
-              className={`h-10 rounded-xl transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                color === sw.key ? "scale-105 ring-2 ring-ink ring-offset-2 ring-offset-surface" : "hover:scale-105"
-              }`}
-              style={{ background: sw.cssBg }}
-            />
-          ))}
+      ) : (
+        <div>
+          <div className="mb-1.5 flex items-baseline justify-between">
+            <span className="text-sm font-medium text-ink">Colour ({availableSwatches.length} available)</span>
+            {!colorTouched && suggestAccountColor(name) && !usedColors.has(suggestAccountColor(name)!) && (
+              <span className="text-xs text-soft">suggested {swatchFor(color).label}</span>
+            )}
+          </div>
+          <div className="grid grid-cols-6 gap-2" role="radiogroup" aria-label="Account colour">
+            {availableSwatches.map((sw) => (
+              <button
+                key={sw.key}
+                type="button"
+                role="radio"
+                aria-checked={color === sw.key}
+                aria-label={sw.label}
+                title={sw.label}
+                onClick={() => {
+                  setColor(sw.key);
+                  setColorTouched(true);
+                }}
+                className={`h-10 rounded-xl transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  color === sw.key ? "scale-105 ring-2 ring-ink ring-offset-2 ring-offset-surface" : "hover:scale-105"
+                }`}
+                style={{ background: sw.cssBg }}
+              />
+            ))}
+          </div>
         </div>
-      </div>
+      )}
+
+      {pickingColor && (
+        <Sheet title="Choose an available colour" onClose={() => setPickingColor(false)} guard={false}>
+          <div className="grid grid-cols-3 gap-2.5">
+            {availableSwatches.map((sw) => (
+              <button
+                key={sw.key}
+                type="button"
+                onClick={() => {
+                  setColor(sw.key);
+                  setColorTouched(true);
+                  setPickingColor(false);
+                }}
+                className={`flex min-h-14 items-center gap-2.5 rounded-2xl border p-3 text-left text-xs font-bold transition-colors ${
+                  color === sw.key ? "border-accent bg-chip text-ink" : "border-line bg-field text-ink hover:bg-chip"
+                }`}
+              >
+                <span className="size-5 shrink-0 rounded-lg" style={{ background: sw.cssBg }} aria-hidden="true" />
+                <span>{sw.label}</span>
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
 
       <Field label="Last 4 digits (optional)" hint="Only the last four digits are ever stored. Never enter a full card or account number.">
         <input className={inputClass} inputMode="numeric" maxLength={4} pattern="\d{4}|" value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, ""))} />

@@ -28,13 +28,14 @@ export function CardFace({
         className={`relative flex h-[58px] w-[96px] shrink-0 flex-col justify-between overflow-hidden rounded-xl p-2 ${textTone}`}
         style={{ background: sw.cssBg }}
       >
-        <div className="flex items-center justify-between gap-1 text-[10px] font-bold">
+        <div className="cardface-sheen pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="relative flex items-center justify-between gap-1 text-[10px] font-bold">
           <span className="truncate">{card.name}</span>
         </div>
-        <div className={`h-1 w-full overflow-hidden rounded-full ${trackBg}`}>
+        <div className={`relative h-1 w-full overflow-hidden rounded-full ${trackBg}`}>
           <div className={`h-full rounded-full ${barBg}`} style={{ width: `${fill}%` }} />
         </div>
-        <div className="flex items-center justify-between text-[10px] font-bold">
+        <div className="relative flex items-center justify-between text-[10px] font-bold">
           <span className="amt">{rupeesCompact(card.outstandingPaise)}</span>
           {card.last4 && <span className={subTone}>••{card.last4}</span>}
         </div>
@@ -44,10 +45,10 @@ export function CardFace({
 
   const content = (
     <div
-      className={`relative flex aspect-[1.7/1] w-full max-w-sm flex-col justify-between overflow-hidden rounded-[18px] p-5 text-left shadow-sm ${textTone}`}
+      className={`relative flex aspect-[1.7/1] w-full flex-col justify-between overflow-hidden rounded-[18px] p-5 text-left shadow-sm ${textTone}`}
       style={{ background: sw.cssBg }}
     >
-      <div className="pointer-events-none absolute -top-10 -right-10 size-40 rounded-full bg-white/15 blur-xl" aria-hidden="true" />
+      <div className="cardface-sheen pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="relative flex items-baseline justify-between gap-2">
         <span className="truncate text-base font-extrabold">{card.name}</span>
         <span className={`shrink-0 text-xs font-bold ${subTone}`}>
@@ -76,7 +77,7 @@ export function CardFace({
     <button
       type="button"
       onClick={onClick}
-      className="block w-full max-w-sm rounded-[18px] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="block w-full rounded-[18px] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       {content}
     </button>

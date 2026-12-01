@@ -23,13 +23,20 @@ export function BestCard() {
 
   return (
     <Card className="space-y-3">
-      <div>
+      <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-lg font-extrabold">Which card today?</h2>
-        <p className="text-sm text-soft">The card that gives the longest time before its bill is due.</p>
+        <label className="flex items-center gap-1 rounded-xl border border-line bg-field px-2.5 py-1.5 text-sm font-bold">
+          <span className="text-soft">₹</span>
+          <AmountInput
+            className="w-20 bg-transparent text-right text-sm font-bold text-ink placeholder:text-soft focus:outline-none"
+            autoComplete="off"
+            placeholder="amount"
+            aria-label="Purchase amount in rupees"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+        </label>
       </div>
-      <Field label="Purchase (₹)" hint="Optional. Cards that cannot take the amount fade and move last.">
-        <AmountInput className={inputClass} autoComplete="off" placeholder="20000" value={amount} onChange={(e) => setAmount(e.target.value)} />
-      </Field>
       <ul className="divide-y divide-line">
         {cards.map((c, idx) => {
           const fullCard = cardById.get(c.id);
@@ -37,16 +44,17 @@ export function BestCard() {
             <li key={c.id} className={`flex min-h-16 items-center gap-3 py-2.5 transition-opacity ${c.fits ? "" : "opacity-45"}`}>
               {fullCard && <CardFace card={fullCard} mini />}
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2">
+                <span className="flex items-center justify-between gap-2">
                   <span className="truncate font-bold">{idx === 0 && c.fits ? "Use this one" : c.fits ? c.name : "Not enough room"}</span>
-                  {idx === 0 && c.fits && <span className="rounded-full bg-chip px-2 py-0.5 text-[11px] font-bold text-accent">best</span>}
+                  {idx === 0 && c.fits && (
+                    <span className="rounded-full bg-good-text/15 px-2.5 py-0.5 text-[11px] font-extrabold text-good">best</span>
+                  )}
                 </span>
                 <span className="block text-xs text-soft">
-                  Statement {shortDate(c.statementDate)} · due {shortDate(c.dueDate)}
+                  {c.days} days before you pay · bill due {shortDate(c.dueDate)}
                   {!c.fits && ` · only ${rupees(Math.max(0, c.availableCreditPaise))} left`}
                 </span>
               </span>
-              <span className={`shrink-0 text-base font-extrabold tabular-nums ${c.fits ? "text-ink" : "text-soft"}`}>{c.days}d</span>
             </li>
           );
         })}

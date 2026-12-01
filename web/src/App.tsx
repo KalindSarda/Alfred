@@ -159,7 +159,7 @@ export function App() {
         </Link>
       </aside>
 
-      <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 px-5 pb-32 md:p-8 md:pb-8">
+      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-5 pb-32 md:p-8 md:pb-8">
         <header className="sticky top-0 z-30 -mx-5 mb-2 flex items-center justify-between bg-bg px-5 pt-[env(safe-area-inset-top)] md:hidden">
           <Link to="/" aria-label="Alfred, go to Home" className="flex min-h-11 items-center gap-2 text-2xl font-extrabold tracking-tight">
             <Orb size={22} speed={0.35} />
@@ -174,7 +174,7 @@ export function App() {
             </Link>
           </div>
         </header>
-        <div className={current === "today" ? "" : "max-w-3xl"}>
+        <div className={current === "today" || current === "money" ? "" : "max-w-3xl"}>
           <DemoBanner />
           <Page path={path} />
         </div>
