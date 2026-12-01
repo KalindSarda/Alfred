@@ -18,7 +18,7 @@ export function InvestmentsTab() {
   const [selectedHolding, setSelectedHolding] = useState<Holding | null>(null);
 
   const holdings = holdingsQuery.data?.holdings ?? [];
-  const accounts = accountsQuery.data ?? [];
+  const accounts = accountsQuery.data?.accounts ?? [];
   const mosaic = buildInvestmentMosaic(holdings, accounts);
   const status = priceStatus.data;
 
