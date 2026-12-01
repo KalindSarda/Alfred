@@ -93,11 +93,11 @@ export function CommitmentsTab() {
       <div className="min-w-0 space-y-6">
         <UntilSalaryCard />
         <EmiPlans />
-        <BlockedFunds />
       </div>
       <div className="min-w-0 space-y-6">
         <Loans />
         <LentBorrowed />
+        <BlockedFunds />
       </div>
     </div>
   );

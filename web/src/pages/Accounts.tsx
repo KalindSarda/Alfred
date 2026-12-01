@@ -234,7 +234,7 @@ export function Accounts() {
                   <span className="text-xs font-semibold text-soft">tap one to edit</span>
                 </div>
 
-                {(() => {
+                {view === "accounts" && (() => {
                   const bankList = banks.filter((b): b is BankAccount => b.kind === "bank");
                   const mosaicItems = buildAccountsMosaic(bankList, cards);
                   if (mosaicItems.length === 0) {
@@ -344,7 +344,7 @@ export function Accounts() {
         )
       )}
 
-      {(() => {
+      {view === "accounts" && (() => {
         const debtBars = [
           ...(loansQuery.data?.loans ?? []).filter((l) => l.outstandingPaise > 0).map((l) => ({ key: `loan:${l.id}`, label: l.name, paise: l.outstandingPaise })),
           ...cards.filter((c) => !c.archived && c.outstandingPaise > 0).map((c) => ({ key: `card:${c.id}`, label: c.name, paise: c.outstandingPaise })),
