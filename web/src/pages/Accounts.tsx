@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { buildAccountsMosaic, swatchFor } from "../accountsModel";
+import { buildAccountsMosaic } from "../accountsModel";
 import { type AccountsView, accountsPath, searchForView, viewFromSearch } from "../accountsView";
 import type { Account, BankAccount, CardAccount } from "../api";
 import { AccountForm } from "../components/AccountForm";
@@ -228,42 +228,45 @@ export function Accounts() {
 
             {cards.some((c) => !c.archived) && <BestCard />}
 
-            {banks.length > 0 && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {cards.some((c) => !c.archived) && (
+                <button
+                  type="button"
+                  onClick={() => setCheckingStatement(true)}
+                  className="rounded-2xl border border-line bg-card p-4 text-left shadow-sm transition-colors hover:bg-field"
+                >
+                  <p className="font-display text-sm font-extrabold text-ink">Check a statement</p>
+                  <p className="mt-1 text-xs text-soft">Compare a card bill with what Alfred expects</p>
+                </button>
+              )}
+              {banks.some((b) => !b.archived) && (
+                <button
+                  type="button"
+                  onClick={() => setChecking(true)}
+                  className="rounded-2xl border border-line bg-card p-4 text-left shadow-sm transition-colors hover:bg-field"
+                >
+                  <p className="font-display text-sm font-extrabold text-ink">Check a balance</p>
+                  <p className="mt-1 text-xs text-soft">Does your bank say the same?</p>
+                </button>
+              )}
+            </div>
+
+            {showArchived && (banks.some((b) => b.archived) || cards.some((c) => c.archived)) && (
               <Card pad="p-0">
-                <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-1">
-                  <h2 className="font-display text-base font-extrabold">Bank accounts</h2>
-                  <button type="button" onClick={() => setChecking(true)} className="min-h-11 text-sm font-bold text-accent hover:underline">
-                    Check balance
-                  </button>
+                <div className="border-b border-line px-4 py-2.5">
+                  <h2 className="font-display text-sm font-extrabold text-soft">Archived accounts</h2>
                 </div>
                 <ul className="divide-y divide-line">
-                  {banks.map((b) =>
-                    b.kind === "bank" ? (
-                      <li key={b.id}>
-                        <button type="button" onClick={() => setEditing(b)} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-hover">
-                          <span className="flex min-w-0 items-center gap-3">
-                            <span
-                              className="size-3 shrink-0 rounded-full"
-                              style={{ background: swatchFor(b.color, b.isEmergency ? "green" : b.countsTowardSafeToSpend ? "blue" : "graphite").cssBg }}
-                              aria-hidden="true"
-                            />
-                            <span className="min-w-0">
-                              <span className="block truncate font-bold">
-                                {b.name}
-                                {b.archived && <span className="ml-2 text-xs text-soft">archived</span>}
-                              </span>
-                              {!b.countsTowardSafeToSpend && <span className="block text-xs text-soft">Not counted in safe-to-spend</span>}
-                              {b.isEmergency && <span className="block text-xs text-good">Emergency fund</span>}
-                            </span>
-                          </span>
-                          <span className="text-right">
-                            <span className="amt block font-extrabold">{rupees(b.balancePaise)}</span>
-                            {b.blockedPaise > 0 && <span className="amt block text-xs text-soft">{rupees(b.blockedPaise)} blocked, {rupees(b.availablePaise)} free</span>}
-                          </span>
+                  {[...banks, ...cards]
+                    .filter((a) => a.archived)
+                    .map((a) => (
+                      <li key={a.id}>
+                        <button type="button" onClick={() => setEditing(a)} className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-hover">
+                          <span className="truncate text-sm font-bold">{a.name}</span>
+                          <span className="text-xs text-soft">{a.kind === "card" ? "card" : "bank"} · tap to unarchive</span>
                         </button>
                       </li>
-                    ) : null,
-                  )}
+                    ))}
                 </ul>
               </Card>
             )}
@@ -280,8 +283,8 @@ export function Accounts() {
                         {cardsSpread ? "Stack up" : "Spread out"}
                       </button>
                     )}
-                    <button type="button" onClick={() => setCheckingStatement(true)} className="min-h-11 text-sm font-bold text-accent hover:underline">
-                      Check statement
+                    <button type="button" onClick={() => setEditing("new")} className="min-h-11 text-xs font-bold text-accent hover:underline">
+                      + Add
                     </button>
                   </div>
                 </div>
