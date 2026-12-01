@@ -366,45 +366,67 @@ export function LentBorrowed() {
   const people = data?.people ?? [];
 
   return (
-    <Card id="lent" pad="p-0">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
-        <h2 className="text-sm font-medium text-soft">Lent and borrowed</h2>
-        <Button className="shrink-0" onClick={() => setAdding(true)}>Add</Button>
+    <section id="lent" className="space-y-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-lg font-extrabold">Lent and borrowed</h2>
+        <div className="flex items-baseline gap-3 text-xs font-semibold text-soft">
+          {data && data.owedToYouPaise > 0 && (
+            <span>
+              owed to you <strong className="amt text-ink">{rupees(data.owedToYouPaise)}</strong>
+            </span>
+          )}
+          <button type="button" onClick={() => setAdding(true)} className="text-accent hover:underline">
+            + Add
+          </button>
+        </div>
       </div>
 
-      {data && (data.owedToYouPaise > 0 || data.youOwePaise > 0) && (
-        <p className="border-b border-line px-4 py-2 text-sm text-soft">
-          {data.owedToYouPaise > 0 && <>Owed to you <strong className="text-ink tabular-nums">{rupees(data.owedToYouPaise)}</strong></>}
-          {data.owedToYouPaise > 0 && data.youOwePaise > 0 && " · "}
-          {data.youOwePaise > 0 && <>You owe <strong className="text-ink tabular-nums">{rupees(data.youOwePaise)}</strong></>}
-        </p>
-      )}
-
       {people.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-soft">Lent someone money, or borrowed some? Record it here and Alfred keeps track, and follows up on what is owed to you.</p>
+        <Card className="p-4">
+          <p className="text-sm text-soft">Lent someone money, or borrowed some? Record it here and Alfred keeps track, and follows up on what is owed to you.</p>
+        </Card>
       ) : (
-        <ul className="divide-y divide-line">
-          {people.map((p) => (
-            <li key={p.contactId}>
-              <button type="button" onClick={() => setViewing(p.contactId)} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-hover">
+        <div className="grid grid-cols-2 gap-3">
+          {people.map((p) => {
+            const owesYou = p.owedToYouPaise >= p.youOwePaise;
+            const amount = p.owedToYouPaise + p.youOwePaise;
+            const initial = (p.name.trim()[0] ?? "?").toUpperCase();
+            const openDue = p.debts.find((d) => d.status === "open" && d.dueDate)?.dueDate;
+            const overdue = p.debts.some((d) => d.status === "open" && d.overdue);
+            return (
+              <button
+                key={p.contactId}
+                type="button"
+                onClick={() => setViewing(p.contactId)}
+                className="flex min-h-20 items-center gap-3 rounded-2xl border border-line bg-card p-3.5 text-left shadow-sm transition-colors hover:bg-hover"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`font-display flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold text-white ${
+                    owesYou ? "bg-d-green" : "bg-d-orange"
+                  }`}
+                >
+                  {initial}
+                </span>
                 <span className="min-w-0">
-                  <span className="block truncate font-medium">
-                    {p.name}
-                    {p.trusted && <span className="ml-2 rounded bg-sunk px-1.5 py-0.5 text-xs font-normal text-soft">trusted</span>}
+                  <span className="block truncate text-sm font-bold text-ink">{p.name}</span>
+                  <span className="block truncate text-xs text-ink">
+                    {owesYou ? "owes you " : "you owe "}
+                    <strong className="amt">{rupees(amount)}</strong>
                   </span>
-                  <span className="block truncate text-sm text-soft">
-                    {p.debts.some((d) => d.status === "open" && d.overdue) ? <span className="text-bad">overdue</span> : p.owedToYouPaise > 0 ? "owes you" : "you owe"}
+                  <span className={`block truncate text-[11px] ${overdue ? "font-semibold text-bad" : "text-soft"}`}>
+                    {overdue ? "overdue" : openDue ? `due ${shortDate(openDue)}` : "no date"}
+                    {p.trusted ? " · trusted" : ""}
                   </span>
                 </span>
-                <span className="shrink-0 font-semibold tabular-nums">{rupees(p.owedToYouPaise + p.youOwePaise)}</span>
               </button>
-            </li>
-          ))}
-        </ul>
+            );
+          })}
+        </div>
       )}
 
       {adding && <AddSheet people={people} onClose={() => setAdding(false)} />}
       {viewing && <PersonSheet personId={viewing} onClose={() => setViewing(null)} />}
-    </Card>
+    </section>
   );
 }

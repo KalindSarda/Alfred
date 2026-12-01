@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { bpFromPct, emiClearsLoan, firstDueAfter, levelEmi, projectSchedule } from "../../../src/domain/loans";
+import { simulateLoanPartPay } from "../commitmentsAndInvestmentsModel";
 import { type Loan, type LoanScheduleRow, type PrepaySim, api, describeError } from "../api";
 import { rupeesToPaise } from "../filters";
-import { paiseToInput, rupees, shortDate, today } from "../format";
+import { paiseToInput, rupees, rupeesCompact, shortDate, today } from "../format";
 import { useAccounts, useLoans, useRefreshMoney } from "../queries";
 import { useToast } from "./toast";
 import { AmountInput, Button, Card, ErrorText, Field, Sheet, inputClass } from "./ui";
@@ -488,75 +489,148 @@ type SheetState = { kind: "edit"; loan: Loan | null } | { kind: "prepay" | "rate
 
 function Row({ loan, onAct }: { loan: Loan; onAct: (what: "edit" | "prepay" | "rate" | "foreclose") => void }) {
   const [show, setShow] = useState<"schedule" | "history" | null>(null);
+  const [mode, setMode] = useState<"shorten" | "lower">("shorten");
+  const [prepayRupees, setPrepayRupees] = useState<number>(50000);
   const active = loan.status === "active";
   const total = loan.repaidPaise + loan.outstandingPaise;
   const pct = total > 0 ? Math.min(100, Math.round((loan.repaidPaise / total) * 100)) : 100;
 
+  const maxRupees = Math.max(10000, Math.min(500000, Math.floor(loan.outstandingPaise / 100)));
+  const clampedRupees = Math.min(prepayRupees, maxRupees);
+  const sim = active ? simulateLoanPartPay(loan, clampedRupees * 100, mode, today()) : null;
+
   return (
-    <li className="space-y-2 px-4 py-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate font-medium">
-          {loan.name}
-          <span className="ml-2 text-xs font-normal text-faint">
-            {kindLabel(loan.kind)}
-            {loan.lender ? ` · ${loan.lender}` : ""}
-            {!active && " · paid off"}
-          </span>
+    <Card className="space-y-3 p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate font-bold text-ink">{loan.name}</p>
+          <p className="truncate text-xs text-soft">
+            {active
+              ? `${loan.lender ?? kindLabel(loan.kind)} · ${loan.ratePct}% · EMI ${rupees(loan.emiPaise)} on the ${ordinal(loan.dueDay)}`
+              : `${kindLabel(loan.kind)}${loan.lender ? ` · ${loan.lender}` : ""} · paid off`}
+          </p>
+        </div>
+        <span className="font-display amt shrink-0 text-xl font-extrabold tabular-nums text-ink">
+          {active ? rupeesCompact(loan.outstandingPaise) : rupees(0)}
         </span>
-        <span className="shrink-0 font-semibold tabular-nums">{active ? rupees(loan.outstandingPaise) : rupees(0)}</span>
       </div>
-      <div role="progressbar" aria-label={`${loan.name} repaid`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-2 overflow-hidden rounded-full bg-sunk">
-        <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
+
+      <div
+        role="progressbar"
+        aria-label={`${loan.name} repaid`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+        className="h-1.5 overflow-hidden rounded-full bg-sunk"
+      >
+        <div className="h-full rounded-full bg-d-blue" style={{ width: `${pct}%` }} />
       </div>
-      <p className="text-sm text-soft">
+
+      <p className="text-xs text-soft">
         {active ? (
           <>
-            EMI {rupees(loan.emiPaise)} on the {ordinal(loan.dueDay)} from {loan.accountName} · {loan.ratePct}% a year
-            {loan.nextDueDate && loan.nextInstalment && (
+            {pct}% repaid
+            {loan.payoffDate && (
               <>
-                {" · next "}
-                {rupees(loan.nextInstalment.totalPaise)} on {shortDate(loan.nextDueDate)}
+                {" · "}
+                {loan.monthsLeft} {loan.monthsLeft === 1 ? "month" : "months"} left · free of it in {shortDate(loan.payoffDate)} {loan.payoffDate.slice(0, 4)} ·{" "}
+                <span className="amt">{rupees(loan.interestToGoPaise)}</span> interest still to go
               </>
             )}
           </>
         ) : (
-          <>Repaid {rupees(loan.repaidPaise)} · interest paid {rupees(loan.interestPaidPaise)}</>
-        )}
-      </p>
-      {active && loan.payoffDate && (
-        <p className="text-xs text-soft">
-          About {loan.monthsLeft} {loan.monthsLeft === 1 ? "month" : "months"} left, to {shortDate(loan.payoffDate)} {loan.payoffDate.slice(0, 4)}, with {rupees(loan.interestToGoPaise)} of interest still to pay.
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {active && (
           <>
-            <Button variant="secondary" className="min-h-11 py-1.5 text-sm" onClick={() => onAct("prepay")}>
-              Part-pay
-            </Button>
-            <Button variant="secondary" className="min-h-11 py-1.5 text-sm" onClick={() => onAct("rate")}>
-              Change rate
-            </Button>
+            Repaid <span className="amt">{rupees(loan.repaidPaise)}</span> · interest paid <span className="amt">{rupees(loan.interestPaidPaise)}</span>
           </>
         )}
-        <Button variant="ghost" className="min-h-11 py-1.5 text-sm" aria-expanded={show === "schedule"} onClick={() => setShow(show === "schedule" ? null : "schedule")}>
-          {show === "schedule" ? "Hide schedule" : "Schedule"}
-        </Button>
-        <Button variant="ghost" className="min-h-11 py-1.5 text-sm" aria-expanded={show === "history"} onClick={() => setShow(show === "history" ? null : "history")}>
-          {show === "history" ? "Hide instalments" : "Instalments"}
-        </Button>
-        <Button variant="ghost" className="min-h-11 py-1.5 text-sm" onClick={() => onAct("edit")}>
-          Edit
-        </Button>
+      </p>
+
+      {active && loan.outstandingPaise > 0 && (
+        <div className="space-y-2.5 rounded-xl bg-surface p-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-xs font-bold text-ink">What if I part-pay?</span>
+            <span className="amt text-xs font-bold tabular-nums text-ink">{rupees(clampedRupees * 100)}</span>
+          </div>
+          <input
+            type="range"
+            min={5000}
+            max={maxRupees}
+            step={5000}
+            value={clampedRupees}
+            onChange={(e) => setPrepayRupees(Number(e.target.value))}
+            aria-label={`Part-payment amount for ${loan.name}`}
+            className="w-full accent-brand"
+          />
+          <div className="inline-flex rounded-lg border border-line bg-card p-0.5" role="group" aria-label="Part-payment mode">
+            <button
+              type="button"
+              onClick={() => setMode("shorten")}
+              aria-pressed={mode === "shorten"}
+              className={`min-h-8 rounded-md px-2.5 text-xs font-bold transition-colors ${
+                mode === "shorten" ? "bg-brand text-white" : "text-soft hover:text-ink"
+              }`}
+            >
+              Finish sooner
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("lower")}
+              aria-pressed={mode === "lower"}
+              className={`min-h-8 rounded-md px-2.5 text-xs font-bold transition-colors ${
+                mode === "lower" ? "bg-brand text-white" : "text-soft hover:text-ink"
+              }`}
+            >
+              Lower EMI
+            </button>
+          </div>
+          {sim && (
+            <p className="text-xs text-ink">
+              {mode === "shorten" ? (
+                <>
+                  Done <strong>{sim.monthsSaved} months</strong> sooner,{" "}
+                  <strong className="amt">{rupees(sim.interestSavedPaise)}</strong> less interest. Same EMI.
+                </>
+              ) : (
+                <>
+                  EMI drops to <strong className="amt">{rupees(sim.newEmiPaise)}</strong> (−
+                  <span className="amt">{rupees(sim.emiDropPaise)}</span> a month),{" "}
+                  <strong className="amt">{rupees(sim.interestSavedPaise)}</strong> less interest.
+                </>
+              )}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line/60 pt-2 text-xs font-semibold text-soft">
         {active && (
-          <Button variant="ghost" className="min-h-11 py-1.5 text-sm" onClick={() => onAct("foreclose")}>
+          <>
+            <button type="button" className="min-h-9 hover:text-ink" onClick={() => onAct("prepay")}>
+              Part-pay
+            </button>
+            <button type="button" className="min-h-9 hover:text-ink" onClick={() => onAct("rate")}>
+              Change rate
+            </button>
+          </>
+        )}
+        <button type="button" className="min-h-9 hover:text-ink" aria-expanded={show === "schedule"} onClick={() => setShow(show === "schedule" ? null : "schedule")}>
+          {show === "schedule" ? "Hide schedule" : "Schedule"}
+        </button>
+        <button type="button" className="min-h-9 hover:text-ink" aria-expanded={show === "history"} onClick={() => setShow(show === "history" ? null : "history")}>
+          {show === "history" ? "Hide instalments" : "Instalments"}
+        </button>
+        <button type="button" className="min-h-9 hover:text-ink" onClick={() => onAct("edit")}>
+          Edit
+        </button>
+        {active && (
+          <button type="button" className="min-h-9 hover:text-ink" onClick={() => onAct("foreclose")}>
             Pay off
-          </Button>
+          </button>
         )}
       </div>
       {show === "schedule" && (active ? <Schedule loan={loan} /> : <p className="text-sm text-soft">Nothing left to pay.</p>)}
       {show === "history" && <Instalments loan={loan} />}
-    </li>
+    </Card>
   );
 }
 
@@ -573,39 +647,39 @@ export function Loans() {
   const act = (loan: Loan) => (what: "edit" | "prepay" | "rate" | "foreclose") => setSheet(what === "edit" ? { kind: "edit", loan } : { kind: what, loan });
 
   return (
-    <Card id="loans" pad="p-0">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
-        <h2 className="text-sm font-medium text-soft">
-          Bank loans{data && data.totalOutstandingPaise > 0 && <span className="ml-2 font-semibold text-ink tabular-nums">{rupees(data.totalOutstandingPaise)} owed</span>}
-        </h2>
-        <Button className="shrink-0" onClick={() => setSheet({ kind: "edit", loan: null })}>
-          Add a loan
-        </Button>
+    <section id="loans" className="space-y-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-lg font-extrabold">Bank loans</h2>
+        <div className="flex items-baseline gap-3 text-xs font-semibold text-soft">
+          {active.length > 0 && <span>{active.length} running</span>}
+          <button type="button" onClick={() => setSheet({ kind: "edit", loan: null })} className="text-accent hover:underline">
+            + Add
+          </button>
+        </div>
       </div>
 
       {active.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-soft">
-          Have a home, car or personal loan? Add it here. What you still owe counts against your net worth, and each EMI is added for you, with the interest kept apart from the principal.
-        </p>
+        <Card className="p-4">
+          <p className="text-sm text-soft">
+            Have a home, car or personal loan? Add it here. What you still owe counts against your net worth, and each EMI is added for you, with the interest kept apart from the principal.
+          </p>
+        </Card>
       ) : (
-        <ul className="divide-y divide-line">
+        <div className="space-y-3">
           {active.map((l) => (
             <Row key={l.id} loan={l} onAct={act(l)} />
           ))}
-        </ul>
-      )}
-      {data && active.length > 0 && (
-        <p className="border-t border-line px-4 py-2 text-xs text-soft">{rupees(data.monthlyEmiPaise)} a month goes out in EMIs.</p>
+        </div>
       )}
 
       {closed.length > 0 && (
-        <details className="border-t border-line">
-          <summary className="min-h-11 cursor-pointer px-4 py-2 text-sm text-soft">Paid off ({closed.length})</summary>
-          <ul className="divide-y divide-line">
+        <details className="rounded-2xl border border-line bg-card px-4 py-2">
+          <summary className="min-h-10 cursor-pointer py-1 text-xs font-semibold text-soft">Paid off ({closed.length})</summary>
+          <div className="space-y-3 pt-2">
             {closed.map((l) => (
               <Row key={l.id} loan={l} onAct={act(l)} />
             ))}
-          </ul>
+          </div>
         </details>
       )}
 
@@ -613,6 +687,6 @@ export function Loans() {
       {sheet?.kind === "prepay" && <PrepaySheet loan={sheet.loan} onClose={() => setSheet(null)} />}
       {sheet?.kind === "rate" && <RateSheet loan={sheet.loan} onClose={() => setSheet(null)} />}
       {sheet?.kind === "foreclose" && <ForecloseSheet loan={sheet.loan} onClose={() => setSheet(null)} />}
-    </Card>
+    </section>
   );
 }

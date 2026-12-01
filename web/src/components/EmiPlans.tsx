@@ -409,47 +409,62 @@ function Row({ plan, statement, onEdit, onClose, onReopen }: { plan: EmiPlan; st
   const [showing, setShowing] = useState(false);
   const pct = Math.min(100, Math.round((plan.billedCount / plan.months) * 100));
   return (
-    <li className="space-y-2 px-4 py-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate font-medium">
-          {plan.title}
-          {plan.status === "cancelled" && <span className="ml-2 text-xs font-normal text-faint">closed</span>}
-          {plan.status === "finished" && <span className="ml-2 text-xs font-normal text-faint">finished</span>}
+    <Card className="space-y-3 p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate font-bold text-ink">
+            {plan.title}
+            {plan.status === "cancelled" && <span className="ml-2 text-xs font-normal text-faint">closed</span>}
+            {plan.status === "finished" && <span className="ml-2 text-xs font-normal text-faint">finished</span>}
+          </p>
+          <p className="truncate text-xs text-soft">
+            {plan.nextAmountPaise !== null ? `${rupees(plan.nextAmountPaise)} a month · ` : ""}
+            {plan.billedCount} of {plan.months} billed
+          </p>
+        </div>
+        <span className="shrink-0 text-right tabular-nums">
+          <strong className="font-display amt text-base font-extrabold text-ink">{rupees(plan.toComePaise)}</strong>
+          <span className="ml-1 text-xs text-soft">to come</span>
         </span>
-        <span className="shrink-0 font-semibold tabular-nums">{rupees(plan.totalPaise)}</span>
       </div>
-      <div role="progressbar" aria-label={`${plan.title} instalments billed`} aria-valuemin={0} aria-valuemax={plan.months} aria-valuenow={plan.billedCount} className="h-2 overflow-hidden rounded-full bg-sunk">
-        <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
+
+      <div
+        role="progressbar"
+        aria-label={`${plan.title} instalments billed`}
+        aria-valuemin={0}
+        aria-valuemax={plan.months}
+        aria-valuenow={plan.billedCount}
+        className="h-1.5 overflow-hidden rounded-full bg-sunk"
+      >
+        <div className="h-full rounded-full bg-d-blue" style={{ width: `${pct}%` }} />
       </div>
-      <p className="text-sm text-soft">
-        {plan.billedCount} of {plan.months} billed on {plan.cardName}
-        {plan.status === "active" && plan.nextDate && plan.nextAmountPaise !== null && (
-          <>
-            {" "}
-            · {rupees(plan.toComePaise)} still to come · next {rupees(plan.nextAmountPaise)} on {shortDate(plan.nextDate)}
-          </>
-        )}
+
+      <p className="text-xs text-soft">
+        {plan.status === "active" && plan.nextDate
+          ? `Next on the ${shortDate(plan.nextDate)} statement (${plan.cardName}). Counts against available credit.`
+          : `On ${plan.cardName}.`}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="ghost" className="min-h-11 py-1.5 text-sm" aria-expanded={showing} onClick={() => setShowing(!showing)}>
+
+      <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line/60 pt-2 text-xs font-semibold text-soft">
+        <button type="button" className="min-h-9 hover:text-ink" aria-expanded={showing} onClick={() => setShowing(!showing)}>
           {showing ? "Hide schedule" : "Schedule"}
-        </Button>
-        <Button variant="ghost" className="min-h-11 py-1.5 text-sm" onClick={onEdit}>
+        </button>
+        <button type="button" className="min-h-9 hover:text-ink" onClick={onEdit}>
           Edit
-        </Button>
+        </button>
         {plan.status === "active" && (
-          <Button variant="secondary" className="min-h-11 py-1.5 text-sm" onClick={onClose}>
+          <button type="button" className="min-h-9 hover:text-ink" onClick={onClose}>
             Close plan
-          </Button>
+          </button>
         )}
         {plan.status === "cancelled" && (
-          <Button variant="secondary" className="min-h-11 py-1.5 text-sm" onClick={onReopen}>
+          <button type="button" className="min-h-9 hover:text-ink" onClick={onReopen}>
             Reopen
-          </Button>
+          </button>
         )}
       </div>
       {showing && <Schedule plan={plan} statement={statement} />}
-    </li>
+    </Card>
   );
 }
 
@@ -468,7 +483,7 @@ export function EmiPlans() {
     const c = (accounts.data ?? []).find((a): a is CardAccount => a.kind === "card" && a.id === cardId);
     return c ? { statementDay: c.statementDay, dueDay: c.dueDay } : null;
   };
-  const toCome = items.filter((p) => p.status === "active").reduce((sum, p) => sum + p.toComePaise, 0);
+  const cardLabel = [...new Set(items.filter((p) => p.status === "active").map((p) => p.cardName))].join(", ");
 
   const closePlan = async (p: EmiPlan) => {
     if (!window.confirm(`Close ${p.title}? No more instalments are added. Those already added stay. If you foreclosed with the bank, also log the charge and your payment as usual.`)) return;
@@ -494,30 +509,32 @@ export function EmiPlans() {
   };
 
   return (
-    <Card id="emi" pad="p-0">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
-        <h2 className="text-sm font-medium text-soft">
-          EMI plans{toCome > 0 && <span className="ml-2 font-semibold text-ink tabular-nums">{rupees(toCome)} to come</span>}
-        </h2>
-        <Button className="shrink-0" onClick={() => setSheet({ plan: null })}>Add an EMI plan</Button>
+    <section id="emi" className="space-y-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-lg font-extrabold">Card EMIs</h2>
+        <div className="flex items-baseline gap-3 text-xs font-semibold text-soft">
+          {cardLabel && <span>on {cardLabel}</span>}
+          <button type="button" onClick={() => setSheet({ plan: null })} className="text-accent hover:underline">
+            + Add
+          </button>
+        </div>
       </div>
+
       {items.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-soft">
-          Converted a purchase to EMI? Add it here. The whole amount stays held on the card, and each month's instalment is added for you.
-        </p>
+        <Card className="p-4">
+          <p className="text-sm text-soft">
+            Converted a purchase to EMI? Add it here. The whole amount stays held on the card, and each month&apos;s instalment is added for you.
+          </p>
+        </Card>
       ) : (
-        <ul className="divide-y divide-line">
+        <div className="space-y-3">
           {items.map((p) => (
             <Row key={p.id} plan={p} statement={statementOf(p.cardAccountId)} onEdit={() => setSheet({ plan: p })} onClose={() => void closePlan(p)} onReopen={() => void reopenPlan(p)} />
           ))}
-        </ul>
-      )}
-      {error && (
-        <div className="px-4 pb-3">
-          <ErrorText>{error}</ErrorText>
         </div>
       )}
+      {error && <ErrorText>{error}</ErrorText>}
       {sheet && <PlanSheet key={sheet.plan?.id ?? "new"} plan={sheet.plan} onClose={() => setSheet(null)} />}
-    </Card>
+    </section>
   );
 }

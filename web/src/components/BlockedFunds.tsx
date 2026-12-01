@@ -175,58 +175,70 @@ export function BlockedFunds() {
   };
 
   return (
-    <Card id="blocked" pad="p-0">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
-        <h2 className="text-sm font-medium text-soft">
-          Blocked for applications{total > 0 && <span className="ml-2 font-semibold text-ink tabular-nums">{rupees(total)}</span>}
-        </h2>
-        <Button className="shrink-0" onClick={() => setSheet({ kind: "edit", hold: null })}>Block an amount</Button>
+    <section id="blocked" className="space-y-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-lg font-extrabold">Blocked for applications</h2>
+        <div className="flex items-baseline gap-3 text-xs font-semibold text-soft">
+          {items.length > 0 && <span>{items.length} IPO</span>}
+          <button type="button" onClick={() => setSheet({ kind: "edit", hold: null })} className="text-accent hover:underline">
+            + Add
+          </button>
+        </div>
       </div>
 
       {items.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-soft">
-          Applied for an IPO with a UPI mandate? Record the blocked amount here, so what you can spend stays right until the result.
-        </p>
+        <Card className="p-4">
+          <p className="text-sm text-soft">
+            Applied for an IPO with a UPI mandate? Record the blocked amount here, so what you can spend stays right until the result.
+          </p>
+        </Card>
       ) : (
-        <ul className="divide-y divide-line">
+        <div className="space-y-3">
           {items.map((h) => (
-            <li key={h.id} className="space-y-2 px-4 py-3">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 truncate font-medium">{h.title}</span>
-                <span className="shrink-0 font-semibold tabular-nums">{rupees(h.amountPaise)}</span>
+            <Card key={h.id} className="space-y-3 p-4">
+              <div>
+                <p className="truncate font-bold text-ink">{h.title}</p>
+                <p className="text-xs text-soft">
+                  <span className="amt">{rupees(h.amountPaise)}</span> blocked on {h.accountName}
+                  {h.expectedDate && (
+                    <>
+                      {" · outcome "}
+                      {h.overdue ? <span className="font-semibold text-bad">was due {shortDate(h.expectedDate)}</span> : shortDate(h.expectedDate)}
+                    </>
+                  )}
+                </p>
               </div>
-              <p className="text-sm text-soft">
-                in {h.accountName}
-                {h.expectedDate && (
-                  <>
-                    {" "}
-                    · outcome {h.overdue ? <span className="font-medium text-bad">was due {shortDate(h.expectedDate)}</span> : <>due {shortDate(h.expectedDate)}</>}
-                  </>
-                )}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button className="min-h-11 py-1.5 text-sm" onClick={() => setSheet({ kind: "allot", hold: h })}>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSheet({ kind: "allot", hold: h })}
+                  className="min-h-9 rounded-full bg-brand px-4 text-xs font-bold text-white hover:bg-brand-strong"
+                >
                   Allotted
-                </Button>
-                <Button variant="secondary" className="min-h-11 py-1.5 text-sm" onClick={() => void release(h)}>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void release(h)}
+                  className="min-h-9 rounded-full bg-sunk px-4 text-xs font-bold text-ink hover:bg-hover"
+                >
                   Not allotted
-                </Button>
-                <Button variant="ghost" className="min-h-11 py-1.5 text-sm" onClick={() => setSheet({ kind: "edit", hold: h })}>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSheet({ kind: "edit", hold: h })}
+                  className="min-h-9 px-2 text-xs font-semibold text-soft hover:text-ink"
+                >
                   Edit
-                </Button>
+                </button>
               </div>
-            </li>
+            </Card>
           ))}
-        </ul>
-      )}
-      {error && (
-        <div className="px-4 pb-3">
-          <ErrorText>{error}</ErrorText>
         </div>
       )}
+      {error && <ErrorText>{error}</ErrorText>}
 
       {sheet?.kind === "edit" && <HoldSheet hold={sheet.hold} onClose={() => setSheet(null)} />}
       {sheet?.kind === "allot" && <AllotSheet hold={sheet.hold} onClose={() => setSheet(null)} />}
-    </Card>
+    </section>
   );
 }
