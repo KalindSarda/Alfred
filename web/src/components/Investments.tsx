@@ -1764,6 +1764,14 @@ export function Investments({ embedded = false, addSignal = 0, accountsSignal = 
   const [opened, setOpened] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<"all" | "personal" | "shared">("all");
 
+  useEffect(() => {
+    if (addSignal > 0) setSheet({ kind: "edit", holding: null });
+  }, [addSignal]);
+
+  useEffect(() => {
+    if (accountsSignal > 0) setManage("accounts");
+  }, [accountsSignal]);
+
   if (query.isPending) return <p className="py-8 text-center text-sm text-soft">Loading…</p>;
   if (query.isError) return <Empty title="Could not load your investments">Check your connection and reload.</Empty>;
 
@@ -1790,14 +1798,6 @@ export function Investments({ embedded = false, addSignal = 0, accountsSignal = 
       else next.add(key);
       return next;
     });
-
-  useEffect(() => {
-    if (addSignal > 0) setSheet({ kind: "edit", holding: null });
-  }, [addSignal]);
-
-  useEffect(() => {
-    if (accountsSignal > 0) setManage("accounts");
-  }, [accountsSignal]);
 
   return (
     <div className="space-y-4" id="investments">
