@@ -1,26 +1,33 @@
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { addDays } from "../../../src/domain/dates";
 import { parsePaise } from "../../../src/domain/money";
 import { type Transaction, type TxnType, api, describeError } from "../api";
-import { newKey, paiseToInput, rupees, today } from "../format";
+import { newKey, paiseToInput, rupees, rupeesCompact, shortDate, today } from "../format";
+import { clearNewEntryDraft, hasDraftContent, loadNewEntryDraft, saveNewEntryDraft, TYPE_META } from "../newEntryDraft";
 import { defaultAccountId, describeQuickLine, memoryFor, parseQuickLine, quickFailure, topMerchants } from "../quickLine";
 import { useAccounts, useCategories, useEntryHints, useHoldings, useRefreshMoney } from "../queries";
-import { AmountInput, Button, ErrorText, Field, inputClass } from "./ui";
+import { Orb } from "./Orb";
 import { useToast } from "./toast";
-
-const TYPES: { value: TxnType; label: string }[] = [
-  { value: "expense", label: "Expense" },
-  { value: "income", label: "Income" },
-  { value: "transfer", label: "Transfer" },
-  { value: "bill_payment", label: "Pay bill" },
-  { value: "investment", label: "Invest" },
-];
+import { AmountInput, Button, ErrorText, inputClass } from "./ui";
 
 const isMovement = (type: TxnType) => type === "transfer" || type === "bill_payment";
 /** Movements and investments are not income or expense, so they have no category. */
 const noCategory = (type: TxnType) => isMovement(type) || type === "investment";
 
-export function TxnForm({ initial, onDone }: { initial?: Transaction; onDone: () => void }) {
+type PickerKey = "amount" | "category" | "account" | "toAccount" | "date" | "merchant" | "note" | "holding" | "countsFor" | null;
+
+export function TxnForm({
+  initial,
+  onDone,
+  onTypeChange,
+  onDirtyChange,
+}: {
+  initial?: Transaction;
+  onDone: () => void;
+  onTypeChange?: (type: TxnType) => void;
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
   const accountsQuery = useAccounts(true);
   const categoriesQuery = useCategories();
   const refresh = useRefreshMoney();
@@ -31,28 +38,41 @@ export function TxnForm({ initial, onDone }: { initial?: Transaction; onDone: ()
   const holdingsQuery = useHoldings("active");
   const hints = hintsQuery.data;
 
-  const [type, setType] = useState<TxnType>(initial?.type ?? "expense");
-  const [amount, setAmount] = useState(initial ? paiseToInput(initial.amountPaise) : "");
-  const [date, setDate] = useState(initial?.txnDate ?? today());
-  const [accountId, setAccountId] = useState(initial?.accountId ?? "");
-  const [toAccountId, setToAccountId] = useState(initial?.toAccountId ?? "");
-  const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
-  const [merchant, setMerchant] = useState(initial?.merchant ?? "");
-  const [note, setNote] = useState(initial?.note ?? "");
-  const [holdingId, setHoldingId] = useState(initial?.holdingId ?? "");
-  const [countsFor, setCountsFor] = useState(initial?.countsForDate ?? "");
+  const restored = useMemo(() => (initial ? null : loadNewEntryDraft()), [initial]);
+
+  const [type, setType] = useState<TxnType>(initial?.type ?? restored?.type ?? "expense");
+  const [amount, setAmount] = useState(initial ? paiseToInput(initial.amountPaise) : (restored?.amount ?? ""));
+  const [date, setDate] = useState(initial?.txnDate ?? (restored?.date || today()));
+  const [accountId, setAccountId] = useState(initial?.accountId ?? restored?.accountId ?? "");
+  const [toAccountId, setToAccountId] = useState(initial?.toAccountId ?? restored?.toAccountId ?? "");
+  const [categoryId, setCategoryId] = useState(initial?.categoryId ?? restored?.categoryId ?? "");
+  const [merchant, setMerchant] = useState(initial?.merchant ?? restored?.merchant ?? "");
+  const [note, setNote] = useState(initial?.note ?? restored?.note ?? "");
+  const [holdingId, setHoldingId] = useState(initial?.holdingId ?? restored?.holdingId ?? "");
+  const [countsFor, setCountsFor] = useState(initial?.countsForDate ?? restored?.countsFor ?? "");
+  const [line, setLine] = useState(restored?.line ?? "");
+  const [lineNote, setLineNote] = useState<{ text: string; problem: boolean } | null>(null);
+  const [accountTouched, setAccountTouched] = useState(false);
+  const [categoryTouched, setCategoryTouched] = useState(false);
+  const [activePicker, setActivePicker] = useState<PickerKey>(initial ? "amount" : null);
   const [localError, setLocalError] = useState("");
-  // The sheet takes focus when it opens; the one-line add gets it straight after, so typing can begin at once.
+
+  useEffect(() => {
+    onTypeChange?.(type);
+  }, [type, onTypeChange]);
+
+  useEffect(() => {
+    if (initial) return;
+    const draft = { type, line, amount, date, accountId, toAccountId, categoryId, merchant, note, holdingId, countsFor };
+    saveNewEntryDraft(draft);
+    onDirtyChange?.(hasDraftContent(draft));
+  }, [initial, type, line, amount, date, accountId, toAccountId, categoryId, merchant, note, holdingId, countsFor, onDirtyChange]);
+
   useEffect(() => {
     if (initial) return;
     const t = window.setTimeout(() => lineRef.current?.focus(), 0);
     return () => window.clearTimeout(t);
   }, [initial]);
-  // The one-line add, and what it understood. Choices made by hand are not overwritten by the merchant's memory.
-  const [line, setLine] = useState("");
-  const [lineNote, setLineNote] = useState<{ text: string; problem: boolean } | null>(null);
-  const [accountTouched, setAccountTouched] = useState(false);
-  const [categoryTouched, setCategoryTouched] = useState(false);
 
   const accounts = useMemo(
     () => (accountsQuery.data ?? []).filter((a) => !a.archived || a.id === initial?.accountId || a.id === initial?.toAccountId),
@@ -62,7 +82,6 @@ export function TxnForm({ initial, onDone }: { initial?: Transaction; onDone: ()
     () => (categoriesQuery.data ?? []).filter((c) => c.kind === type && (!c.archived || c.id === initial?.categoryId)),
     [categoriesQuery.data, type, initial],
   );
-  // Transfers are bank to bank; a bill payment goes from a bank to a credit card.
   const fromOptions = useMemo(() => accounts.filter((a) => !noCategory(type) || a.kind === "bank"), [accounts, type]);
   const toOptions = useMemo(
     () => accounts.filter((a) => (type === "bill_payment" ? a.kind === "card" : a.kind === "bank") && a.id !== accountId),
@@ -73,20 +92,15 @@ export function TxnForm({ initial, onDone }: { initial?: Transaction; onDone: ()
   const kindOf = (t: TxnType): "expense" | "income" => (t === "income" ? "income" : "expense");
   const allowedFrom = (t: TxnType) => accounts.filter((a) => !noCategory(t) || a.kind === "bank");
 
-  /** Reads the sentence and fills the form from it; the fields stay editable and win from then on. */
   const onLine = (text: string) => {
     setLine(text);
     if (!text.trim()) return setLineNote(null);
-    const result = parseQuickLine(
-      text,
-      type,
-      {
-        today: today(),
-        accounts: accounts.filter((a) => !a.archived).map((a) => ({ id: a.id, name: a.name, kind: a.kind })),
-        categories: (categoriesQuery.data ?? []).filter((c) => !c.archived).map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
-        hints,
-      },
-    );
+    const result = parseQuickLine(text, type, {
+      today: today(),
+      accounts: accounts.filter((a) => !a.archived).map((a) => ({ id: a.id, name: a.name, kind: a.kind })),
+      categories: (categoriesQuery.data ?? []).filter((c) => !c.archived).map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
+      hints,
+    });
     if (!result.ok) return setLineNote({ text: quickFailure(result.reason), problem: true });
     const f = result.fill;
     setType(f.type);
@@ -100,12 +114,15 @@ export function TxnForm({ initial, onDone }: { initial?: Transaction; onDone: ()
     setAccountId(usable);
     setAccountTouched(Boolean(usable) && f.accountNamed);
     setLineNote({
-      text: describeQuickLine(f, { accounts: new Map(accounts.map((a) => [a.id, a.name])), categories: new Map((categoriesQuery.data ?? []).map((c) => [c.id, c.name])) }, today()),
+      text: describeQuickLine(
+        f,
+        { accounts: new Map(accounts.map((a) => [a.id, a.name])), categories: new Map((categoriesQuery.data ?? []).map((c) => [c.id, c.name])) },
+        today(),
+      ),
       problem: false,
     });
   };
 
-  /** A merchant seen before brings its usual category and account, unless you have already chosen them. */
   const applyMemory = (name: string, force = false) => {
     if (initial || noCategory(type)) return;
     const memory = memoryFor(name, hints, kindOf(type), categoriesQuery.data ?? []);
@@ -114,7 +131,6 @@ export function TxnForm({ initial, onDone }: { initial?: Transaction; onDone: ()
     if ((force || !accountTouched) && allowedFrom(type).some((a) => a.id === memory.accountId)) setAccountId(memory.accountId);
   };
 
-  // Refunds and money other people paid back are taken off spending: they can count in the month of the spending they pay back.
   const comesBack = type === "income" && ["Refunds", "Repaid by others"].includes((categoriesQuery.data ?? []).find((c) => c.id === categoryId)?.name ?? "");
 
   const save = useMutation({
@@ -138,6 +154,7 @@ export function TxnForm({ initial, onDone }: { initial?: Transaction; onDone: ()
         : api.post<Transaction>("/api/transactions", body, { "Idempotency-Key": idempotencyKey.current });
     },
     onSuccess: async (saved) => {
+      if (!initial) clearNewEntryDraft();
       await refresh();
       toast.show(initial ? "Saved" : `Added ${rupees(saved.amountPaise)}`);
       onDone();
@@ -169,12 +186,47 @@ export function TxnForm({ initial, onDone }: { initial?: Transaction; onDone: ()
     save.mutate();
   };
 
+  const discard = () => {
+    clearNewEntryDraft();
+    onDirtyChange?.(false);
+    onDone();
+  };
+
   const serverError = save.isError ? (save.error instanceof Error && !("status" in save.error) ? save.error.message : describeError(save.error)) : "";
+  const togglePicker = (k: PickerKey) => setActivePicker((cur) => (cur === k ? null : k));
+
+  const selectedAccount = accounts.find((a) => a.id === effectiveAccount);
+  const selectedTo = accounts.find((a) => a.id === toAccountId);
+  const selectedCategory = categories.find((c) => c.id === categoryId);
+  const selectedHolding = (holdingsQuery.data?.holdings ?? []).find((h) => h.id === holdingId);
+  const todayDate = today();
+  const yesterdayDate = addDays(todayDate, -1);
+  const dateLabel = date === todayDate ? "Today" : date === yesterdayDate ? "Yesterday" : shortDate(date);
+  const parsedPaise = parsePaise(amount);
+
+  const chipClass = (active: boolean, filled = false) =>
+    `inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors ${
+      active ? "bg-brand text-white" : filled ? "bg-chip text-ink" : "border border-dashed border-line bg-surface text-soft hover:text-ink"
+    }`;
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <div role="radiogroup" aria-label="Type" className="grid grid-cols-5 gap-1 rounded-xl bg-sunk p-1">
-        {TYPES.map((t) => (
+      {!initial && (
+        <div className="flex items-center gap-2.5">
+          <Orb size={20} state={line.trim() ? "composing" : "working"} speed={line.trim() ? 1 : 0.35} label="Alfred" />
+          <span className="text-xs font-semibold text-soft">
+            {restored ? (
+              <span className="text-accent">Your draft, as you left it.</span>
+            ) : (
+              "Type a line or tap chips below"
+            )}
+          </span>
+        </div>
+      )}
+
+      {/* 5-type selector: Spent · Came in · Moved · Pay bill · Invest */}
+      <div role="radiogroup" aria-label="Kind of entry" className="grid grid-cols-5 gap-1 rounded-xl bg-chip p-1">
+        {TYPE_META.map((t) => (
           <button
             key={t.value}
             type="button"
@@ -185,9 +237,10 @@ export function TxnForm({ initial, onDone }: { initial?: Transaction; onDone: ()
               setCategoryId("");
               setCategoryTouched(false);
               setToAccountId("");
+              setActivePicker(null);
             }}
-            className={`min-h-11 rounded-lg text-xs font-medium ${
-              type === t.value ? "bg-card shadow-sm" : "text-soft"
+            className={`min-h-10 rounded-lg px-1 text-xs font-bold transition-colors ${
+              type === t.value ? "bg-brand text-white" : "text-soft hover:text-ink"
             }`}
           >
             {t.label}
@@ -195,32 +248,31 @@ export function TxnForm({ initial, onDone }: { initial?: Transaction; onDone: ()
         ))}
       </div>
 
+      {/* Quick-line input */}
       {!initial && (
         <div className="space-y-2">
-          <Field label="Type it in one line" hint="For example: 450 swiggy hdfc yesterday. The form below fills in; change anything, then Add.">
-            <input
-              className={inputClass}
-              autoComplete="off"
-              ref={lineRef}
-              enterKeyHint="done"
-              placeholder="450 swiggy hdfc yesterday"
-              aria-label="Describe the entry in one line"
-              value={line}
-              onChange={(e) => onLine(e.target.value)}
-            />
-          </Field>
+          <input
+            className={`${inputClass} text-lg font-semibold`}
+            autoComplete="off"
+            ref={lineRef}
+            enterKeyHint="done"
+            placeholder="450 swiggy hdfc yesterday"
+            aria-label="Describe the entry in one line"
+            value={line}
+            onChange={(e) => onLine(e.target.value)}
+          />
           {lineNote && (
-            <p className={`rounded-lg px-3 py-2 text-sm ${lineNote.problem ? "bg-warn-bg text-warn-ink" : "bg-sunk"}`} aria-live="polite">
+            <p className={`rounded-xl px-3 py-2 text-xs font-semibold ${lineNote.problem ? "bg-warn-bg text-warn-ink" : "bg-field text-ink"}`} aria-live="polite">
               {lineNote.text}
             </p>
           )}
           {!line && !noCategory(type) && (hints?.merchants.length ?? 0) > 0 && (
-            <div className="flex flex-wrap gap-2" aria-label="Frequent merchants">
+            <div className="flex flex-wrap gap-1.5" aria-label="Frequent merchants">
               {topMerchants(hints, 6).map((m) => (
                 <button
                   key={m.merchant}
                   type="button"
-                  className="min-h-9 rounded-full border border-line bg-card px-3 text-sm hover:bg-hover"
+                  className="min-h-9 rounded-full border border-line bg-surface px-3 text-xs font-semibold text-ink hover:bg-chip"
                   onClick={() => {
                     setMerchant(m.merchant);
                     applyMemory(m.merchant, true);
@@ -234,139 +286,282 @@ export function TxnForm({ initial, onDone }: { initial?: Transaction; onDone: ()
         </div>
       )}
 
-      <Field label="Amount (₹)">
-        <AmountInput
-          className={`${inputClass} text-2xl font-semibold`}
-         
-          placeholder="0"
-          required
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-        />
-      </Field>
+      {/* Summary chips — tap any chip to open its inline picker below */}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Entry details">
+        <button type="button" onClick={() => togglePicker("amount")} className={chipClass(activePicker === "amount", parsedPaise !== null)}>
+          <span className="amt">{parsedPaise !== null ? rupees(parsedPaise) : "₹ Amount"}</span>
+        </button>
 
-      <Field label={isMovement(type) ? "Pay from" : type === "investment" ? "Paid from" : "Account"} {...(type === "investment" ? { hint: "Money put into shares, IPOs or funds. It lowers the balance but is not counted as spending." } : {})}>
-        <select
-          className={inputClass}
-          value={effectiveAccount}
-          onChange={(e) => {
-            setAccountId(e.target.value);
-            setAccountTouched(true);
-          }}
-          required
-        >
-          {fromOptions.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-              {a.kind === "card" ? " (card)" : ""}
-            </option>
-          ))}
-        </select>
-      </Field>
+        <button type="button" onClick={() => togglePicker("account")} className={chipClass(activePicker === "account", Boolean(selectedAccount))}>
+          <span>{isMovement(type) ? `From: ${selectedAccount?.name ?? "Account"}` : selectedAccount?.name ?? "Account"}</span>
+        </button>
 
-      {isMovement(type) && (
-        <Field
-          label={type === "bill_payment" ? "Credit card" : "To account"}
-          hint={
-            type === "bill_payment"
-              ? "Pays down what the card owes. It is not an expense."
-              : "Moves money between two of your bank accounts. To pay a card, use Pay bill."
-          }
-        >
-          <select className={inputClass} value={toAccountId} onChange={(e) => setToAccountId(e.target.value)} required>
-            <option value="">Choose…</option>
-            {toOptions
-              .filter((a) => a.id !== effectiveAccount)
-              .map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-          </select>
-        </Field>
-      )}
+        {isMovement(type) && (
+          <button type="button" onClick={() => togglePicker("toAccount")} className={chipClass(activePicker === "toAccount", Boolean(selectedTo))}>
+            <span>{selectedTo ? `To: ${selectedTo.name}` : type === "bill_payment" ? "To card" : "To account"}</span>
+          </button>
+        )}
 
-      {!noCategory(type) && (
-        <Field label="Category">
-          <select
-            className={inputClass}
-            value={categoryId}
-            onChange={(e) => {
-              setCategoryId(e.target.value);
-              setCategoryTouched(true);
-            }}
-          >
-            <option value="">Uncategorized</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
+        {!noCategory(type) && (
+          <button type="button" onClick={() => togglePicker("category")} className={chipClass(activePicker === "category", Boolean(selectedCategory))}>
+            <span>{selectedCategory?.name ?? "Category"}</span>
+          </button>
+        )}
 
-      <Field label="Date">
-        <input className={inputClass} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
-      </Field>
+        <button type="button" onClick={() => togglePicker("date")} className={chipClass(activePicker === "date", true)}>
+          <span>{dateLabel}</span>
+        </button>
 
-      {comesBack && (
-        <Field label="For spending on (optional)" hint="Leave empty if it pays back something from this month. Set it to the day you spent the money, so that month shows the true spending.">
-          <input className={inputClass} type="date" value={countsFor} onChange={(e) => setCountsFor(e.target.value)} />
-        </Field>
-      )}
+        {!isMovement(type) && (
+          <button type="button" onClick={() => togglePicker("merchant")} className={chipClass(activePicker === "merchant", Boolean(merchant.trim()))}>
+            <span>{merchant.trim() || (type === "investment" ? "What" : "Merchant")}</span>
+          </button>
+        )}
 
-      {!isMovement(type) && (
-        <Field label={type === "investment" ? "What (for example, the IPO)" : "Merchant"}>
-          <input
-            className={inputClass}
-            maxLength={80}
-            autoComplete="off"
-            list={initial ? undefined : "known-merchants"}
-            value={merchant}
-            onChange={(e) => {
-              setMerchant(e.target.value);
-              applyMemory(e.target.value);
-            }}
-          />
-          {!initial && (
-            <datalist id="known-merchants">
-              {(hints?.merchants ?? []).map((m) => (
-                <option key={m.merchant} value={m.merchant} />
-              ))}
-            </datalist>
+        {type === "investment" && (holdingsQuery.data?.holdings.length ?? 0) > 0 && (
+          <button type="button" onClick={() => togglePicker("holding")} className={chipClass(activePicker === "holding", Boolean(selectedHolding))}>
+            <span>{selectedHolding ? `Holding: ${selectedHolding.name}` : "Belongs to"}</span>
+          </button>
+        )}
+
+        {comesBack && (
+          <button type="button" onClick={() => togglePicker("countsFor")} className={chipClass(activePicker === "countsFor", Boolean(countsFor))}>
+            <span>{countsFor ? `For ${shortDate(countsFor)}` : "For spending on"}</span>
+          </button>
+        )}
+
+        <button type="button" onClick={() => togglePicker("note")} className={chipClass(activePicker === "note", Boolean(note.trim()))}>
+          <span>{note.trim() ? `Note: ${note.trim().slice(0, 18)}${note.trim().length > 18 ? "…" : ""}` : "Add note"}</span>
+        </button>
+      </div>
+
+      {/* Inline picker panel */}
+      {activePicker && (
+        <div className="rounded-2xl border border-line bg-field p-3.5">
+          {activePicker === "amount" && (
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-soft uppercase">Amount (₹)</label>
+              <AmountInput
+                className={`${inputClass} text-2xl font-extrabold`}
+                placeholder="0"
+                autoFocus
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+            </div>
           )}
-        </Field>
-      )}
 
-      {type === "investment" && (holdingsQuery.data?.holdings.length ?? 0) > 0 && (
-        <Field label="Belongs to" hint="Pick the investment this buys, so it counts toward what you have put in.">
-          <select className={inputClass} value={holdingId} onChange={(e) => setHoldingId(e.target.value)}>
-            <option value="">None</option>
-            {(holdingsQuery.data?.holdings ?? []).map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
+          {activePicker === "account" && (
+            <div className="space-y-1.5">
+              <p className="text-xs font-bold text-soft uppercase">{isMovement(type) ? "Pay from" : type === "investment" ? "Paid from" : "Account"}</p>
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {fromOptions.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => {
+                      setAccountId(a.id);
+                      setAccountTouched(true);
+                      setActivePicker(null);
+                    }}
+                    className={`flex min-h-11 items-center justify-between rounded-xl px-3 text-left text-sm font-semibold ${
+                      effectiveAccount === a.id ? "bg-brand text-white" : "bg-surface text-ink hover:bg-chip"
+                    }`}
+                  >
+                    <span className="truncate">{a.name}</span>
+                    <span className={`amt text-xs ${effectiveAccount === a.id ? "text-white/90" : "text-soft"}`}>
+                      {a.kind === "card" ? `${rupeesCompact(a.outstandingPaise)} owed` : rupeesCompact(a.balancePaise)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
-      <Field label="Note">
-        <input className={inputClass} maxLength={280} value={note} onChange={(e) => setNote(e.target.value)} />
-      </Field>
+          {activePicker === "toAccount" && (
+            <div className="space-y-1.5">
+              <p className="text-xs font-bold text-soft uppercase">{type === "bill_payment" ? "Credit card" : "To account"}</p>
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {toOptions
+                  .filter((a) => a.id !== effectiveAccount)
+                  .map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => {
+                        setToAccountId(a.id);
+                        setActivePicker(null);
+                      }}
+                      className={`flex min-h-11 items-center justify-between rounded-xl px-3 text-left text-sm font-semibold ${
+                        toAccountId === a.id ? "bg-brand text-white" : "bg-surface text-ink hover:bg-chip"
+                      }`}
+                    >
+                      <span className="truncate">{a.name}</span>
+                      <span className={`amt text-xs ${toAccountId === a.id ? "text-white/90" : "text-soft"}`}>
+                        {a.kind === "card" ? `${rupeesCompact(a.outstandingPaise)} owed` : rupeesCompact(a.balancePaise)}
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {activePicker === "category" && (
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-soft uppercase">Category</p>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoryId("");
+                    setCategoryTouched(true);
+                    setActivePicker(null);
+                  }}
+                  className={`min-h-10 rounded-xl px-3 text-xs font-bold ${
+                    !categoryId ? "bg-brand text-white" : "bg-surface text-ink hover:bg-chip"
+                  }`}
+                >
+                  Uncategorized
+                </button>
+                {categories.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      setCategoryId(c.id);
+                      setCategoryTouched(true);
+                      setActivePicker(null);
+                    }}
+                    className={`min-h-10 rounded-xl px-3 text-xs font-bold ${
+                      categoryId === c.id ? "bg-brand text-white" : "bg-surface text-ink hover:bg-chip"
+                    }`}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activePicker === "date" && (
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-soft uppercase">Date</p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDate(todayDate);
+                    setActivePicker(null);
+                  }}
+                  className={`min-h-10 rounded-xl px-3 text-xs font-bold ${date === todayDate ? "bg-brand text-white" : "bg-surface text-ink"}`}
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDate(yesterdayDate);
+                    setActivePicker(null);
+                  }}
+                  className={`min-h-10 rounded-xl px-3 text-xs font-bold ${date === yesterdayDate ? "bg-brand text-white" : "bg-surface text-ink"}`}
+                >
+                  Yesterday
+                </button>
+              </div>
+              <input className={inputClass} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+            </div>
+          )}
+
+          {activePicker === "merchant" && (
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-soft uppercase">
+                {type === "investment" ? "What (for example, the IPO)" : "Merchant"}
+              </label>
+              <input
+                className={inputClass}
+                maxLength={80}
+                autoComplete="off"
+                autoFocus
+                list={initial ? undefined : "known-merchants"}
+                value={merchant}
+                onChange={(e) => {
+                  setMerchant(e.target.value);
+                  applyMemory(e.target.value);
+                }}
+              />
+              {!initial && (
+                <datalist id="known-merchants">
+                  {(hints?.merchants ?? []).map((m) => (
+                    <option key={m.merchant} value={m.merchant} />
+                  ))}
+                </datalist>
+              )}
+            </div>
+          )}
+
+          {activePicker === "holding" && (
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-soft uppercase">Belongs to holding</p>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHoldingId("");
+                    setActivePicker(null);
+                  }}
+                  className={`min-h-10 rounded-xl px-3 text-xs font-bold ${!holdingId ? "bg-brand text-white" : "bg-surface text-ink"}`}
+                >
+                  None
+                </button>
+                {(holdingsQuery.data?.holdings ?? []).map((h) => (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => {
+                      setHoldingId(h.id);
+                      setActivePicker(null);
+                    }}
+                    className={`min-h-10 rounded-xl px-3 text-xs font-bold ${holdingId === h.id ? "bg-brand text-white" : "bg-surface text-ink"}`}
+                  >
+                    {h.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activePicker === "countsFor" && (
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-soft uppercase">For spending on (optional)</label>
+              <input className={inputClass} type="date" value={countsFor} onChange={(e) => setCountsFor(e.target.value)} />
+              <p className="text-xs text-soft">Set to the day you spent the money so that month shows true spending.</p>
+            </div>
+          )}
+
+          {activePicker === "note" && (
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-soft uppercase">Note</label>
+              <input className={inputClass} maxLength={280} autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional note" />
+            </div>
+          )}
+        </div>
+      )}
 
       <ErrorText>{localError || serverError || (remove.isError ? describeError(remove.error) : "")}</ErrorText>
 
-      <div className="flex gap-3">
-        <Button type="submit" className="flex-1" disabled={save.isPending}>
-          {save.isPending ? "Saving…" : initial ? "Save changes" : "Add"}
-        </Button>
-        {initial && (
+      <div className="flex gap-3 pt-1">
+        {!initial ? (
+          <Button type="button" variant="secondary" onClick={discard}>
+            Discard
+          </Button>
+        ) : (
           <Button type="button" variant="secondary" disabled={remove.isPending} onClick={() => remove.mutate()}>
             Delete
           </Button>
         )}
+        <Button type="submit" className="flex-1" disabled={save.isPending || parsedPaise === null}>
+          {save.isPending ? "Saving…" : initial ? "Save changes" : "Add"}
+        </Button>
       </div>
     </form>
   );
