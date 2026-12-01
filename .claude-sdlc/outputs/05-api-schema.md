@@ -192,7 +192,7 @@ Period param shared by dashboard endpoints: `period` = `7d | 30d | 90d | this_mo
 - **200:** `{ period: { key, from, to }, safeToSpendPaise, incomePaise, expensePaise, netPaise, reviewCount }`. Safe-to-spend = flagged bank balances − total card owed (period-independent). Income/expense exclude transfers, drafts and deleted rows. Auth: session.
 
 #### GET /api/dashboard/cashflow
-- **Query:** `period`, optional `groupBy=category|merchant` (default category).
+- **Query:** `period`, optional `groupBy=category|merchant` (default category), optional `categoryId` (`"none"` for uncategorized).
 - **200:**
   ```ts
   { period, incomePaise, expensePaise, surplusPaise,
@@ -201,6 +201,10 @@ Period param shared by dashboard endpoints: `period` = `7d | 30d | 90d | this_mo
     pnl: { income: PnlRow[], expenses: PnlRow[] } }   // PnlRow = row + optional `transactionsUrl`
   ```
   `surplusPaise` = income − expense (may be negative). Transfers excluded. The same payload feeds the Sankey and the Profit and loss view; rows expand by calling `GET /api/transactions` with the row's filters. Auth: session.
+
+#### GET /api/dashboard/daily?from=YYYY-MM-DD&to=YYYY-MM-DD
+- **Query:** IST `from` and `to` (`from <= to`, max 62 days).
+- **200:** `{ from, to, days: { date, spendPaise, nothingToday }[] }` — confirmed manual expenses (`GROUP BY txn_date`) + `none_today` check-in markers. 2 D1 queries. Auth: session.
 
 #### GET /api/dashboard/cashback?month=YYYY-MM
 - **200** `{ month, totalPaise, perAccount: { accountId, name, amountPaise }[] }` derived from income entries in the Cashback category. Auth: session.
