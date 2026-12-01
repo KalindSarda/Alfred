@@ -1,5 +1,5 @@
 import { type QueryClient, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type Account, ApiError, type BalanceOverview, type Briefing, type Budgets, type Cashflow, type Category, type CommitmentsView, type EntryHints, type EmergencyFund, type FireView, type InvestmentAccountsOverview, type LadderView, type SpendByAccount, type MoneyHealth, type TransferView, type ProtectionView, type Runway, type HoldingKind, type Allowance, type HoldingsOverview, type InvestmentTrend, type Partner, type PriceStatus, type LoansOverview, type DebtsOverview, type EmiPlan, type GoalsOverview, type NetWorthPoint, type Hold, type Me, type RecurringRule, type Summary, type Transaction, api } from "./api";
+import { type Account, ApiError, type BalanceOverview, type Briefing, type Budgets, type Cashflow, type Category, type CommitmentsView, type DailySpend, type EntryHints, type EmergencyFund, type FireView, type InvestmentAccountsOverview, type LadderView, type SpendByAccount, type MoneyHealth, type TransferView, type ProtectionView, type Runway, type HoldingKind, type Allowance, type HoldingsOverview, type InvestmentTrend, type Partner, type PriceStatus, type LoansOverview, type DebtsOverview, type EmiPlan, type GoalsOverview, type NetWorthPoint, type Hold, type Me, type RecurringRule, type Summary, type Transaction, api } from "./api";
 import { type TxnFilters, toApiParams } from "./filters";
 
 export const useMe = () =>
@@ -76,6 +76,25 @@ export const useCashflow = (period: string, groupBy: "category" | "merchant" = "
   useQuery({
     queryKey: ["cashflow", period, groupBy],
     queryFn: () => api.get<Cashflow>(`/api/dashboard/cashflow?period=${period}&groupBy=${groupBy}`),
+  });
+
+export const useCashflowByCategory = (period: string, categoryId: string | null) =>
+  useQuery({
+    queryKey: ["cashflow", period, "merchant", categoryId],
+    queryFn: () => api.get<Cashflow>(`/api/dashboard/cashflow?period=${period}&groupBy=merchant&categoryId=${encodeURIComponent(categoryId!)}`),
+    enabled: categoryId !== null,
+  });
+
+export const useDailySpending = (from: string, to: string) =>
+  useQuery({
+    queryKey: ["daily-spending", from, to],
+    queryFn: () => api.get<DailySpend>(`/api/dashboard/daily?from=${from}&to=${to}`),
+  });
+
+export const useDrafts = () =>
+  useQuery({
+    queryKey: ["drafts"],
+    queryFn: async () => (await api.get<{ items: Transaction[] }>("/api/transactions?status=draft&limit=20")).items,
   });
 
 export const useBriefing = () =>
@@ -180,6 +199,8 @@ export function useRefreshMoney() {
       client.invalidateQueries({ queryKey: ["accounts"] }),
       client.invalidateQueries({ queryKey: ["summary"] }),
       client.invalidateQueries({ queryKey: ["cashflow"] }),
+      client.invalidateQueries({ queryKey: ["daily-spending"] }),
+      client.invalidateQueries({ queryKey: ["drafts"] }),
       client.invalidateQueries({ queryKey: ["briefing"] }),
       client.invalidateQueries({ queryKey: ["budgets"] }),
       client.invalidateQueries({ queryKey: ["holds"] }),

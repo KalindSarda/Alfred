@@ -297,6 +297,18 @@ export interface Cashflow {
   expenses: CashflowRow[];
 }
 
+export interface DailySpendDay {
+  date: string;
+  spendPaise: number;
+  nothingToday: boolean;
+}
+
+export interface DailySpend {
+  from: string;
+  to: string;
+  days: DailySpendDay[];
+}
+
 export interface BudgetItem {
   categoryId: string;
   categoryName: string;

@@ -248,6 +248,11 @@ body {
 /* Amounts: tabular figures, so columns of money line up. Also the hook for "hide amounts". */
 .amt {
   font-variant-numeric: tabular-nums;
+  transition: filter 180ms ease;
+}
+:root[data-hide-amounts="true"] .amt {
+  filter: blur(9px);
+  user-select: none;
 }
 
 /* Reduced motion: nothing moves for decoration (design system section 4). */
