@@ -6,13 +6,10 @@ import { AccountForm } from "../components/AccountForm";
 import { BalanceCheckSheet } from "../components/BalanceCheck";
 import { BestCard, StatementCheckSheet } from "../components/CardTools";
 import { CardStack } from "../components/CardStack";
-import { BlockedFunds } from "../components/BlockedFunds";
+import { CommitmentsTab } from "../components/CommitmentsTab";
+import { InvestmentsTab } from "../components/InvestmentsTab";
 import { Mosaic } from "../components/Mosaic";
 import { SpendByAccount } from "../components/SpendByAccount";
-import { EmiPlans } from "../components/EmiPlans";
-import { Investments } from "../components/Investments";
-import { LentBorrowed } from "../components/LentBorrowed";
-import { Loans } from "../components/Loans";
 import { Button, Card, Empty, Sheet, Spinner } from "../components/ui";
 import { rupees, rupeesCompact } from "../format";
 import { useAccounts, useBalanceOverview, useInvestmentTrend, useLoans, useNetWorthTrend } from "../queries";
@@ -224,22 +221,9 @@ export function Accounts() {
         </Empty>
       ) : (
         view === "investments" ? (
-          <Investments />
+          <InvestmentsTab />
         ) : view === "commitments" ? (
-          <>
-            {overview.data && (overview.data.blockedPaise > 0 || overview.data.emiToComePaise > 0) && (
-              <p className="rounded-2xl border border-line bg-card px-4 py-3 text-sm text-soft">
-                Money that is spoken for:{" "}
-                {overview.data.blockedPaise > 0 && <strong className="text-ink">{rupees(overview.data.blockedPaise)} blocked for applications</strong>}
-                {overview.data.blockedPaise > 0 && overview.data.emiToComePaise > 0 && " and "}
-                {overview.data.emiToComePaise > 0 && <strong className="text-ink">{rupees(overview.data.emiToComePaise)} of card EMIs still to be billed</strong>}.
-              </p>
-            )}
-            <BlockedFunds />
-            <EmiPlans />
-            <Loans />
-            <LentBorrowed />
-          </>
+          <CommitmentsTab />
         ) : (
         <div className="grid items-start gap-6 md:grid-cols-2">
           <div className="min-w-0 space-y-6">
