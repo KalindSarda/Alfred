@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type Allowance, type CommitmentsView, type DailySpendDay } from "../api";
 import { emptyFilters } from "../filters";
-import { rupees, rupeesCompact, shortDate } from "../format";
+import { glance, rupees, rupeesCompact, shortDate } from "../format";
 import { heatmapOpacity, heatmapSummary, twoWeekHeatmapRange } from "../homeModel";
 import { useDailySpending, useRefreshMoney, useTransactions } from "../queries";
 import { useToast } from "./toast";
@@ -32,6 +32,46 @@ function useNumberRoll(target: number): number {
     return () => cancelAnimationFrame(raf);
   }, [target]);
   return shown;
+}
+
+/**
+ * The hero figure. A tap falls through to the hero (switches the view); holding it for half a second shows the exact figure
+ * and back. The exact figure is also the title and the accessible name.
+ */
+function HeroFigure({ paise }: { paise: number }) {
+  const [exact, setExact] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  const held = useRef(false);
+  const full = rupees(paise);
+  const short = glance(paise);
+  const cancel = () => window.clearTimeout(timer.current);
+  return (
+    <span
+      title={full}
+      aria-label={full}
+      className="amt"
+      onPointerDown={() => {
+        held.current = false;
+        cancel();
+        timer.current = window.setTimeout(() => {
+          held.current = true;
+          setExact((v) => !v);
+        }, 500);
+      }}
+      onPointerUp={cancel}
+      onPointerLeave={cancel}
+      onPointerCancel={cancel}
+      onClickCapture={(e) => {
+        // The click that ends a long press must not switch the view.
+        if (held.current) {
+          e.stopPropagation();
+          held.current = false;
+        }
+      }}
+    >
+      {exact ? full : short}
+    </span>
+  );
 }
 
 const HEATMAP_HEADERS = ["M", "T", "W", "T", "F", "S", "S"] as const;
@@ -111,7 +151,7 @@ export function HomeHero({
 
   return (
     <section className="px-1">
-      {/* The whole hero switches view on tap; the figure itself is an Amount and keeps its own tap (exact figure). */}
+      {/* The whole hero switches view on tap; holding the figure shows the exact amount. */}
       <div className="cursor-pointer select-none" onClick={flip}>
         <p className="text-sm font-semibold text-soft">
           {view === "free" ? `Free to spend until ${shortDate(commitments.until)}` : "Left in this week's allowance"}
@@ -123,7 +163,7 @@ export function HomeHero({
             displayPaise < 0 ? "text-bad" : "text-ink"
           }`}
         >
-          <Amount paise={displayPaise} />
+          <HeroFigure paise={displayPaise} />
         </p>
 
         {view === "free" ? (

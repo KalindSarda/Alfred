@@ -11,8 +11,7 @@ import { InvestmentsTab } from "../components/InvestmentsTab";
 import { Mosaic } from "../components/Mosaic";
 import { SpendByAccount } from "../components/SpendByAccount";
 import { Amount, Button, Card, Empty, Sheet, Spinner, Toggle } from "../components/ui";
-import { rupeesCompact } from "../format";
-import { useAccounts, useBalanceOverview, useInvestmentTrend, useLoans, useNetWorthTrend } from "../queries";
+import { useAccounts, useBalanceOverview, useInvestmentTrend, useNetWorthTrend } from "../queries";
 import { useHideAmounts } from "../hideAmounts";
 import { replaceSearch, useSearch } from "../router";
 
@@ -115,7 +114,6 @@ export function Accounts() {
   const overview = useBalanceOverview();
   const trend = useNetWorthTrend(12);
   const invTrend = useInvestmentTrend("1y");
-  const loansQuery = useLoans("active");
   const [editing, setEditing] = useState<Account | "new" | null>(null);
   const [checking, setChecking] = useState(false);
   const [checkingStatement, setCheckingStatement] = useState(false);
@@ -343,35 +341,6 @@ export function Accounts() {
         </div>
         )
       )}
-
-      {view === "accounts" && (() => {
-        const debtBars = [
-          ...(loansQuery.data?.loans ?? []).filter((l) => l.outstandingPaise > 0).map((l) => ({ key: `loan:${l.id}`, label: l.name, paise: l.outstandingPaise })),
-          ...cards.filter((c) => !c.archived && c.outstandingPaise > 0).map((c) => ({ key: `card:${c.id}`, label: c.name, paise: c.outstandingPaise })),
-        ].sort((a, b) => b.paise - a.paise);
-        if (debtBars.length === 0) return null;
-        const maxDebt = debtBars[0]!.paise || 1;
-        return (
-          <section className="space-y-2.5 pt-2">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-display text-lg font-extrabold">What you owe</h2>
-              <span className="text-xs font-semibold text-soft">sized by amount</span>
-            </div>
-            <div className="space-y-2">
-              {debtBars.map((d) => (
-                <div
-                  key={d.key}
-                  className="rounded-2xl bg-bad-bg px-4 py-3 text-bad"
-                  style={{ width: `${Math.max(35, Math.round((d.paise / maxDebt) * 100))}%` }}
-                >
-                  <p className="truncate text-xs font-semibold">{d.label}</p>
-                  <p className="font-display amt text-lg font-extrabold">{rupeesCompact(d.paise)}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        );
-      })()}
 
       {view === "accounts" && (
         <Toggle label="Show archived accounts" checked={showArchived} onChange={setShowArchived} className="text-soft" />
