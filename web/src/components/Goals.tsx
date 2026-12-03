@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
+import { parseIstDate } from "../../../src/domain/dates";
 import { type Goal, api, describeError } from "../api";
 import { rupeesToPaise } from "../filters";
-import { paiseToInput, rupees, shortDate, today } from "../format";
+import { glance, paiseToInput, rupees, shortDate, today } from "../format";
+import { GOAL_RING_COLORS, goalRings } from "../planModel";
 import { useGoals, useRefreshMoney } from "../queries";
 import { useToast } from "./toast";
 import { AmountInput, Button, Card, Empty, ErrorText, Field, Sheet, inputClass } from "./ui";
@@ -241,10 +243,53 @@ function GoalRow({ goal, onAct }: { goal: Goal; onAct: (what: "add" | "take" | "
   );
 }
 
+const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+const RING_TRACK = "color-mix(in oklab, var(--c) 16%, transparent)";
+
+/** Concentric rings, one per active goal (up to four), each filled to its progress with a faint track. */
+function GoalRingsGraphic({ goals }: { goals: Goal[] }) {
+  const rings = goalRings(goals);
+  return (
+    <svg viewBox="0 0 200 200" role="img" aria-label={rings.map((r) => `${r.name} ${r.pct}%`).join(", ")} className="mx-auto size-[200px]">
+      {rings.map((r) => {
+        const c = 2 * Math.PI * r.r;
+        return (
+          <g key={r.id} style={{ "--c": `var(--d-${r.color})` } as CSSProperties} transform="rotate(-90 100 100)">
+            <circle cx="100" cy="100" r={r.r} fill="none" strokeWidth="12" style={{ stroke: RING_TRACK }} />
+            <circle cx="100" cy="100" r={r.r} fill="none" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${(c * r.pct) / 100} ${c}`} style={{ stroke: "var(--c)" }} />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function GoalLegendRow({ goal, color, onOpen }: { goal: Goal; color: string; onOpen: () => void }) {
+  const reached = goal.remainingPaise === 0 || goal.status === "achieved";
+  return (
+    <li>
+      <button type="button" onClick={onOpen} className={`flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-field ${reached ? "opacity-60" : ""}`}>
+        <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: reached ? "var(--d-gray)" : color }} />
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-bold text-ink">{goal.name}</span>
+          <span className="block truncate text-xs text-soft">
+            {glance(goal.savedPaise)} of {glance(goal.targetPaise)}
+            {goal.targetDate && ` · by ${MONTH_ABBR[parseIstDate(goal.targetDate).month - 1] ?? ""}`}
+            {goal.status !== "active" && ` · ${goal.status}`}
+          </span>
+        </span>
+        <span className="ml-auto shrink-0 text-sm font-bold tabular-nums text-ink">{reached ? "✓" : `${Math.round(goal.progressPct)}%`}</span>
+      </button>
+    </li>
+  );
+}
+
 /** Savings goals: money put toward them is set aside, still in the bank but not counted as spendable. */
 export function Goals() {
   const query = useGoals("all");
   const [sheet, setSheet] = useState<{ kind: "edit"; goal: Goal | null } | { kind: "add" | "take"; goal: Goal } | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
 
   if (query.isPending) return <p className="py-8 text-center text-sm text-soft">Loading…</p>;
   if (query.isError) return <Empty title="Could not load your goals">Check your connection and reload.</Empty>;
@@ -252,22 +297,32 @@ export function Goals() {
   const { goals, setAsidePaise } = query.data;
   const active = goals.filter((g) => g.status === "active");
   const closed = goals.filter((g) => g.status !== "active");
-  const act = (goal: Goal) => (what: "add" | "take" | "edit") => setSheet(what === "edit" ? { kind: "edit", goal } : { kind: what, goal });
+  const open = goals.find((g) => g.id === detail) ?? null;
+  const act = (goal: Goal) => (what: "add" | "take" | "edit") => {
+    setDetail(null);
+    setSheet(what === "edit" ? { kind: "edit", goal } : { kind: what, goal });
+  };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-soft">{active.length === 0 ? "Nothing set aside yet" : `${rupees(setAsidePaise)} put toward ${active.length} ${active.length === 1 ? "goal" : "goals"}`}</p>
-        <Button onClick={() => setSheet({ kind: "edit", goal: null })}>Add goal</Button>
+    <section className="space-y-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <div>
+          <h2 className="font-display text-lg font-extrabold">Goals</h2>
+          <p className="text-xs font-semibold text-soft">{active.length === 0 ? "nothing set aside yet" : `set aside ${glance(setAsidePaise)}`}</p>
+        </div>
+        <button type="button" onClick={() => setSheet({ kind: "edit", goal: null })} className="inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">
+          + Add
+        </button>
       </div>
 
       {active.length === 0 ? (
         <Empty title="No savings goals yet">Name something you are saving for, and put money toward it. It stays in your bank, but is held back from what you can spend.</Empty>
       ) : (
-        <Card pad="p-0">
-          <ul className="divide-y divide-line">
-            {active.map((g) => (
-              <GoalRow key={g.id} goal={g} onAct={act(g)} />
+        <Card className="space-y-3 p-4">
+          <GoalRingsGraphic goals={active} />
+          <ul className="-mx-4 divide-y divide-line border-t border-line">
+            {active.map((g, i) => (
+              <GoalLegendRow key={g.id} goal={g} color={`var(--d-${GOAL_RING_COLORS[i] ?? "gray"})`} onOpen={() => setDetail(g.id)} />
             ))}
           </ul>
         </Card>
@@ -279,15 +334,22 @@ export function Goals() {
           <Card pad="p-0">
             <ul className="divide-y divide-line">
               {closed.map((g) => (
-                <GoalRow key={g.id} goal={g} onAct={act(g)} />
+                <GoalLegendRow key={g.id} goal={g} color="var(--d-gray)" onOpen={() => setDetail(g.id)} />
               ))}
             </ul>
           </Card>
         </details>
       )}
 
+      {open && (
+        <Sheet title={open.name} onClose={() => setDetail(null)} guard={false}>
+          <ul>
+            <GoalRow goal={open} onAct={act(open)} />
+          </ul>
+        </Sheet>
+      )}
       {sheet?.kind === "edit" && <GoalSheet goal={sheet.goal} onClose={() => setSheet(null)} />}
       {(sheet?.kind === "add" || sheet?.kind === "take") && <MoneySheet goal={sheet.goal} taking={sheet.kind === "take"} onClose={() => setSheet(null)} />}
-    </div>
+    </section>
   );
 }

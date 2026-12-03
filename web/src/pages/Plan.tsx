@@ -1,11 +1,11 @@
+import { FreedomPlan } from "../components/FreedomPlan";
 import { Goals } from "../components/Goals";
 import { EmergencyFundCard, FoundationsCard, MonthReviewCard, MoveFirstCard } from "../components/PlanTabs";
 import { Recurring } from "../components/Recurring";
 import { type PlanTab, planTabFromSearch, searchForPlanTab } from "../planView";
 import { replaceSearch, useSearch } from "../router";
 import { BudgetsView } from "./Budgets";
-import { Freedom } from "./Freedom";
-import { Protection } from "./Protection";
+import { ProtectionCard } from "./Protection";
 
 const TABS: { value: PlanTab; label: string }[] = [
   { value: "month", label: "This month" },
@@ -40,33 +40,33 @@ export function Plan() {
       </div>
 
       {tab === "month" ? (
-        <div className="grid items-start gap-6 md:grid-cols-2">
+        <div className="grid items-start gap-6 md:grid-cols-2 md:gap-8">
           <div className="min-w-0 space-y-6">
             <MonthReviewCard />
+            <BudgetsView />
+          </div>
+          <div className="min-w-0 space-y-6">
             <MoveFirstCard />
             <Recurring />
           </div>
-          <div className="min-w-0 space-y-6">
-            <BudgetsView />
-          </div>
         </div>
       ) : tab === "safety" ? (
-        <div className="grid items-start gap-6 md:grid-cols-2">
+        <div className="grid items-start gap-6 md:grid-cols-2 md:gap-8">
           <div className="min-w-0 space-y-6">
             <FoundationsCard />
           </div>
           <div className="min-w-0 space-y-6">
             <EmergencyFundCard />
-            <Protection embedded />
+            <ProtectionCard />
           </div>
         </div>
       ) : (
-        <div className="grid items-start gap-6 md:grid-cols-2">
+        <div className="grid items-start gap-6 md:grid-cols-2 md:gap-8">
           <div className="min-w-0 space-y-6">
             <Goals />
           </div>
           <div className="min-w-0 space-y-6">
-            <Freedom embedded />
+            <FreedomPlan />
           </div>
         </div>
       )}

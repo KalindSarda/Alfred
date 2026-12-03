@@ -127,7 +127,7 @@ export function AllowanceCard() {
 }
 
 /** Adds or changes one thing to move first. */
-function ReserveSheet({ reserve, onClose }: { reserve: Reserve | null; onClose: () => void }) {
+export function ReserveSheet({ reserve, onClose }: { reserve: Reserve | null; onClose: () => void }) {
   const refresh = useRefreshMoney();
   const toast = useToast();
   const [name, setName] = useState(reserve?.name ?? "");

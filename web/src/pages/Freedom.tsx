@@ -61,7 +61,7 @@ function SplitBar({ h }: { h: MoneyHealth }) {
 const digits = (text: string) => text.replace(/\D/g, "").slice(0, 3);
 
 /** Months to cover (or a living-costs target of your own), a medical amount, and how fast to close a gap when no pace is known. Nothing here is required. */
-function FundSettings({ fund, onClose }: { fund: EmergencyFund; onClose: () => void }) {
+export function FundSettings({ fund, onClose }: { fund: EmergencyFund; onClose: () => void }) {
   const client = useQueryClient();
   const toast = useToast();
   const [months, setMonths] = useState(String(fund.months));
@@ -149,7 +149,7 @@ function FundSettings({ fund, onClose }: { fund: EmergencyFund; onClose: () => v
 const monthsText = (n: number) => `${n} ${n === 1 ? "month" : "months"}`;
 
 /** How long closing a gap takes: the headline, and the detail beside it. */
-function timeText(t: FundTarget): { main: string; sub: string } | null {
+export function timeText(t: FundTarget): { main: string; sub: string } | null {
   if (t.gapPaise === null) return null;
   if (t.gapPaise === 0) return { main: "Complete", sub: "" };
   if (t.monthsAtTypical === null) return { main: "No time can be given yet", sub: "nothing is left over each month" };
@@ -294,7 +294,7 @@ const WHY_NOT: Record<NonNullable<TransferView["none"]>, string> = {
 };
 
 /** What could move into the emergency fund today, and why that much. */
-function TransferBox({ t }: { t: TransferView }) {
+export function TransferBox({ t }: { t: TransferView }) {
   if (t.none !== null) return <p className="text-sm text-soft">{WHY_NOT[t.none]}</p>;
   return (
     <div className="space-y-1 rounded-xl bg-sunk p-3 text-sm">
@@ -312,7 +312,7 @@ function TransferBox({ t }: { t: TransferView }) {
 }
 
 /** The costly-debt line, and nothing else to set: skipping is done on each step. */
-function LadderSettings({ costlyDebtBp, onClose }: { costlyDebtBp: number; onClose: () => void }) {
+export function LadderSettings({ costlyDebtBp, onClose }: { costlyDebtBp: number; onClose: () => void }) {
   const client = useQueryClient();
   const toast = useToast();
   const [rate, setRate] = useState(String(costlyDebtBp / 100));
@@ -434,14 +434,14 @@ function FoundationsCard() {
 
 const pct = (bp: number) => String(bp / 100);
 const inputPct = (text: string): number | null => (/^\d+(\.\d{1,2})?$/.test(text.trim()) ? Math.round(Number.parseFloat(text) * 100) : null);
-const yearsText = (months: number) => {
+export const yearsText = (months: number) => {
   const y = Math.floor(Math.abs(months) / 12);
   const m = Math.abs(months) % 12;
   return [y ? `${y} ${y === 1 ? "year" : "years"}` : "", m ? `${m} ${m === 1 ? "month" : "months"}` : ""].filter(Boolean).join(" ") || "no time";
 };
 
 /** Everything the projection runs on. Nothing is required: empty ages are not set, an empty spend or saving uses your recent average, and an empty rate takes its usual value. */
-function FireAssumptions({ fire, onClose }: { fire: FireView; onClose: () => void }) {
+export function FireAssumptions({ fire, onClose }: { fire: FireView; onClose: () => void }) {
   const client = useQueryClient();
   const toast = useToast();
   const a = fire.assumptions;
@@ -537,7 +537,7 @@ function FireAssumptions({ fire, onClose }: { fire: FireView; onClose: () => voi
   );
 }
 
-const SENSE: Record<string, string> = { saving: "Saving ₹5,000 more a month", spend: "Spending 10% less", return: "A return 2 points lower" };
+export const SENSE: Record<string, string> = { saving: "Saving ₹5,000 more a month", spend: "Spending 10% less", return: "A return 2 points lower" };
 
 /** The corpus that would cover your spending, how far along you are, and when your assumptions reach it. */
 function FireCard() {
@@ -727,7 +727,7 @@ function CountLine({ group, faded = false }: { group: CorpusGroup; faded?: boole
 }
 
 /** What counts toward the number: bank money, then one line per kind of investment with its share, then what is left out. */
-function WhatCounts({ corpus }: { corpus: FireView["corpus"] }) {
+export function WhatCounts({ corpus }: { corpus: FireView["corpus"] }) {
   const g = fireGroups(corpus);
   const bankPct = corpus.totalPaise > 0 ? Math.round((corpus.bankPaise / corpus.totalPaise) * 1000) / 10 : null;
   return (

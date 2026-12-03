@@ -1,19 +1,35 @@
-import { useEmergencyFund, useLadder, useMoneyHealth, useRunway, useTransferSuggestion } from "../queries";
+import { useState } from "react";
+import { parseIstDate } from "../../../src/domain/dates";
+import { bandSegments, foundationShow, monthsFromNow } from "../planModel";
+import { api, describeError, type Reserve } from "../api";
+import { glance, today } from "../format";
+import { FundSettings, LadderSettings, TransferBox } from "../pages/Freedom";
+import { useAllowance, useEmergencyFund, useLadder, useMoneyHealth, useRefreshMoney, useRunway, useTransferSuggestion } from "../queries";
+import { ReserveSheet } from "./Allowance";
+import { useToast } from "./toast";
 import { Amount, Card, Spinner } from "./ui";
+
+const BAND_FILL = {
+  needs: "bg-accent-fill text-white",
+  wants: "bg-wants-fill text-wants-ink",
+  saved: "bg-good-fill text-good-fill-ink",
+} as const;
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
 
 export function MonthReviewCard() {
   const q = useMoneyHealth("last");
   const d = q.data;
 
-  const needs = d?.needsPct ?? 0;
-  const wants = d?.wantsPct ?? 0;
   const saved = d?.savingsRatePct !== null && d?.savingsRatePct !== undefined ? Math.max(0, d.savingsRatePct) : 0;
-  const sum = Math.max(1, needs + wants + saved);
+  const segments = bandSegments(d?.needsPct ?? 0, d?.wantsPct ?? 0, saved);
+  const below = segments.filter((s) => !s.labelInside);
+  const monthName = d ? (MONTHS[parseIstDate(d.period.from).month - 1] ?? "last month") : "last month";
 
   return (
     <section className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-lg font-extrabold">How last month went</h2>
+        <h2 className="font-display text-lg font-extrabold">How {monthName} went</h2>
         <span className="text-xs font-semibold text-soft">bands, not a score</span>
       </div>
       <Card className="space-y-4 p-4">
@@ -23,65 +39,41 @@ export function MonthReviewCard() {
           <p className="text-sm text-soft">Not enough entries from last month yet.</p>
         ) : (
           <>
-            <div className="flex h-7 w-full overflow-hidden rounded-xl text-[11px] font-bold">
-              {needs > 0 && (
-                <div
-                  className="flex items-center justify-center truncate bg-accent-fill px-1.5 text-white"
-                  style={{ width: `${Math.round((needs / sum) * 100)}%` }}
-                >
-                  Needs {Math.round(needs)}%
-                </div>
-              )}
-              {wants > 0 && (
-                <div
-                  className="flex items-center justify-center truncate bg-wants-fill px-1.5 text-wants-ink"
-                  style={{ width: `${Math.round((wants / sum) * 100)}%` }}
-                >
-                  Wants {Math.round(wants)}%
-                </div>
-              )}
-              {saved > 0 && (
-                <div
-                  className="flex items-center justify-center truncate bg-good-fill px-1.5 text-good-fill-ink"
-                  style={{ width: `${Math.round((saved / sum) * 100)}%` }}
-                >
-                  Saved {Math.round(saved)}%
-                </div>
+            <div>
+              <div className="flex h-8 w-full overflow-hidden rounded-xl text-[11px] font-bold" role="img" aria-label={segments.map((s) => `${s.label} ${Math.round(s.pct)}%`).join(", ")}>
+                {segments.map((s) => (
+                  <div key={s.key} className={`flex items-center justify-center overflow-hidden whitespace-nowrap ${BAND_FILL[s.key]}`} style={{ width: `${s.width}%` }}>
+                    {s.labelInside ? `${s.label} ${Math.round(s.pct)}%` : ""}
+                  </div>
+                ))}
+              </div>
+              {below.length > 0 && (
+                <p className="mt-1.5 flex flex-wrap gap-x-3 text-[11px] font-bold text-soft">
+                  {below.map((s) => (
+                    <span key={s.key}>
+                      {s.label} {Math.round(s.pct)}%
+                    </span>
+                  ))}
+                </p>
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-3 text-center">
-              <div>
+            <div className="grid grid-cols-3 gap-2 text-left">
+              <div className="rounded-xl bg-chip p-2.5">
                 <p className="text-[11px] text-soft">Savings rate</p>
-                <p className="font-display text-base font-extrabold text-ink">
-                  {d.savingsRatePct !== null ? `${Math.round(d.savingsRatePct)}%` : "—"}
-                </p>
-                {d.savingsBand && (
-                  <p className={`text-[11px] font-bold ${d.savingsBand === "strong" ? "text-good" : "text-soft"}`}>
-                    {d.savingsBand}
-                  </p>
-                )}
+                <p className="font-display text-xl font-extrabold text-ink">{d.savingsRatePct !== null ? `${Math.round(d.savingsRatePct)}%` : "—"}</p>
+                {d.savingsBand && <p className={`text-[11px] font-bold ${d.savingsBand === "strong" ? "text-good" : "text-soft"}`}>{d.savingsBand}</p>}
               </div>
-              <div>
+              <div className="rounded-xl bg-chip p-2.5">
                 <p className="text-[11px] text-soft">EMI burden</p>
-                <p className="font-display text-base font-extrabold text-ink">
-                  {d.emiBurdenPct !== null ? `${Math.round(d.emiBurdenPct)}%` : "—"}
-                </p>
-                {d.emiBand && (
-                  <p className={`text-[11px] font-bold ${d.emiBand === "comfortable" ? "text-good" : "text-warn-ink"}`}>
-                    {d.emiBand}
-                  </p>
-                )}
+                <p className="font-display text-xl font-extrabold text-ink">{d.emiBurdenPct !== null ? `${Math.round(d.emiBurdenPct)}%` : "—"}</p>
+                {d.emiBand && <p className={`text-[11px] font-bold ${d.emiBand === "comfortable" ? "text-good" : "text-warn-ink"}`}>{d.emiBand}</p>}
               </div>
-              <div>
+              <div className="rounded-xl bg-chip p-2.5">
                 <p className="text-[11px] text-soft">Card use</p>
-                <p className="font-display text-base font-extrabold text-ink">
-                  {d.utilizationPct !== null ? `${Math.round(d.utilizationPct)}%` : "—"}
-                </p>
+                <p className="font-display text-xl font-extrabold text-ink">{d.utilizationPct !== null ? `${Math.round(d.utilizationPct)}%` : "—"}</p>
                 {d.utilizationPct !== null && (
-                  <p className={`text-[11px] font-bold ${d.utilizationPct <= 30 ? "text-good" : "text-warn-ink"}`}>
-                    {d.utilizationPct <= 30 ? "under 30%" : "high"}
-                  </p>
+                  <p className={`text-[11px] font-bold ${d.utilizationPct <= 30 ? "text-good" : "text-warn-ink"}`}>{d.utilizationPct <= 30 ? "under 30%" : "high"}</p>
                 )}
               </div>
             </div>
@@ -92,26 +84,79 @@ export function MonthReviewCard() {
   );
 }
 
+/** What moves out first each period (SIPs, savings transfers), held back from the allowance until it is marked moved. */
 export function MoveFirstCard() {
-  const q = useTransferSuggestion();
-  const d = q.data;
-  if (!d || d.none !== null || d.amountPaise <= 0 || !d.from || !d.to) return null;
+  const allowance = useAllowance();
+  const suggestion = useTransferSuggestion();
+  const refresh = useRefreshMoney();
+  const toast = useToast();
+  const [sheet, setSheet] = useState<{ reserve: Reserve | null } | null>(null);
+  const [error, setError] = useState("");
+  const reserves = allowance.data?.reserves ?? [];
+  const t = suggestion.data;
+  const suggest = t && t.none === null && t.amountPaise > 0 && t.from && t.to ? t : null;
+
+  const toggle = async (r: Reserve) => {
+    setError("");
+    try {
+      await api.post(`/api/allowance/reserves/${r.id}/moved`, { moved: !r.moved });
+      await refresh();
+      toast.show(r.moved ? `${r.name} is held back again.` : `${r.name} marked moved.`);
+    } catch (e) {
+      setError(describeError(e));
+    }
+  };
+
+  if (allowance.isPending) return null;
 
   return (
     <section className="space-y-2.5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-lg font-extrabold">Move first</h2>
-        <span className="text-xs font-semibold text-soft">safe to set aside</span>
+        <div>
+          <h2 className="font-display text-lg font-extrabold">Move first</h2>
+          <p className="text-xs font-semibold text-soft">held back from spending</p>
+        </div>
+        <button type="button" onClick={() => setSheet({ reserve: null })} className="inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">
+          + Add
+        </button>
       </div>
-      <Card className="p-4">
-        <p className="text-sm text-ink">
-          Move <Amount paise={d.amountPaise} className="font-bold" /> from{" "}
-          <strong>{d.from.name}</strong> to <strong>{d.to.name}</strong> toward your emergency fund.
-        </p>
-        <p className="mt-1 text-xs text-soft">
-          Leaves <Amount paise={d.freeToSpendPaise} className="font-semibold text-ink" /> free to spend over the next {d.daysLeft} days.
-        </p>
+      <Card pad="p-0">
+        {reserves.length === 0 && !suggest ? (
+          <p className="p-4 text-sm text-soft">Pay yourself first: list what you move out each period, such as a transfer to savings or money to invest, and the weekly allowance is worked out after it.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {reserves.map((r) => (
+              <li key={r.id} className="flex min-h-14 items-center gap-2 pr-3">
+                <button type="button" onClick={() => setSheet({ reserve: r })} className="flex min-h-14 min-w-0 flex-1 items-center justify-between gap-3 py-2.5 pl-4 text-left hover:bg-field">
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-bold text-ink">{r.name}</span>
+                    <span className={`block truncate text-xs ${r.moved ? "text-good" : "text-soft"}`}>{r.moved ? "moved this month ✓" : "not moved yet · held back"}</span>
+                  </span>
+                  <span className="amt shrink-0 text-sm font-bold tabular-nums text-ink">{glance(r.amountPaise)}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void toggle(r)}
+                  className={`inline-flex min-h-9 shrink-0 items-center rounded-lg px-3 text-xs font-bold ${r.moved ? "bg-chip text-soft" : "bg-brand text-white hover:bg-brand-strong"}`}
+                >
+                  {r.moved ? "Undo" : "Mark moved"}
+                </button>
+              </li>
+            ))}
+            {suggest && (
+              <li className="px-4 py-2.5">
+                <p className="text-sm font-bold text-ink">Emergency fund top-up</p>
+                <p className="text-xs text-soft">
+                  Move <span className="amt font-semibold text-ink">{glance(suggest.amountPaise)}</span> from {suggest.from?.name} to {suggest.to?.name} · leaves{" "}
+                  <span className="amt font-semibold text-ink">{glance(suggest.freeToSpendPaise)}</span> free to spend
+                </p>
+              </li>
+            )}
+          </ul>
+        )}
       </Card>
+      {error && <p className="text-sm text-bad">{error}</p>}
+      {sheet && <ReserveSheet key={sheet.reserve?.id ?? "new"} reserve={sheet.reserve} onClose={() => setSheet(null)} />}
     </section>
   );
 }
@@ -119,52 +164,51 @@ export function MoveFirstCard() {
 export function FoundationsCard() {
   const q = useLadder();
   const rows = q.data?.rows ?? [];
+  const [editing, setEditing] = useState(false);
 
   return (
     <section className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-lg font-extrabold">Foundations</h2>
-        <span className="text-xs font-semibold text-soft">checked together</span>
+        <div>
+          <h2 className="font-display text-lg font-extrabold">Foundations</h2>
+          <p className="text-xs font-semibold text-soft">checked together</p>
+        </div>
+        {q.data && (
+          <button type="button" onClick={() => setEditing(true)} className="inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">
+            Settings
+          </button>
+        )}
       </div>
-      <Card className="space-y-3 p-4">
+      <Card className="space-y-2 p-3">
         {q.isPending ? (
           <Spinner />
         ) : rows.length === 0 ? (
-          <p className="text-sm text-soft">Add an account or goal to see your foundations.</p>
+          <p className="p-1 text-sm text-soft">Add an account or goal to see your foundations.</p>
         ) : (
-          <div className="space-y-3">
+          <>
             {rows.map((r) => {
-              const pct = r.pct !== null ? Math.max(0, Math.min(100, Math.round(r.pct))) : 0;
-              const isOk = r.status === "ok";
-              const isAtt = r.status === "attention";
+              const show = foundationShow(r);
               return (
-                <div
-                  key={r.key}
-                  className={`space-y-1.5 rounded-xl p-2.5 ${isAtt ? "bg-surface ring-1 ring-wants-fill" : ""}`}
-                >
+                <div key={r.key} className={`space-y-1.5 rounded-xl px-3 py-2.5 ${show.focus ? "bg-[color-mix(in_oklab,var(--wants-fill)_16%,var(--surface))]" : ""}`}>
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="text-sm font-bold text-ink">{r.title}</span>
-                    <span className={`text-xs font-extrabold ${isOk ? "text-good" : isAtt ? "text-warn-ink" : "text-soft"}`}>
-                      {isOk ? "✓" : r.pct !== null ? `${pct}%` : "—"}
-                    </span>
+                    <span className={`text-xs font-extrabold ${show.tick ? "text-good" : show.focus ? "text-warn-ink" : "text-soft"}`}>{show.text}</span>
                   </div>
                   <p className="text-xs text-soft">
                     {r.detail}
-                    {isAtt && <em className="ml-1 font-semibold not-italic text-warn-ink">· Alfred&apos;s focus</em>}
+                    {show.focus && <span className="ml-1 font-semibold text-warn-ink">· Alfred&apos;s focus</span>}
                   </p>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-sunk">
-                    <div
-                      className={`h-full rounded-full ${isOk ? "bg-good" : isAtt ? "bg-wants-fill" : "bg-brand"}`}
-                      style={{ width: `${pct}%` }}
-                    />
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-sunk">
+                    <div className={`h-full rounded-full ${show.tick ? "bg-good-fill" : show.focus ? "bg-wants-fill" : "bg-accent-fill"}`} style={{ width: `${show.fillPct}%` }} />
                   </div>
                 </div>
               );
             })}
-            <p className="pt-1 text-xs text-soft">Alfred flags one thing at a time, the most important gap.</p>
-          </div>
+            <p className="px-3 pt-1 text-xs italic text-soft">Alfred flags one thing at a time, the most important gap.</p>
+          </>
         )}
       </Card>
+      {editing && q.data && <LadderSettings costlyDebtBp={q.data.costlyDebtBp} onClose={() => setEditing(false)} />}
     </section>
   );
 }
@@ -172,22 +216,38 @@ export function FoundationsCard() {
 export function EmergencyFundCard() {
   const ef = useEmergencyFund();
   const rw = useRunway();
+  const transfer = useTransferSuggestion();
+  const [editing, setEditing] = useState(false);
   const d = ef.data;
 
-  const lifePct = d?.targets.lifestyle.pct ?? 0;
-  const essPct = d?.targets.essentials.pct ?? 0;
+  const life = d?.targets.lifestyle;
+  const ess = d?.targets.essentials;
+  const lifePct = life?.pct ?? 0;
+  const essPct = ess?.pct ?? 0;
+  const gap = life?.gapPaise ?? null;
+  const months = life?.monthsAtTypical ?? null;
+  const pace = d?.pace?.typicalPaise ?? 0;
 
   return (
     <section className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-lg font-extrabold">Emergency fund</h2>
-        <span className="text-xs font-semibold text-soft">{d ? `${d.months} months target` : "6 months rule of thumb"}</span>
+        <div>
+          <h2 className="font-display text-lg font-extrabold">Emergency fund</h2>
+          <p className="text-xs font-semibold text-soft">{d ? `${d.months} months is a rule of thumb` : "6 months is a rule of thumb"}</p>
+        </div>
+        {d && (
+          <button type="button" onClick={() => setEditing(true)} className="inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">
+            Settings
+          </button>
+        )}
       </div>
       <Card className="space-y-3 p-4">
         {ef.isPending ? (
           <Spinner />
         ) : !d ? (
           <p className="text-sm text-soft">Could not load emergency fund.</p>
+        ) : d.nothingFlagged ? (
+          <p className="text-sm text-soft">Nothing is marked as your emergency fund yet. Open a bank account or an investment and tick &ldquo;Part of my emergency fund&rdquo;, and it shows here.</p>
         ) : (
           <>
             <div className="space-y-1">
@@ -195,10 +255,11 @@ export function EmergencyFundCard() {
                 <span className="text-soft">Living costs</span>
                 <span className="font-bold text-ink">
                   {d.monthsOnLifestyle !== null ? `${d.monthsOnLifestyle.toFixed(1)} of ${d.months} months` : "—"}
+                  {lifePct >= 100 ? " ✓" : ""}
                 </span>
               </div>
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-sunk">
-                <div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, Math.max(0, lifePct))}%` }} />
+                <div className="h-full rounded-full bg-accent-fill" style={{ width: `${Math.min(100, Math.max(0, lifePct))}%` }} />
               </div>
             </div>
 
@@ -211,15 +272,26 @@ export function EmergencyFundCard() {
                 </span>
               </div>
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-sunk">
-                <div className="h-full rounded-full bg-good" style={{ width: `${Math.min(100, Math.max(0, essPct))}%` }} />
+                <div className="h-full rounded-full bg-good-fill" style={{ width: `${Math.min(100, Math.max(0, essPct))}%` }} />
               </div>
             </div>
 
-            {d.gapPaise !== null && d.gapPaise > 0 && (
-              <p className="text-xs text-ink">
-                <Amount paise={d.gapPaise} /> still to go to reach {d.months} months of living costs.
+            {gap !== null && gap > 0 && (
+              <p className="text-sm text-ink">
+                <Amount paise={gap} className="font-bold" /> to go.
+                {months !== null && pace > 0 ? (
+                  <>
+                    {" At "}
+                    <Amount paise={pace} className="font-bold" /> a month it&apos;s full by {monthsFromNow(today(), months)}.
+                  </>
+                ) : (
+                  " Nothing is left over each month yet, so no date can be given."
+                )}
               </p>
             )}
+            {gap === 0 && <p className="text-sm text-good">Your full lifestyle is covered.</p>}
+
+            {transfer.data && transfer.data.none === null && transfer.data.amountPaise > 0 && <TransferBox t={transfer.data} />}
 
             {rw.data?.months !== null && rw.data?.months !== undefined && (
               <p className="text-xs text-soft">
@@ -229,6 +301,7 @@ export function EmergencyFundCard() {
           </>
         )}
       </Card>
+      {editing && d && <FundSettings fund={d} onClose={() => setEditing(false)} />}
     </section>
   );
 }
