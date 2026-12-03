@@ -186,13 +186,15 @@ export function FoundationsCard() {
   const q = useLadder();
   const rows = q.data?.rows ?? [];
   const [editing, setEditing] = useState(false);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const openRow = rows.find((r) => r.key === openKey) ?? null;
 
   return (
     <section className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
         <div>
           <h2 className="font-display text-lg font-extrabold">Foundations</h2>
-          <p className="text-xs font-semibold text-soft">checked together</p>
+          <p className="text-xs font-semibold text-soft">Alfred flags one gap at a time</p>
         </div>
         {q.data && (
           <button type="button" onClick={() => setEditing(true)} className="inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">
@@ -210,25 +212,31 @@ export function FoundationsCard() {
             {rows.map((r) => {
               const show = foundationShow(r);
               return (
-                <div key={r.key} className={`space-y-1.5 rounded-xl px-3 py-2.5 ${show.focus ? "bg-[color-mix(in_oklab,var(--wants-fill)_16%,var(--surface))]" : ""}`}>
+                <button type="button" key={r.key} onClick={() => setOpenKey(r.key)} className={`block w-full space-y-1.5 rounded-xl px-3 py-2.5 text-left hover:bg-field ${show.focus ? "bg-[color-mix(in_oklab,var(--wants-fill)_16%,var(--surface))]" : ""}`}>
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="text-sm font-bold text-ink">{r.title}</span>
                     <span className={`text-xs font-extrabold ${show.tick ? "text-good" : show.focus ? "text-warn-ink" : "text-soft"}`}>{show.text}</span>
                   </div>
-                  <p className="text-xs text-soft">
-                    {r.detail}
-                    {show.focus && <span className="ml-1 font-semibold text-warn-ink">· Alfred&apos;s focus</span>}
-                  </p>
+                  {show.focus && (
+                    <p className="text-xs text-soft">
+                      {r.detail}
+                      <span className="ml-1 font-semibold text-warn-ink">· Alfred&apos;s focus</span>
+                    </p>
+                  )}
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-sunk">
                     <div className={`h-full rounded-full ${show.tick ? "bg-good-fill" : show.focus ? "bg-wants-fill" : "bg-accent-fill"}`} style={{ width: `${show.fillPct}%` }} />
                   </div>
-                </div>
+                </button>
               );
             })}
-            <p className="px-3 pt-1 text-xs italic text-soft">Alfred flags one thing at a time, the most important gap.</p>
           </>
         )}
       </Card>
+      {openRow && (
+        <Sheet title={openRow.title} onClose={() => setOpenKey(null)} guard={false}>
+          <p className="text-sm text-soft">{openRow.detail}</p>
+        </Sheet>
+      )}
       {editing && q.data && <LadderSettings costlyDebtBp={q.data.costlyDebtBp} onClose={() => setEditing(false)} />}
     </section>
   );
@@ -239,6 +247,7 @@ export function EmergencyFundCard() {
   const rw = useRunway();
   const transfer = useTransferSuggestion();
   const [editing, setEditing] = useState(false);
+  const [how, setHow] = useState(false);
   const d = ef.data;
 
   const life = d?.targets.lifestyle;
@@ -312,7 +321,16 @@ export function EmergencyFundCard() {
             )}
             {gap === 0 && <p className="text-sm text-good">Your full lifestyle is covered.</p>}
 
-            {transfer.data && transfer.data.none === null && transfer.data.amountPaise > 0 && <TransferBox t={transfer.data} />}
+            {transfer.data && transfer.data.none === null && transfer.data.amountPaise > 0 && (
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-chip p-3 text-sm">
+                <p className="min-w-0">
+                  Move <span className="font-bold">{glance(transfer.data.amountPaise)}</span> to {transfer.data.to?.name} today
+                </p>
+                <button type="button" onClick={() => setHow(true)} className="min-h-9 shrink-0 font-bold text-accent hover:underline">
+                  How
+                </button>
+              </div>
+            )}
 
             {rw.data?.months !== null && rw.data?.months !== undefined && (
               <p className="text-xs text-soft">
@@ -322,6 +340,11 @@ export function EmergencyFundCard() {
           </>
         )}
       </Card>
+      {how && transfer.data && (
+        <Sheet title="Move it to your fund" onClose={() => setHow(false)} guard={false}>
+          <TransferBox t={transfer.data} />
+        </Sheet>
+      )}
       {editing && d && <FundSettings fund={d} onClose={() => setEditing(false)} />}
     </section>
   );
