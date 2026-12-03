@@ -10,9 +10,9 @@ import { useToast } from "./toast";
 import { Amount, Card, Sheet, Spinner } from "./ui";
 
 const BAND_FILL = {
-  needs: "bg-accent-fill text-white",
-  wants: "bg-wants-fill text-wants-ink",
-  saved: "bg-good-fill text-good-fill-ink",
+  needs: "bg-d-blue text-d-blue-ink",
+  wants: "bg-d-purple text-d-purple-ink",
+  saved: "bg-d-green text-d-green-ink",
 } as const;
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;

@@ -225,3 +225,10 @@ export function freedomProjection(i: FreedomInput, today: string): FreedomResult
     saving20Paise: requiredSaving(input, 240),
   };
 }
+
+/** Tiles take colours in turn so neighbours differ; an over-budget tile stays red. */
+export const TILE_COLORS: readonly DataColor[] = ["blue", "orange", "green", "purple", "pink", "teal", "indigo", "yellow"];
+export function spreadTileColors<T extends { color: DataColor }>(tiles: readonly T[]): T[] {
+  let n = 0;
+  return tiles.map((t) => (t.color === "red" ? t : { ...t, color: TILE_COLORS[n++ % TILE_COLORS.length]! }));
+}

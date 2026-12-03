@@ -135,3 +135,11 @@ describe("freedom projection", () => {
     expect(yearAfter("2026-01-03", 24)).toBe(2028);
   });
 });
+
+describe("spreadTileColors", () => {
+  it("gives neighbours different colours and keeps red for over-budget tiles", async () => {
+    const { spreadTileColors } = await import("../../web/src/planModel");
+    const out = spreadTileColors([{ color: "orange" as const }, { color: "red" as const }, { color: "green" as const }, { color: "yellow" as const }]);
+    expect(out.map((t) => t.color)).toEqual(["blue", "red", "orange", "green"]);
+  });
+});

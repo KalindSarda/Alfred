@@ -6,7 +6,7 @@ import { Amount, AmountInput, Button, Empty, ErrorText, Field, Sheet, Spinner, i
 import { useToast } from "../components/toast";
 import { rupeesToPaise, transactionsLink } from "../filters";
 import { paiseToInput, today } from "../format";
-import { type BudgetTile, budgetTile, daysLeftIn } from "../planModel";
+import { type BudgetTile, budgetTile, daysLeftIn, spreadTileColors } from "../planModel";
 import { useBudgets, useCategories, useRefreshMoney } from "../queries";
 import { Link } from "../router";
 
@@ -174,7 +174,7 @@ export function BudgetsView() {
   const now = today();
   const daysLeft = daysLeftIn(period.to, now);
   const monthAbbr = MONTH_ABBR[parseIstDate(period.to).month - 1] ?? "";
-  const tiles = items.map((item) => budgetTile(item, period, now));
+  const tiles = spreadTileColors(items.map((item) => budgetTile(item, period, now)));
 
   return (
     <section className="space-y-3">
