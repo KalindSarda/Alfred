@@ -2,7 +2,8 @@ import { useState } from "react";
 import { occurrencesBetween, type RuleShape } from "../../../src/domain/recurring";
 import { type RecurringRule, api, describeError } from "../api";
 import { rupeesToPaise } from "../filters";
-import { paiseToInput, rupees, shortDate, today } from "../format";
+import { glance, paiseToInput, rupees, shortDate, today } from "../format";
+import { monthlyOutPaise, sortRecurring } from "../planModel";
 import { useAccounts, useCategories, useHoldings, useRecurring, useRefreshMoney } from "../queries";
 import { useToast } from "./toast";
 import { AmountInput, Button, Card, Empty, ErrorText, Field, Sheet, inputClass } from "./ui";
@@ -394,52 +395,52 @@ function ContributionRuleSheet({ rule, onClose }: { rule: RecurringRule | null; 
   );
 }
 
-function Row({ rule, onEdit, onAct }: { rule: RecurringRule; onEdit: () => void; onAct: (what: "pause" | "resume" | "skip") => void }) {
+/** What a recurring row opens: the details and today's controls (edit, skip next, pause or resume). */
+function RuleActionsSheet({ rule, onClose, onEdit, onAct }: { rule: RecurringRule; onClose: () => void; onEdit: () => void; onAct: (what: "pause" | "resume" | "skip") => void }) {
   return (
-    <li className="space-y-2 px-4 py-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate font-medium">
-          {rule.title}
-          {rule.mode === "draft" && <span className="ml-2 text-xs font-normal text-faint">asks you to confirm</span>}
-          {rule.status === "paused" && <span className="ml-2 text-xs font-normal text-faint">paused</span>}
-          {rule.status === "ended" && <span className="ml-2 text-xs font-normal text-faint">ended</span>}
-        </span>
-        <span className={`shrink-0 font-semibold tabular-nums ${rule.type === "income" ? "text-good" : ""}`}>
-          {rule.type === "income" ? "+" : ""}
-          {rupees(rule.amountPaise)}
-        </span>
-      </div>
-      <p className="text-sm text-soft">
-        {rule.repeat} · {rule.type === "contribution" ? `adds to ${rule.holdingName ?? "an investment"}` : `${rule.type === "income" ? "into" : "from"} ${rule.accountName}`}
-        {rule.nextDate && rule.status !== "ended" && <> · next {shortDate(rule.nextDate)}</>}
-      </p>
-      {rule.type === "contribution" && (
-        <p className="text-sm text-soft">
-          Your {rupees(rule.ownPaise)}, employer {rupees(rule.employerPaise)}
-          {rule.pensionPaise > 0 && <>, pension {rupees(rule.pensionPaise)} to {rule.pensionHoldingName ?? "another investment"}</>}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button variant="ghost" className="min-h-11 py-1.5 text-sm" onClick={onEdit}>
-          Edit
-        </Button>
-        {rule.status === "active" && (
-          <>
-            <Button variant="secondary" className="min-h-11 py-1.5 text-sm" onClick={() => onAct("skip")}>
-              Skip next
+    <Sheet title={rule.title} onClose={onClose} guard={false}>
+      <div className="space-y-4">
+        <div>
+          <p className={`font-display text-2xl font-extrabold ${rule.type === "income" ? "text-good" : ""}`}>
+            {rule.type === "income" ? "+" : ""}
+            {rupees(rule.amountPaise)}
+          </p>
+          <p className="text-sm text-soft">
+            {rule.repeat} · {rule.type === "contribution" ? `adds to ${rule.holdingName ?? "an investment"}` : `${rule.type === "income" ? "into" : "from"} ${rule.accountName}`}
+            {rule.nextDate && rule.status !== "ended" && <> · next {shortDate(rule.nextDate)}</>}
+          </p>
+          {rule.type === "contribution" && (
+            <p className="mt-1 text-sm text-soft">
+              Your {rupees(rule.ownPaise)}, employer {rupees(rule.employerPaise)}
+              {rule.pensionPaise > 0 && <>, pension {rupees(rule.pensionPaise)} to {rule.pensionHoldingName ?? "another investment"}</>}
+            </p>
+          )}
+          <p className="mt-1 text-sm text-soft">
+            {rule.mode === "draft" ? "Asks you to confirm each time." : "Added by itself on the day."}
+            {rule.status === "paused" && " Paused."}
+            {rule.status === "ended" && " Ended."}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={onEdit}>Edit</Button>
+          {rule.status === "active" && (
+            <>
+              <Button variant="secondary" onClick={() => onAct("skip")}>
+                Skip next
+              </Button>
+              <Button variant="secondary" onClick={() => onAct("pause")}>
+                Pause
+              </Button>
+            </>
+          )}
+          {rule.status === "paused" && (
+            <Button variant="secondary" onClick={() => onAct("resume")}>
+              Resume
             </Button>
-            <Button variant="secondary" className="min-h-11 py-1.5 text-sm" onClick={() => onAct("pause")}>
-              Pause
-            </Button>
-          </>
-        )}
-        {rule.status === "paused" && (
-          <Button variant="secondary" className="min-h-11 py-1.5 text-sm" onClick={() => onAct("resume")}>
-            Resume
-          </Button>
-        )}
+          )}
+        </div>
       </div>
-    </li>
+    </Sheet>
   );
 }
 
@@ -450,10 +451,12 @@ export function Recurring() {
   const refresh = useRefreshMoney();
   const toast = useToast();
   const [sheet, setSheet] = useState<{ rule: RecurringRule | null; contribution?: boolean } | null>(null);
+  const [open, setOpen] = useState<RecurringRule | null>(null);
   const [error, setError] = useState("");
 
   if (!(accounts.data ?? []).some((a) => !a.archived)) return null;
-  const items = rules.data ?? [];
+  const items = sortRecurring(rules.data ?? []);
+  const monthly = monthlyOutPaise(items);
 
   const act = async (rule: RecurringRule, what: "pause" | "resume" | "skip") => {
     setError("");
@@ -461,16 +464,22 @@ export function Recurring() {
       await api.post(`/api/recurring/${rule.id}/${what}`);
       await refresh();
       toast.show(what === "skip" ? `Skipped the next ${rule.title}.` : what === "pause" ? `${rule.title} paused.` : `${rule.title} resumed.`);
+      setOpen(null);
     } catch (e) {
       setError(describeError(e));
     }
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-soft">{items.length === 0 ? "Nothing repeats yet" : `${items.length} ${items.length === 1 ? "rule" : "rules"}`}</p>
-        <Button onClick={() => setSheet({ rule: null })}>Add recurring</Button>
+    <section className="space-y-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <div>
+          <h2 className="font-display text-lg font-extrabold">Recurring</h2>
+          <p className="text-xs font-semibold text-soft">{items.length === 0 ? "nothing repeats yet" : `${glance(monthly)} a month`}</p>
+        </div>
+        <button type="button" onClick={() => setSheet({ rule: null })} className="inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">
+          + Add
+        </button>
       </div>
       {items.length === 0 ? (
         <Empty title="No recurring entries yet">Rent, subscriptions, salary, SIPs: add them once and Alfred records them on their day, or asks you to confirm when the amount varies.</Empty>
@@ -478,14 +487,39 @@ export function Recurring() {
         <Card pad="p-0">
           <ul className="divide-y divide-line">
             {items.map((r) => (
-              <Row key={r.id} rule={r} onEdit={() => setSheet({ rule: r, contribution: r.type === "contribution" })} onAct={(what) => void act(r, what)} />
+              <li key={r.id}>
+                <button type="button" onClick={() => setOpen(r)} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-field">
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-bold text-ink">
+                      {r.title}
+                      {r.status !== "active" && <span className="ml-2 text-xs font-normal text-soft">{r.status}</span>}
+                    </span>
+                    <span className="block truncate text-xs text-soft">{r.repeat}</span>
+                  </span>
+                  <span className={`amt shrink-0 text-sm font-bold tabular-nums ${r.type === "income" ? "text-good" : "text-ink"}`}>
+                    {r.type === "income" ? "+" : ""}
+                    {glance(r.amountPaise)}
+                  </span>
+                </button>
+              </li>
             ))}
           </ul>
         </Card>
       )}
       {error && <ErrorText>{error}</ErrorText>}
+      {open && (
+        <RuleActionsSheet
+          rule={open}
+          onClose={() => setOpen(null)}
+          onEdit={() => {
+            setSheet({ rule: open, contribution: open.type === "contribution" });
+            setOpen(null);
+          }}
+          onAct={(what) => void act(open, what)}
+        />
+      )}
       {sheet && !sheet.contribution && <RuleSheet key={sheet.rule?.id ?? "new"} rule={sheet.rule} onClose={() => setSheet(null)} onContribution={() => setSheet({ rule: null, contribution: true })} />}
       {sheet?.contribution && <ContributionRuleSheet key={sheet.rule?.id ?? "new-contribution"} rule={sheet.rule} onClose={() => setSheet(null)} />}
-    </div>
+    </section>
   );
 }

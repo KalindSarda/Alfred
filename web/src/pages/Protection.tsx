@@ -4,7 +4,7 @@ import { type Policy, type ProtectionView, api, describeError } from "../api";
 import { useToast } from "../components/toast";
 import { AmountInput, Button, Card, Empty, ErrorText, Field, Sheet, Spinner, inputClass } from "../components/ui";
 import { rupeesToPaise } from "../filters";
-import { paiseToInput, rupees, shortDate, today } from "../format";
+import { glance, paiseToInput, rupees, shortDate, today } from "../format";
 import { useProtection } from "../queries";
 import { Link } from "../router";
 
@@ -210,5 +210,71 @@ export function Protection({ embedded = false }: { embedded?: boolean } = {}) {
       )}
       {sheet && <PolicySheet policy={sheet.policy} onClose={() => setSheet(null)} />}
     </div>
+  );
+}
+
+/** The compact Protection list for Plan > Safety net: one row per kind of cover with a status dot. A row opens the full content in a sheet. */
+export function ProtectionCard() {
+  const query = useProtection();
+  const [open, setOpen] = useState(false);
+  const v = query.data;
+  if (!v) return query.isPending ? <Spinner /> : null;
+
+  const active = v.policies.filter((p) => p.status === "active");
+  const coverOf = (kind: Policy["kind"]) => active.filter((p) => p.kind === kind).reduce((n, p) => n + p.coverPaise, 0);
+  const gapOf = (...keys: string[]) => v.gaps.find((g) => keys.includes(g.key));
+  const toLook = v.gaps.filter((g) => g.severity !== "info").length;
+
+  const rows: { key: string; name: string; sub: string; look: boolean }[] = [
+    {
+      key: "health",
+      name: "Health cover",
+      look: gapOf("health_missing", "health_low") !== undefined,
+      sub: coverOf("health") > 0 ? `${glance(coverOf("health"))} cover` : (gapOf("health_missing")?.title ?? "No cover recorded"),
+    },
+    {
+      key: "term",
+      name: "Term life",
+      look: gapOf("term_missing", "term_low") !== undefined,
+      sub: coverOf("term") > 0 ? `${glance(coverOf("term"))} cover${gapOf("term_low") ? " · looks small for your income" : ""}` : (gapOf("term_missing")?.title ?? "No cover recorded"),
+    },
+    ...active
+      .filter((p) => p.kind === "other")
+      .map((p) => ({ key: p.id, name: `${p.insurer} · ${KIND[p.kind]}`, look: p.daysToDue <= 30, sub: `${glance(p.coverPaise)} cover · due ${shortDate(p.nextDueDate)}` })),
+  ];
+
+  return (
+    <section className="space-y-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <div>
+          <h2 className="font-display text-lg font-extrabold">Protection</h2>
+          <p className="text-xs font-semibold text-soft">{toLook === 0 ? "nothing to look at" : `${toLook} to look at`}</p>
+        </div>
+        <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">
+          Details
+        </button>
+      </div>
+      <Card pad="p-0">
+        <ul className="divide-y divide-line">
+          {rows.map((r) => (
+            <li key={r.key}>
+              <button type="button" onClick={() => setOpen(true)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-field">
+                <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${r.look ? "bg-wants-fill" : "bg-good-fill"}`} />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold text-ink">{r.name}</span>
+                  <span className="block truncate text-xs text-soft">{r.sub}</span>
+                </span>
+                <span className={`ml-auto shrink-0 text-xs font-bold ${r.look ? "text-warn-ink" : "text-good"}`}>{r.look ? "look at it" : "ok"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      {open && (
+        <Sheet title="Protection" onClose={() => setOpen(false)} guard={false}>
+          <Protection embedded />
+        </Sheet>
+      )}
+    </section>
   );
 }

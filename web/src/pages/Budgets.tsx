@@ -1,57 +1,61 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Link } from "../router";
-import { api, describeError, type BudgetItem } from "../api";
-import { AmountInput, Button, Card, Empty, ErrorText, Field, Sheet, Spinner, inputClass } from "../components/ui";
+import { type CSSProperties, useState } from "react";
+import { parseIstDate } from "../../../src/domain/dates";
+import { api, describeError } from "../api";
+import { Amount, AmountInput, Button, Empty, ErrorText, Field, Sheet, Spinner, inputClass } from "../components/ui";
 import { useToast } from "../components/toast";
 import { rupeesToPaise, transactionsLink } from "../filters";
-import { paiseToInput, rupees, shortDate } from "../format";
-import { categoryStyles } from "../cashflow";
+import { paiseToInput, today } from "../format";
+import { type BudgetTile, budgetTile, daysLeftIn, spreadTileColors } from "../planModel";
 import { useBudgets, useCategories, useRefreshMoney } from "../queries";
+import { Link } from "../router";
 
-const barColor = { ok: "bg-brand", near: "bg-brass", over: "bg-bad" } as const;
+const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
-function statusText(b: BudgetItem): string {
-  if (b.status === "over") return `${rupees(-b.remainingPaise)} over`;
-  const left = `${rupees(b.remainingPaise)} left`;
-  return b.status === "near" ? `${left}, close to the limit` : left;
-}
+const WAVE = "M0 10 Q25 0 50 10 T100 10 T150 10 T200 10 V20 H0Z";
 
-function BudgetRow({ item, from, to, color, onEdit }: { item: BudgetItem; from: string; to: string; color?: string; onEdit: () => void }) {
-  const width = Math.min(100, item.pct);
+/** One budget as a tile that fills from the bottom to spent / limit, with a dashed line where an even pace would be today. */
+function BudgetTileButton({ tile, index, onOpen }: { tile: BudgetTile; index: number; onOpen: () => void }) {
+  const inkOf = (coveredFrom: number) => (tile.fillPct >= coveredFrom ? `var(--d-${tile.color}-ink)` : "var(--ink)");
+  const style = {
+    "--c": `var(--d-${tile.color})`,
+    "--p": `${tile.fillPct}%`,
+    "--d": `${index * 0.4}s`,
+  } as CSSProperties;
   return (
-    <li className="py-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <Link
-          to={transactionsLink({ categories: [item.categoryId], type: "expense", from, to })}
-          className="min-w-0 truncate font-medium hover:underline"
-        >
-          {color && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full" style={{ background: color }} />}
-          {item.categoryName}
-        </Link>
-        <button type="button" onClick={onEdit} className="min-h-11 shrink-0 px-2 text-sm font-medium text-accent">
-          Edit
-        </button>
-      </div>
-      <div
-        role="progressbar"
-        aria-label={`${item.categoryName} budget`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(Math.min(100, item.pct))}
-        className="h-2 overflow-hidden rounded-full bg-hover"
-      >
-        <div className={`h-full rounded-full ${barColor[item.status]}`} style={{ width: `${width}%` }} />
-      </div>
-      <p className="mt-1.5 flex justify-between gap-3 text-sm">
-        <span className="text-soft">
-          {rupees(item.spentPaise)} of {rupees(item.limitPaise)}
-        </span>
-        <span className={item.status === "over" ? "font-medium text-bad" : item.status === "near" ? "text-warn-ink" : "text-soft"}>
-          {statusText(item)}
-        </span>
-      </p>
-    </li>
+    <button
+      type="button"
+      onClick={onOpen}
+      style={style}
+      aria-label={`${tile.name}: ${tile.value} spent, ${tile.overText ?? tile.caption}. Tap to edit.`}
+      className="budget-tile min-h-[118px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <span className="budget-liquid" aria-hidden="true">
+        <svg viewBox="0 0 200 20" preserveAspectRatio="none">
+          <path d={WAVE} />
+        </svg>
+        <svg viewBox="0 0 200 20" preserveAspectRatio="none" className="budget-wave2">
+          <path d={WAVE} />
+        </svg>
+      </span>
+      <span className="budget-pace" aria-hidden="true" style={{ bottom: `${tile.pacePct}%` }} />
+      <span className="relative z-[1] truncate text-[13px] font-extrabold" style={{ color: inkOf(85) }}>
+        {tile.name}
+      </span>
+      <span className="font-display amt relative z-[1] text-[22px] font-extrabold tracking-tight" style={{ color: inkOf(50) }}>
+        {tile.value}
+      </span>
+      <span className="relative z-[1] text-[11.5px] font-bold" style={{ color: inkOf(22) }}>
+        {tile.overText ? (
+          <>
+            <b className="mr-1 rounded-md bg-[var(--on-fill-white)] px-1.5 py-0.5 text-[var(--on-fill-ink)]">{tile.overText}</b>
+            {tile.caption}
+          </>
+        ) : (
+          tile.caption
+        )}
+      </span>
+    </button>
   );
 }
 
@@ -59,11 +63,14 @@ function BudgetSheet({
   categoryId,
   limitPaise,
   options,
+  entriesHref,
   onClose,
 }: {
   categoryId: string;
   limitPaise: number | null;
   options: { id: string; name: string }[];
+  /** Where this month's entries for the category are listed (only when editing). */
+  entriesHref?: string;
   onClose: () => void;
 }) {
   const client = useQueryClient();
@@ -125,6 +132,11 @@ function BudgetSheet({
             onChange={(e) => setAmount(e.target.value)}
           />
         </Field>
+        {editing && entriesHref && (
+          <Link to={entriesHref} className="inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">
+            See this month&apos;s entries ›
+          </Link>
+        )}
         <ErrorText>{error}</ErrorText>
         <div className="flex gap-3">
           <Button type="submit" className="flex-1" disabled={busy}>
@@ -157,18 +169,38 @@ export function BudgetsView() {
 
   const { items, period, totalLimitPaise, totalSpentPaise } = budgets.data;
   const taken = new Set(items.map((i) => i.categoryId));
-  const styleOf = categoryStyles(categories.data);
   const available = categories.data.filter((c) => c.kind === "expense" && !c.archived && !taken.has(c.id));
-  const totalPct = totalLimitPaise > 0 ? Math.min(100, (totalSpentPaise / totalLimitPaise) * 100) : 0;
+
+  const now = today();
+  const daysLeft = daysLeftIn(period.to, now);
+  const monthAbbr = MONTH_ABBR[parseIstDate(period.to).month - 1] ?? "";
+  const tiles = spreadTileColors(items.map((item) => budgetTile(item, period, now)));
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-soft">
-          {shortDate(period.from)} to {shortDate(period.to)}
-        </p>
+    <section className="space-y-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display text-lg font-extrabold">Budgets</h2>
+          <p className="text-xs font-semibold text-soft">
+            {daysLeft > 0 ? `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left in ${monthAbbr}` : `${monthAbbr} is over`}
+            {items.length > 0 && (
+              <>
+                {" · in total "}
+                <Amount paise={totalSpentPaise} className="text-ink" />
+                {" of "}
+                <Amount paise={totalLimitPaise} className="text-ink" />
+              </>
+            )}
+          </p>
+        </div>
         {available.length > 0 && (
-          <Button onClick={() => setSheet({ categoryId: "", limitPaise: null })}>Add budget</Button>
+          <button
+            type="button"
+            onClick={() => setSheet({ categoryId: "", limitPaise: null })}
+            className="inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-accent hover:underline"
+          >
+            + Add
+          </button>
         )}
       </div>
 
@@ -178,29 +210,20 @@ export function BudgetsView() {
         </Empty>
       ) : (
         <>
-          <Card>
-            <p className="text-sm text-soft">In total</p>
-            <p className="text-2xl font-semibold">
-              {rupees(totalSpentPaise)} <span className="text-base font-normal text-soft">of {rupees(totalLimitPaise)}</span>
-            </p>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-hover">
-              <div className="h-full rounded-full bg-brand" style={{ width: `${totalPct}%` }} />
-            </div>
-          </Card>
-          <Card>
-            <ul className="divide-y divide-line">
-              {items.map((item) => (
-                <BudgetRow
-                  key={item.categoryId}
-                  item={item}
-                  color={styleOf({ categoryId: item.categoryId })?.color}
-                  from={period.from}
-                  to={period.to}
-                  onEdit={() => setSheet({ categoryId: item.categoryId, limitPaise: item.limitPaise })}
-                />
-              ))}
-            </ul>
-          </Card>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {tiles.map((t, i) => (
+              <BudgetTileButton
+                key={t.categoryId}
+                tile={t}
+                index={i}
+                onOpen={() => {
+                  const it = items[i];
+                  if (it) setSheet({ categoryId: it.categoryId, limitPaise: it.limitPaise });
+                }}
+              />
+            ))}
+          </div>
+          <p className="text-xs text-soft">The line across each tile is where you&apos;d be at an even pace.</p>
         </>
       )}
 
@@ -213,9 +236,12 @@ export function BudgetsView() {
               ? available
               : categories.data.filter((c) => c.id === sheet.categoryId)
           }
+          {...(sheet.limitPaise !== null
+            ? { entriesHref: transactionsLink({ categories: [sheet.categoryId], type: "expense", from: period.from, to: period.to }) }
+            : {})}
           onClose={() => setSheet(null)}
         />
       )}
-    </div>
+    </section>
   );
 }
