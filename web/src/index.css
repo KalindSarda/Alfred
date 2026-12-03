@@ -411,3 +411,17 @@ body {
     animation: none;
   }
 }
+
+/* Plan: muted data colours (white ink stays at 4.5:1 or better on the red and blue). Scoped to the Plan screen for now. */
+.plan-muted {
+  --d-red: #c7423a;
+  --d-orange: #e8a23a;
+  --d-green: #4fae6a;
+  --d-blue: #2a74c8;
+  --accent-fill: light-dark(#2a74c8, #2a74c8);
+  --wants-fill: #e8a23a;
+  --good-fill: #4fae6a;
+  --bad-fill: #c7423a;
+  --chip: light-dark(#f6f6f4, #232325);
+  --field: light-dark(#f6f6f4, #232325);
+}

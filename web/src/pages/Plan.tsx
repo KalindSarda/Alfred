@@ -19,7 +19,7 @@ export function Plan() {
   const tab = planTabFromSearch(search);
 
   return (
-    <div className="space-y-6">
+    <div className="plan-muted space-y-6">
       <h1 className="font-display text-3xl font-extrabold">Plan</h1>
 
       <div role="tablist" aria-label="Plan section" className="grid max-w-md grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1 shadow-sm">

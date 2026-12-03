@@ -234,7 +234,46 @@ export function FoundationsCard() {
       </Card>
       {openRow && (
         <Sheet title={openRow.title} onClose={() => setOpenKey(null)} guard={false}>
-          <p className="text-sm text-soft">{openRow.detail}</p>
+          {(() => {
+            const show = foundationShow(openRow);
+            const label = show.tick ? "In good shape" : openRow.status === "attention" ? "Alfred's focus" : openRow.pct === null ? "Nothing to measure yet" : "Building";
+            return (
+              <div className="space-y-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className={`text-sm font-extrabold ${show.tick ? "text-good" : show.focus ? "text-warn-ink" : "text-soft"}`}>{label}</span>
+                  <span className="font-display text-2xl font-extrabold text-ink">{show.tick ? "100%" : show.text}</span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-sunk">
+                  <div className={`h-full rounded-full ${show.tick ? "bg-good-fill" : show.focus ? "bg-wants-fill" : "bg-accent-fill"}`} style={{ width: `${show.fillPct}%` }} />
+                </div>
+                <p className="text-sm text-ink">{openRow.detail}</p>
+                <dl className="divide-y divide-line rounded-xl bg-chip px-3 text-sm">
+                  {openRow.amountPaise !== null && openRow.amountPaise > 0 && (
+                    <div className="flex justify-between gap-3 py-2">
+                      <dt className="text-soft">{openRow.key === "debt" ? "Owed on costly loans" : "Still to go"}</dt>
+                      <dd className="font-bold tabular-nums text-ink">{rupees(openRow.amountPaise)}</dd>
+                    </div>
+                  )}
+                  {openRow.ideal && (
+                    <div className="flex justify-between gap-3 py-2">
+                      <dt className="text-soft">A common aim</dt>
+                      <dd className="text-right font-bold text-ink">{openRow.ideal}</dd>
+                    </div>
+                  )}
+                  <div className="flex justify-between gap-3 py-2">
+                    <dt className="text-soft">Alfred&apos;s read</dt>
+                    <dd className="text-right font-bold text-ink">{openRow.status === "ok" ? "Nothing to do" : openRow.status === "attention" ? "Look at this first" : "On its way"}</dd>
+                  </div>
+                </dl>
+                {openRow.key === "debt" && (
+                  <button type="button" onClick={() => { setOpenKey(null); setEditing(true); }} className="min-h-11 text-sm font-bold text-accent hover:underline">
+                    Change what counts as costly
+                  </button>
+                )}
+                <p className="text-xs text-soft">Reference lines are common rules of thumb, not advice.</p>
+              </div>
+            );
+          })()}
         </Sheet>
       )}
       {editing && q.data && <LadderSettings costlyDebtBp={q.data.costlyDebtBp} onClose={() => setEditing(false)} />}
