@@ -62,6 +62,28 @@ export function FilterSheet({ filters, accounts, categories, onChange, onClose }
           </div>
         )}
 
+        <Field label="Type">
+          <select className={inputClass} value={filters.type} onChange={(e) => set({ type: e.target.value as TxnFilters["type"] })}>
+            <option value="">Everything</option>
+            <option value="expense">Spent</option>
+            <option value="income">Came in</option>
+            <option value="transfer">Transfers</option>
+            <option value="bill_payment">Bill payments</option>
+            <option value="investment">Investments</option>
+          </select>
+        </Field>
+
+        <Field label="Type">
+          <select className={inputClass} value={filters.type} onChange={(e) => set({ type: e.target.value as TxnFilters["type"] })}>
+            <option value="">Everything</option>
+            <option value="expense">Spent</option>
+            <option value="income">Came in</option>
+            <option value="transfer">Transfers</option>
+            <option value="bill_payment">Bill payments</option>
+            <option value="investment">Investments</option>
+          </select>
+        </Field>
+
         <Field label="Account">
           <select className={inputClass} value={filters.account} onChange={(e) => set({ account: e.target.value })}>
             <option value="">All accounts</option>
