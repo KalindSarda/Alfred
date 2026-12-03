@@ -5,7 +5,7 @@ import { CashflowCard } from "../components/CashflowCard";
 import { InvestmentCharts } from "../components/InvestmentCharts";
 import { NetWorthTrend } from "../components/NetWorthTrend";
 import { SpendByAccount } from "../components/SpendByAccount";
-import { useSidebar, useWide } from "../useWide";
+import { InOutCard, SpendCalendar, WhatMovedCard } from "../components/TrendsCards";
 
 const PERIODS = [
   { key: "cycle", label: "This month" },
@@ -14,43 +14,38 @@ const PERIODS = [
   { key: "ytd", label: "This year" },
 ] as const;
 
-/** The charts in one place: where the money went, by category and merchant, by account, and net worth over time. */
+/** Trends: the calendar, six months of in and out, what moved, then the detail charts, one to a row. */
 export function Trends() {
   const [period, setPeriod] = useState<(typeof PERIODS)[number]["key"]>("cycle");
-  const wide = useWide();
-  const sidebar = useSidebar();
 
   return (
-    <div className="space-y-6">
-      <h1 className="font-display text-3xl font-extrabold">{sidebar ? "Trends" : "Activity"}</h1>
-      {!sidebar && <ActivityTabs current="trends" />}
+    <div className="mx-auto max-w-[760px] space-y-6">
+      <ActivityTabs current="trends" />
 
-      <div role="group" aria-label="Period" className="flex gap-1 overflow-x-auto pb-1">
-        {PERIODS.map((p) => (
-          <button
-            key={p.key}
-            type="button"
-            aria-pressed={period === p.key}
-            onClick={() => setPeriod(p.key)}
-            className={`min-h-11 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${
-              period === p.key ? "bg-brand text-white" : "bg-sunk text-soft hover:text-ink"
-            }`}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
+      <SpendCalendar />
+      <InOutCard />
+      <WhatMovedCard />
 
-      <div className="grid items-start gap-6 md:grid-cols-2">
-        <div className="min-w-0 space-y-6">
-          <CashflowCard period={period} />
-          <SpendByAccount period={period} />
-          <NetWorthTrend />
+      <div className="space-y-4 pt-2">
+        <div role="group" aria-label="Period" className="flex gap-1.5 overflow-x-auto pb-1">
+          {PERIODS.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              aria-pressed={period === p.key}
+              onClick={() => setPeriod(p.key)}
+              className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-bold transition-colors ${period === p.key ? "bg-ink text-bg" : "bg-surface text-soft shadow-sm hover:text-ink"}`}
+            >
+              {p.label}
+            </button>
+          ))}
         </div>
-        <div className="min-w-0 space-y-6">
-          <Breakdown period={period} stacked={!wide} />
-          <InvestmentCharts />
-        </div>
+
+        <CashflowCard period={period} />
+        <SpendByAccount period={period} />
+        <Breakdown period={period} stacked />
+        <NetWorthTrend />
+        <InvestmentCharts />
       </div>
     </div>
   );

@@ -1097,3 +1097,14 @@ export interface SpendByAccount {
   previousTotalPaise: number;
   accounts: AccountSpend[];
 }
+
+/** Income and spending per calendar month, and what moved against the month before over the same days. */
+export interface MonthlyView {
+  months: { month: string; incomePaise: number; expensePaise: number }[];
+  moved: {
+    month: string;
+    previousMonth: string;
+    days: number;
+    rows: { categoryId: string | null; name: string; currentPaise: number; previousPaise: number }[];
+  };
+}

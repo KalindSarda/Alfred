@@ -14,7 +14,7 @@ const tone = (paise: number) => (paise > 0 ? "text-good" : paise < 0 ? "text-bad
 
 function Head({ title, note }: { title: string; note?: string }) {
   return (
-    <div className="mb-2 flex items-baseline justify-between gap-3 border-b border-brass/50 pb-2">
+    <div className="mb-2 flex items-baseline justify-between gap-3">
       <h3 className="font-display text-lg">{title}</h3>
       {note && <span className="text-sm text-soft">{note}</span>}
     </div>

@@ -167,7 +167,7 @@ export function Transactions() {
           <input
             className="min-w-0 flex-1 bg-transparent py-2 text-base text-ink outline-none placeholder:text-soft"
             type="search"
-            placeholder="Search merchant, note, category or account"
+            placeholder="Search entries"
             aria-label="Search transactions"
             value={text}
             onChange={(e) => setText(e.target.value)}
