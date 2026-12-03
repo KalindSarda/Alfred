@@ -133,3 +133,57 @@ describe("investment kinds", () => {
     expect((await app.call("DELETE", `/api/holding-kinds/${silver.id}`, { cookie })).status).toBe(404);
   });
 });
+
+describe("investment kind colours", () => {
+  const NAMES = ["blue", "indigo", "purple", "pink", "red", "orange", "yellow", "green", "mint", "teal", "gray", "brown"];
+
+  it("have no colour until one is chosen", async () => {
+    const s = await setup();
+    expect((await s.kind("Gold")).color).toBeNull();
+    expect((await s.silver()).json.color).toBeNull();
+  });
+
+  it("store a colour on create, change it, and clear it back to null", async () => {
+    const s = await setup();
+    const made = await s.silver({ color: "teal" });
+    expect(made.status).toBe(201);
+    expect(made.json.color).toBe("teal");
+    expect((await s.kind("Silver")).color).toBe("teal");
+
+    const changed = await s.api("PATCH", `/api/holding-kinds/${made.json.id}`, { color: "orange" });
+    expect(changed.status).toBe(200);
+    expect(changed.json.color).toBe("orange");
+    expect((await s.kind("Silver")).color).toBe("orange");
+
+    const cleared = await s.api("PATCH", `/api/holding-kinds/${made.json.id}`, { color: null });
+    expect(cleared.status).toBe(200);
+    expect(cleared.json.color).toBeNull();
+    expect((await s.kind("Silver")).color).toBeNull();
+  });
+
+  it("can colour a built-in kind", async () => {
+    const s = await setup();
+    const gold = await s.kind("Gold");
+    expect((await s.api("PATCH", `/api/holding-kinds/${gold.id}`, { color: "yellow" })).json.color).toBe("yellow");
+    expect((await s.kind("Gold")).color).toBe("yellow");
+  });
+
+  it("accepts each of the twelve names and refuses anything else", async () => {
+    const s = await setup();
+    const made = (await s.silver()).json;
+    for (const name of NAMES) expect((await s.api("PATCH", `/api/holding-kinds/${made.id}`, { color: name })).json.color).toBe(name);
+    for (const bad of ["#ff0000", "Blue", "grey", "", "violet"]) {
+      expect((await s.api("PATCH", `/api/holding-kinds/${made.id}`, { color: bad })).status, `PATCH ${bad}`).toBe(422);
+      expect((await s.silver({ name: `K${bad.length}${bad}`, color: bad })).status, `POST ${bad}`).toBe(422);
+    }
+    // The refused changes left the last good colour in place.
+    expect((await s.kind("Silver")).color).toBe("brown");
+  });
+
+  it("keeps one person's colour private to them", async () => {
+    const a = await setup();
+    const b = await setup();
+    await a.silver({ color: "pink" });
+    expect((await b.kinds()).some((k) => k.name === "Silver")).toBe(false);
+  });
+});
