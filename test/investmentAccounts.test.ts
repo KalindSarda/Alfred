@@ -193,3 +193,47 @@ describe("/invest", () => {
     expect(labels).toEqual(expect.arrayContaining(["Tata Tech (ICICI Direct)", "Tata Tech (Groww)"]));
   });
 });
+
+describe("investment account colours", () => {
+  const colored = (w: W, name: string, color: string | null) => w.api("POST", "/api/investment-accounts", { name, color });
+
+  it("have no colour until one is chosen", async () => {
+    const w = await world();
+    const a = (await account(w, "Groww")).json;
+    expect(a.color).toBeNull();
+    expect((await overview(w)).accounts[0].color).toBeNull();
+  });
+
+  it("store a colour on create and show it in the list", async () => {
+    const w = await world();
+    const made = await colored(w, "Zerodha", "indigo");
+    expect(made.status).toBe(201);
+    expect(made.json).toMatchObject({ name: "Zerodha", color: "indigo" });
+    expect((await overview(w)).accounts.find((a: Json) => a.name === "Zerodha")).toMatchObject({ color: "indigo" });
+  });
+
+  it("change a colour and clear it to null, without touching the name or purpose", async () => {
+    const w = await world();
+    const a = (await account(w, "Groww", "Learning")).json;
+    const changed = await w.api("PATCH", `/api/investment-accounts/${a.id}`, { color: "green" });
+    expect(changed.json).toMatchObject({ name: "Groww", purpose: "Learning", color: "green" });
+    expect((await overview(w)).accounts[0]).toMatchObject({ color: "green" });
+
+    const renamed = await w.api("PATCH", `/api/investment-accounts/${a.id}`, { name: "Groww Demat" });
+    expect(renamed.json).toMatchObject({ name: "Groww Demat", color: "green" });
+
+    const cleared = await w.api("PATCH", `/api/investment-accounts/${a.id}`, { color: null });
+    expect(cleared.json.color).toBeNull();
+    expect((await overview(w)).accounts[0].color).toBeNull();
+  });
+
+  it("refuse a colour that is not one of the twelve names", async () => {
+    const w = await world();
+    const a = (await account(w, "Groww")).json;
+    for (const bad of ["#ff0000", "Blue", "grey", "", "graphite"]) {
+      expect((await colored(w, `A${bad.length}${bad}`, bad)).status, `POST ${bad}`).toBe(422);
+      expect((await w.api("PATCH", `/api/investment-accounts/${a.id}`, { color: bad })).status, `PATCH ${bad}`).toBe(422);
+    }
+    expect((await overview(w)).accounts[0].color).toBeNull();
+  });
+});
