@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../api";
 import { rememberFeature } from "../components/JumpSearch";
-import { Card, Icon } from "../components/ui";
+import { Card, Icon, Toggle } from "../components/ui";
 import { groupedFeatures } from "../features";
 import { useHideAmounts } from "../hideAmounts";
 import { useMe } from "../queries";
@@ -63,15 +63,7 @@ export function You({ onSearch }: { onSearch: () => void }) {
           ))}
         </div>
 
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-medium text-ink">
-          <span>Hide amounts</span>
-          <input
-            type="checkbox"
-            checked={hidden}
-            onChange={toggleHidden}
-            className="size-5 accent-brand"
-          />
-        </label>
+        <Toggle label="Hide amounts" checked={hidden} onChange={toggleHidden} />
       </Card>
 
       <button

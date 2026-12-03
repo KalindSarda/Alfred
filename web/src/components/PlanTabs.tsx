@@ -1,6 +1,5 @@
-import { rupees, rupeesCompact } from "../format";
 import { useEmergencyFund, useLadder, useMoneyHealth, useRunway, useTransferSuggestion } from "../queries";
-import { Card, Spinner } from "./ui";
+import { Amount, Card, Spinner } from "./ui";
 
 export function MonthReviewCard() {
   const q = useMoneyHealth("last");
@@ -24,10 +23,10 @@ export function MonthReviewCard() {
           <p className="text-sm text-soft">Not enough entries from last month yet.</p>
         ) : (
           <>
-            <div className="flex h-7 w-full overflow-hidden rounded-xl text-[11px] font-bold text-white">
+            <div className="flex h-7 w-full overflow-hidden rounded-xl text-[11px] font-bold">
               {needs > 0 && (
                 <div
-                  className="flex items-center justify-center truncate bg-brand px-1.5"
+                  className="flex items-center justify-center truncate bg-accent-fill px-1.5 text-white"
                   style={{ width: `${Math.round((needs / sum) * 100)}%` }}
                 >
                   Needs {Math.round(needs)}%
@@ -35,7 +34,7 @@ export function MonthReviewCard() {
               )}
               {wants > 0 && (
                 <div
-                  className="flex items-center justify-center truncate bg-warn px-1.5"
+                  className="flex items-center justify-center truncate bg-wants-fill px-1.5 text-wants-ink"
                   style={{ width: `${Math.round((wants / sum) * 100)}%` }}
                 >
                   Wants {Math.round(wants)}%
@@ -43,7 +42,7 @@ export function MonthReviewCard() {
               )}
               {saved > 0 && (
                 <div
-                  className="flex items-center justify-center truncate bg-good px-1.5"
+                  className="flex items-center justify-center truncate bg-good-fill px-1.5 text-good-fill-ink"
                   style={{ width: `${Math.round((saved / sum) * 100)}%` }}
                 >
                   Saved {Math.round(saved)}%
@@ -69,7 +68,7 @@ export function MonthReviewCard() {
                   {d.emiBurdenPct !== null ? `${Math.round(d.emiBurdenPct)}%` : "—"}
                 </p>
                 {d.emiBand && (
-                  <p className={`text-[11px] font-bold ${d.emiBand === "comfortable" ? "text-good" : "text-warn"}`}>
+                  <p className={`text-[11px] font-bold ${d.emiBand === "comfortable" ? "text-good" : "text-warn-ink"}`}>
                     {d.emiBand}
                   </p>
                 )}
@@ -80,7 +79,7 @@ export function MonthReviewCard() {
                   {d.utilizationPct !== null ? `${Math.round(d.utilizationPct)}%` : "—"}
                 </p>
                 {d.utilizationPct !== null && (
-                  <p className={`text-[11px] font-bold ${d.utilizationPct <= 30 ? "text-good" : "text-warn"}`}>
+                  <p className={`text-[11px] font-bold ${d.utilizationPct <= 30 ? "text-good" : "text-warn-ink"}`}>
                     {d.utilizationPct <= 30 ? "under 30%" : "high"}
                   </p>
                 )}
@@ -106,11 +105,11 @@ export function MoveFirstCard() {
       </div>
       <Card className="p-4">
         <p className="text-sm text-ink">
-          Move <strong className="amt">{rupees(d.amountPaise)}</strong> from{" "}
+          Move <Amount paise={d.amountPaise} className="font-bold" /> from{" "}
           <strong>{d.from.name}</strong> to <strong>{d.to.name}</strong> toward your emergency fund.
         </p>
         <p className="mt-1 text-xs text-soft">
-          Leaves <span className="amt font-semibold text-ink">{rupeesCompact(d.freeToSpendPaise)}</span> free to spend over the next {d.daysLeft} days.
+          Leaves <Amount paise={d.freeToSpendPaise} className="font-semibold text-ink" /> free to spend over the next {d.daysLeft} days.
         </p>
       </Card>
     </section>
@@ -141,21 +140,21 @@ export function FoundationsCard() {
               return (
                 <div
                   key={r.key}
-                  className={`space-y-1.5 rounded-xl p-2.5 ${isAtt ? "bg-surface ring-1 ring-warn" : ""}`}
+                  className={`space-y-1.5 rounded-xl p-2.5 ${isAtt ? "bg-surface ring-1 ring-wants-fill" : ""}`}
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="text-sm font-bold text-ink">{r.title}</span>
-                    <span className={`text-xs font-extrabold ${isOk ? "text-good" : isAtt ? "text-warn" : "text-soft"}`}>
+                    <span className={`text-xs font-extrabold ${isOk ? "text-good" : isAtt ? "text-warn-ink" : "text-soft"}`}>
                       {isOk ? "✓" : r.pct !== null ? `${pct}%` : "—"}
                     </span>
                   </div>
                   <p className="text-xs text-soft">
                     {r.detail}
-                    {isAtt && <em className="ml-1 font-semibold not-italic text-warn">· Alfred&apos;s focus</em>}
+                    {isAtt && <em className="ml-1 font-semibold not-italic text-warn-ink">· Alfred&apos;s focus</em>}
                   </p>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-sunk">
                     <div
-                      className={`h-full rounded-full ${isOk ? "bg-good" : isAtt ? "bg-warn" : "bg-brand"}`}
+                      className={`h-full rounded-full ${isOk ? "bg-good" : isAtt ? "bg-wants-fill" : "bg-brand"}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -218,7 +217,7 @@ export function EmergencyFundCard() {
 
             {d.gapPaise !== null && d.gapPaise > 0 && (
               <p className="text-xs text-ink">
-                <strong className="amt">{rupeesCompact(d.gapPaise)}</strong> still to go to reach {d.months} months of living costs.
+                <Amount paise={d.gapPaise} /> still to go to reach {d.months} months of living costs.
               </p>
             )}
 

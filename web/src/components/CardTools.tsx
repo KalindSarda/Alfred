@@ -47,7 +47,7 @@ export function BestCard() {
                 <span className="flex items-center justify-between gap-2">
                   <span className="truncate font-bold">{idx === 0 && c.fits ? "Use this one" : c.fits ? c.name : "Not enough room"}</span>
                   {idx === 0 && c.fits && (
-                    <span className="rounded-full bg-good-text/15 px-2.5 py-0.5 text-[11px] font-extrabold text-good">best</span>
+                    <span className="rounded-full bg-good-fill px-2.5 py-0.5 text-[11px] font-extrabold text-good-fill-ink">best</span>
                   )}
                 </span>
                 <span className="block text-xs text-soft">

@@ -1,5 +1,5 @@
 import { viewFromSearch as moneyView } from "./accountsView";
-import { viewFromSearch as planView } from "./planView";
+import { type PlanTab, planTabFromSearch } from "./planView";
 import { type Hub, hubOf } from "./routes";
 
 /**
@@ -12,7 +12,7 @@ export interface NavItem {
   /** The address it opens, including any "?view=". */
   to: string;
   path: string;
-  view?: { of: "plan" | "money"; is: string };
+  view?: { of: "plan"; is: PlanTab } | { of: "money"; is: string };
 }
 
 export type NavIcon = "home" | "transactions" | "accounts" | "budgets" | "grid";
@@ -24,7 +24,7 @@ export interface NavSection {
   items: NavItem[];
 }
 
-const plan = (id: string, label: string, view: string): NavItem => ({ id, label, to: view === "overview" ? "/plan" : `/plan?view=${view}`, path: "/plan", view: { of: "plan", is: view } });
+const plan = (id: PlanTab, label: string): NavItem => ({ id, label, to: id === "month" ? "/plan" : `/plan?view=${id}`, path: "/plan", view: { of: "plan", is: id } });
 const money = (id: string, label: string, view: string): NavItem => ({ id, label, to: view === "accounts" ? "/money" : `/money?view=${view}`, path: "/money", view: { of: "money", is: view } });
 
 export const NAV: NavSection[] = [
@@ -48,14 +48,8 @@ export const NAV: NavSection[] = [
     hub: "plan",
     label: "Plan",
     icon: "budgets",
-    items: [
-      plan("overview", "Overview", "overview"),
-      plan("budgets", "Budgets", "budgets"),
-      plan("recurring", "Recurring", "recurring"),
-      plan("goals", "Goals", "goals"),
-      plan("foundations", "Foundations", "foundations"),
-      plan("protection", "Protection", "protection"),
-    ],
+    // The three tabs of the Plan page; the old ?view=budgets, goals and so on still open the tab that holds them.
+    items: [plan("month", "This month"), plan("safety", "Safety net"), plan("future", "Future")],
   },
   {
     hub: "you",
@@ -74,7 +68,7 @@ export const NAV: NavSection[] = [
 export function isActiveItem(item: NavItem, path: string, search: string): boolean {
   if (item.path !== path) return false;
   if (!item.view) return true;
-  return (item.view.of === "plan" ? planView(search) : moneyView(search)) === item.view.is;
+  return (item.view.of === "plan" ? planTabFromSearch(search) : moneyView(search)) === item.view.is;
 }
 
 /** The name of the screen showing (its sidebar label), or `fallback` when the address is not in the tree. */

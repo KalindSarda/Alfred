@@ -7,8 +7,8 @@ import { Mosaic } from "../components/Mosaic";
 import { ORB_MOMENTS, Orb } from "../components/Orb";
 import { Waterfall } from "../components/Waterfall";
 import { WeekStrip } from "../components/WeekStrip";
-import { Button, Card, Empty, Spinner } from "../components/ui";
-import { rupeesCompact, shortDate, today } from "../format";
+import { Amount, Button, Card, Empty, Spinner } from "../components/ui";
+import { longDate, shortDate, today } from "../format";
 import { useHideAmounts } from "../hideAmounts";
 import { buildInMosaicItems, buildOutMosaicItems, type HomeMosaicItem } from "../homeModel";
 import { useAccounts, useAllowance, useBriefing, useCashflow, useCommitments, useDrafts } from "../queries";
@@ -70,7 +70,7 @@ export function Home() {
                 ? "All is in order. 1 thing needs you."
                 : `All is in order. ${needsCount} things need you.`}
           </p>
-          <p className="mt-0.5 text-xs font-semibold text-soft">{shortDate(todayDate)}</p>
+          <p className="mt-0.5 text-xs font-semibold text-soft">{longDate(todayDate)}</p>
         </div>
       </div>
 
@@ -125,24 +125,24 @@ export function Home() {
             <p className="text-xs font-semibold text-soft">
               {monthTab === "out" && (
                 <>
-                  Spent <span className="amt text-ink">{rupeesCompact(cf.expensePaise)}</span>
+                  Spent <Amount paise={cf.expensePaise} className="text-ink" />
                   {cf.incomePaise > 0 && (
                     <>
                       {" of "}
-                      <span className="amt text-ink">{rupeesCompact(cf.incomePaise)}</span>
+                      <Amount paise={cf.incomePaise} className="text-ink" />
                     </>
                   )}
                 </>
               )}
               {monthTab === "in" && (
                 <>
-                  Came in <span className="amt text-good">{rupeesCompact(cf.incomePaise)}</span>
+                  Came in <Amount paise={cf.incomePaise} className="text-good" />
                 </>
               )}
               {monthTab === "flow" && (
                 <>
-                  In <span className="amt text-ink">{rupeesCompact(cf.incomePaise)}</span> · Out{" "}
-                  <span className="amt text-ink">{rupeesCompact(cf.expensePaise)}</span>
+                  In <Amount paise={cf.incomePaise} className="text-ink" /> · Out{" "}
+                  <Amount paise={cf.expensePaise} className="text-ink" />
                 </>
               )}
             </p>

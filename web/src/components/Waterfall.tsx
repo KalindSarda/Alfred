@@ -1,4 +1,4 @@
-import { formatRupeesCompact } from "../../../src/domain/money";
+import { glance } from "../format";
 import type { Cashflow } from "../api";
 import { buildWaterfallSteps } from "../homeModel";
 
@@ -67,7 +67,7 @@ export function Waterfall({ cashflow }: { cashflow: Cashflow }) {
                 textAnchor="middle"
                 className="amt fill-ink text-[11px] font-bold"
               >
-                {formatRupeesCompact(s.amountPaise)}
+                {glance(s.amountPaise)}
               </text>
               <text
                 x={x + colW / 2}

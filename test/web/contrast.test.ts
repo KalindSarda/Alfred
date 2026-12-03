@@ -57,6 +57,13 @@ describe("the Daylight tokens", () => {
     }
   });
 
+  it("has each token Tailwind classes ask for (bg-wants-fill, bg-accent-soft, border-line-strong, ...)", () => {
+    for (const name of ["accent-soft", "line-strong", "wants-fill", "wants-ink", "good-fill", "good-fill-ink"]) {
+      expect(tokens.has(name), `--${name} in :root`).toBe(true);
+      expect(css, `--color-${name} in @theme`).toContain(`--color-${name}: var(--${name});`);
+    }
+  });
+
   for (const theme of ["light", "dark"] as const) {
     describe(theme, () => {
       const text: [string, string, string[]][] = [
@@ -81,6 +88,10 @@ describe("the Daylight tokens", () => {
 
       it("white text on the buttons is at least 4.5 to 1", () => {
         for (const fill of ["accent-fill", "accent-strong", "bad-fill"]) expect(contrast(WHITE, colorOf(fill, theme)), `white on --${fill}`).toBeGreaterThanOrEqual(4.5);
+      });
+
+      it("the Wants and saved segments and the best pill: their ink reads on their fill at least 4.5 to 1", () => {
+        for (const [fg, bg] of [["wants-ink", "wants-fill"], ["good-fill-ink", "good-fill"]]) expect(contrast(colorOf(fg!, theme), colorOf(bg!, theme)), `--${fg} on --${bg}`).toBeGreaterThanOrEqual(4.5);
       });
 
       it("white text on hatched debt is at least 4.5 to 1 on both stripes", () => {
