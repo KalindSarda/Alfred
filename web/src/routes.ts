@@ -17,6 +17,14 @@ export function hubOf(path: string): Hub {
   return "today";
 }
 
+/**
+ * Pages that stay a readable column (about 760 px) on a wide screen: Activity and Trends (lists and charts that read badly
+ * stretched across 1,200 px) and the three small settings pages. Home, Money, Plan and You use the full width.
+ */
+export function isNarrowPage(path: string): boolean {
+  return path === "/activity" || path === "/trends" || path === "/settings" || path === "/categories" || path === "/tour";
+}
+
 /** Old address → where it lives now. The query string and "#section" carry over unless the new place sets its own view. */
 const MOVED: Record<string, string> = {
   "/transactions": "/activity",

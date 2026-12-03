@@ -12,7 +12,7 @@ import { inviteEmailFromHash } from "./invite";
 import { clearInviteHash } from "./inviteUrl";
 import { useMe, useReviewCounts } from "./queries";
 import { Link, replacePath, usePath, useScrollToHash, useSearch } from "./router";
-import { HUB_PATHS, type Hub, hubOf, redirectFor } from "./routes";
+import { HUB_PATHS, type Hub, hubOf, isNarrowPage, redirectFor } from "./routes";
 
 /** The four places on the tab bar and the sidebar, in order. You is not one of them: it opens from the avatar (and sits at the foot of the sidebar). */
 const HUBS: { hub: Hub; label: string; icon: "home" | "transactions" | "accounts" | "budgets" }[] = [
@@ -174,7 +174,7 @@ export function App() {
             </Link>
           </div>
         </header>
-        <div className={current === "today" || current === "money" ? "" : "max-w-3xl"}>
+        <div className={isNarrowPage(path) ? "max-w-3xl" : ""}>
           <DemoBanner />
           <Page path={path} />
         </div>

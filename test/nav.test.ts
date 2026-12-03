@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isActiveItem, NAV, screenTitle, sectionOf } from "../web/src/nav";
-import { HUB_PATHS, redirectFor } from "../web/src/routes";
+import { HUB_PATHS, isNarrowPage, redirectFor } from "../web/src/routes";
 
 const items = NAV.flatMap((s) => s.items);
 const split = (to: string) => {
@@ -36,7 +36,7 @@ describe("the navigation tree", () => {
       const { path, search } = split(to);
       return items.filter((o) => isActiveItem(o, path, search)).map((a) => a.id);
     };
-    expect(active("/plan?view=nonsense")).toEqual(["overview"]);
+    expect(active("/plan?view=nonsense")).toEqual(["month"]);
     expect(active("/money?view=other")).toEqual(["accounts"]);
   });
 
@@ -53,8 +53,40 @@ describe("the navigation tree", () => {
       const { path, search } = split(i.to);
       expect(screenTitle(path, search, "?"), i.to).toBe(i.label);
     }
-    expect(screenTitle("/plan", "?view=goals", "Plan")).toBe("Goals");
+    expect(screenTitle("/plan", "?view=goals", "Plan")).toBe("Future");
     expect(screenTitle("/money", "?view=bogus", "Money")).toBe("Accounts");
     expect(screenTitle("/nowhere", "", "Fallback")).toBe("Fallback");
+  });
+});
+
+describe("the Plan items", () => {
+  const active = (to: string) => {
+    const { path, search } = split(to);
+    return items.filter((o) => isActiveItem(o, path, search)).map((a) => a.id);
+  };
+
+  it("are This month, Safety net and Future", () => {
+    expect(NAV.find((s) => s.hub === "plan")?.items.map((i) => [i.label, i.to])).toEqual([
+      ["This month", "/plan"],
+      ["Safety net", "/plan?view=safety"],
+      ["Future", "/plan?view=future"],
+    ]);
+  });
+
+  it("keep the old ?view= links working: each opens the tab that holds it", () => {
+    expect(active("/plan?view=budgets")).toEqual(["month"]);
+    expect(active("/plan?view=recurring")).toEqual(["month"]);
+    expect(active("/plan?view=foundations")).toEqual(["safety"]);
+    expect(active("/plan?view=protection")).toEqual(["safety"]);
+    expect(active("/plan?view=goals")).toEqual(["future"]);
+    expect(active("/plan?view=future")).toEqual(["future"]);
+    expect(active("/plan")).toEqual(["month"]);
+  });
+});
+
+describe("page width", () => {
+  it("caps Activity, Trends, Settings, Categories and Tour; everything else uses the full width", () => {
+    for (const p of ["/activity", "/trends", "/settings", "/categories", "/tour"]) expect(isNarrowPage(p), p).toBe(true);
+    for (const p of ["/", "/money", "/plan", "/you"]) expect(isNarrowPage(p), p).toBe(false);
   });
 });
