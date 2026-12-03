@@ -2,12 +2,12 @@ import { useState } from "react";
 import { parseIstDate } from "../../../src/domain/dates";
 import { bandSegments, foundationShow, monthsFromNow } from "../planModel";
 import { api, describeError, type Reserve } from "../api";
-import { glance, today } from "../format";
-import { FundSettings, LadderSettings, TransferBox } from "../pages/Freedom";
+import { glance, rupees, shortDate, today } from "../format";
+import { BAND, FundSettings, LadderSettings, Row, TransferBox } from "../pages/Freedom";
 import { useAllowance, useEmergencyFund, useLadder, useMoneyHealth, useRefreshMoney, useRunway, useTransferSuggestion } from "../queries";
 import { ReserveSheet } from "./Allowance";
 import { useToast } from "./toast";
-import { Amount, Card, Spinner } from "./ui";
+import { Amount, Card, Sheet, Spinner } from "./ui";
 
 const BAND_FILL = {
   needs: "bg-accent-fill text-white",
@@ -20,6 +20,7 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 export function MonthReviewCard() {
   const q = useMoneyHealth("last");
   const d = q.data;
+  const [open, setOpen] = useState(false);
 
   const saved = d?.savingsRatePct !== null && d?.savingsRatePct !== undefined ? Math.max(0, d.savingsRatePct) : 0;
   const segments = bandSegments(d?.needsPct ?? 0, d?.wantsPct ?? 0, saved);
@@ -32,7 +33,8 @@ export function MonthReviewCard() {
         <h2 className="font-display text-lg font-extrabold">How {monthName} went</h2>
         <span className="text-xs font-semibold text-soft">bands, not a score</span>
       </div>
-      <Card className="space-y-4 p-4">
+      <Card className={`space-y-4 p-4 ${d && !d.empty ? "cursor-pointer" : ""}`}>
+        <div className="space-y-4" role={d && !d.empty ? "button" : undefined} tabIndex={d && !d.empty ? 0 : undefined} aria-label={d && !d.empty ? `${monthName} in detail` : undefined} onClick={() => d && !d.empty && setOpen(true)} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && d && !d.empty) { e.preventDefault(); setOpen(true); } }}>
         {q.isPending ? (
           <Spinner />
         ) : !d || d.empty ? (
@@ -79,7 +81,26 @@ export function MonthReviewCard() {
             </div>
           </>
         )}
+        </div>
+        {d && !d.empty && <p className="text-[11px] text-soft">Tap for the exact amounts.</p>}
       </Card>
+      {open && d && !d.empty && (
+        <Sheet title={`${monthName} in detail`} onClose={() => setOpen(false)} guard={false}>
+          <p className="text-xs text-soft">{shortDate(d.period.from)} to {shortDate(d.period.to)}</p>
+          <p className={`font-display mt-1 text-3xl tabular-nums ${d.savingsPaise < 0 ? "text-bad" : ""}`}><Amount paise={d.savingsPaise} /> saved</p>
+          <p className="mt-1 text-sm text-soft">
+            {d.savingsRatePct === null ? "No income recorded, so there is no rate." : `${d.savingsRatePct}% of income`}
+            {d.savingsBand && (<>{" · "}<span className={`font-medium ${BAND[d.savingsBand]?.tone}`}>{BAND[d.savingsBand]?.label}</span><span className="text-faint"> (a common aim is 20% or more)</span></>)}
+          </p>
+          <div className="mt-3 divide-y divide-line">
+            <Row label="Needs" value={rupees(d.needsPaise)} hint="Essential categories, card EMIs and loan interest" />
+            <Row label="Wants" value={rupees(d.wantsPaise)} hint="Everything else you spent" />
+            {d.reimbursedPaise > 0 && <Row label="Refunded or repaid" value={rupees(d.reimbursedPaise)} hint="Taken off what you spent, not counted as income" />}
+            {d.emiBurdenPct !== null && d.emiPaise > 0 && <Row label="EMIs as a share of income" value={`${d.emiBurdenPct}%`} tone={d.emiBand ? BAND[d.emiBand]?.tone : undefined} hint="Under about 30% is comfortable; about 40% is the usual ceiling" />}
+            {d.utilizationPct !== null && <Row label="Credit cards used" value={`${d.utilizationPct}%`} hint="Of their limits, now. Under 30% is the usual aim" />}
+          </div>
+        </Sheet>
+      )}
     </section>
   );
 }

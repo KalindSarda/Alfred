@@ -11,7 +11,7 @@ import { useEmergencyFund, useFire, useLadder, useMoneyHealth, useTransferSugges
 import { Link } from "../router";
 import { fireGroups, type CorpusGroup } from "../investmentKinds";
 
-const BAND: Record<string, { label: string; tone: string }> = {
+export const BAND: Record<string, { label: string; tone: string }> = {
   strong: { label: "Strong", tone: "text-good" },
   fair: { label: "Fair", tone: "text-warn-ink" },
   low: { label: "Low", tone: "text-bad" },
@@ -20,7 +20,7 @@ const BAND: Record<string, { label: string; tone: string }> = {
   heavy: { label: "Heavy", tone: "text-bad" },
 };
 
-function Row({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: string }) {
+export function Row({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-2">
       <span className="text-sm text-soft">
