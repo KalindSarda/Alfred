@@ -5,7 +5,7 @@ import { rupees, rupeesCompact, shortDate } from "../format";
 import { heatmapOpacity, heatmapSummary, twoWeekHeatmapRange } from "../homeModel";
 import { useDailySpending, useRefreshMoney, useTransactions } from "../queries";
 import { useToast } from "./toast";
-import { Card, Sheet, Spinner } from "./ui";
+import { Amount, Card, Sheet, Spinner } from "./ui";
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -138,11 +138,11 @@ export function HomeHero({
 
       <p
         aria-live="polite"
-        className={`font-display amt mt-1.5 whitespace-nowrap text-[36px] leading-[1.05] font-extrabold tracking-tight sm:text-[42px] lg:text-[50px] ${
+        className={`font-display mt-1.5 whitespace-nowrap text-[36px] leading-[1.05] font-extrabold tracking-tight sm:text-[42px] lg:text-[50px] ${
           displayPaise < 0 ? "text-bad" : "text-ink"
         }`}
       >
-        {rupees(displayPaise)}
+        <Amount paise={displayPaise} />
       </p>
 
       {view === "free" ? (
@@ -151,7 +151,7 @@ export function HomeHero({
           {commitments.commitmentsPaise > 0 ? (
             <>
               {" · after "}
-              <span className="amt font-semibold text-ink">{rupeesCompact(commitments.commitmentsPaise)}</span>
+              <Amount paise={commitments.commitmentsPaise} className="font-semibold text-ink" />
               {" due"}
             </>
           ) : (

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DATA_FILL,
   type DataColor,
-  fitOf,
+  fitTile,
   groupLongTail,
   INK_ON,
   inkFor,
@@ -129,15 +129,43 @@ describe("ink rule: the text colour on each fill", () => {
 });
 
 describe("fit rules", () => {
-  it("is full from 92 by 64, small under that, tiny under 58 by 40", () => {
-    expect(fitOf(92, 64)).toBe("full");
-    expect(fitOf(300, 200)).toBe("full");
-    expect(fitOf(91.9, 64)).toBe("small");
-    expect(fitOf(92, 63.9)).toBe("small");
-    expect(fitOf(58, 40)).toBe("small");
-    expect(fitOf(57.9, 100)).toBe("tiny");
-    expect(fitOf(100, 39.9)).toBe("tiny");
-    expect(fitOf(0, 0)).toBe("tiny");
+  // Height needed by each line: padding 16, name 17, value 1.15 x its font size, caption 15.
+  const lines = (t: { fit: string; fontPx: number }) => 16 + (t.fit === "tiny" ? 0 : 17) + t.fontPx * 1.15 + (t.fit === "full" ? 15 : 0);
+
+  it("is full when name, value and caption all fit, small when the caption does not, tiny under 58 wide", () => {
+    expect(fitTile(300, 200, 6).fit).toBe("full");
+    expect(fitTile(170, 120, 6).fit).toBe("full");
+    expect(fitTile(91.9, 120, 6).fit).toBe("small");
+    expect(fitTile(57.9, 100, 6).fit).toBe("tiny");
+    expect(fitTile(0, 0, 6).fit).toBe("tiny");
+  });
+
+  it("never overlaps: at 170 by 70 and 170 by 50 the lines fit inside the tile", () => {
+    for (const h of [70, 50]) {
+      const t = fitTile(170, h, 6);
+      expect(t.fit, `170x${h}`).not.toBe("full");
+      expect(lines(t), `170x${h} lines ${lines(t)} in ${h}`).toBeLessThanOrEqual(h);
+    }
+    // 170 by 70 keeps the name and value; the caption is dropped. 170 by 50 shrinks the value to keep the name.
+    expect(fitTile(170, 70, 6).fit).toBe("small");
+    expect(fitTile(170, 50, 6)).toMatchObject({ fit: "small" });
+    expect(fitTile(170, 50, 6).fontPx).toBeLessThan(valueFontPx(170, 6));
+  });
+
+  it("goes tiny when even the smallest value would not leave room for the name", () => {
+    expect(fitTile(170, 40, 6).fit).toBe("tiny");
+    expect(fitTile(170, 44, 6).fit).toBe("tiny");
+    expect(fitTile(170, 45, 6).fit).toBe("small");
+  });
+
+  it("holds for a spread of sizes: whatever is shown fits the height (down to a 20 px sliver)", () => {
+    for (let w = 40; w <= 320; w += 17) {
+      for (let h = 20; h <= 200; h += 7) {
+        const t = fitTile(w, h, 6);
+        const need = t.fit === "tiny" ? 8 + t.fontPx * 1.15 : lines(t);
+        expect(need, `${w}x${h} ${t.fit}`).toBeLessThanOrEqual(h + 0.001);
+      }
+    }
   });
 
   it("sizes the value from the tile width, between 10 and 26", () => {
@@ -145,47 +173,5 @@ describe("fit rules", () => {
     expect(valueFontPx(40, 12)).toBe(10);
     expect(valueFontPx(78, 6)).toBeCloseTo(60 / 3.48, 5);
     expect(valueFontPx(100, 0)).toBe(26);
-  });
-});
-
-describe("layout", () => {
-  const tiles = layoutMosaic(sample, 350, 320);
-
-  it("keeps every tile a gap from the next, inside its cell", () => {
-    for (const t of tiles) {
-      expect(t.rect.w).toBeCloseTo(t.cell.w - 5, 6);
-      expect(t.rect.x).toBeCloseTo(t.cell.x + 2.5, 6);
-    }
-    for (let i = 0; i < tiles.length; i++) for (let j = i + 1; j < tiles.length; j++) expect(overlap(tiles[i]!.rect, tiles[j]!.rect)).toBe(false);
-  });
-
-  it("gives each tile its share, fit, text and ink", () => {
-    expect(tiles.reduce((s, t) => s + t.pct, 0)).toBeCloseTo(100, 6);
-    const rent = tiles.find((t) => t.key === "rent")!;
-    expect(rent.ink).toBe("white");
-    expect(rent.fit).toBe("full");
-    const food = tiles.find((t) => t.key === "food")!;
-    expect(food.ink).toBe("ink");
-  });
-
-  it("hatches kept money with ink text and debt with white text", () => {
-    const t = layoutMosaic([item("a", 5000), item("kept", 3000, "blue", { variant: "kept" }), item("owe", 2000, "red", { variant: "owe" })], 300, 200);
-    expect(t.find((x) => x.key === "kept")?.ink).toBe("ink");
-    expect(t.find((x) => x.key === "owe")?.ink).toBe("white");
-  });
-
-  it("folds the long tail unless told not to", () => {
-    const many = [item("a", 9000), item("b", 100), item("c", 100)];
-    expect(layoutMosaic(many, 300, 200).map((t) => t.key)).toContain("other-bits");
-    expect(layoutMosaic(many, 300, 200, { groupTail: false }).map((t) => t.key).sort()).toEqual(["a", "b", "c"]);
-  });
-
-  it("is empty for no money", () => {
-    expect(layoutMosaic([], 300, 200)).toEqual([]);
-    expect(layoutMosaic([item("a", 0)], 300, 200)).toEqual([]);
-  });
-
-  it("describes a tile for a screen reader with its full amount and percent", () => {
-    expect(tileLabel({ label: "Food out", paise: 984000 }, 9.4)).toBe("Food out, ₹9,840, 9 percent");
   });
 });

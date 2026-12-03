@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { CommitmentsView } from "../api";
-import { rupees, rupeesCompact, shortDate } from "../format";
+import { rupeesCompact, shortDate } from "../format";
 import { buildWeekStrip, type WeekStripDay } from "../homeModel";
 import { Link } from "../router";
-import { Card, Sheet } from "./ui";
+import { Amount, Card, Sheet } from "./ui";
 
 /**
  * Before salary week strip (design system §5.10): 7 day cells starting today.
@@ -55,9 +55,7 @@ export function WeekStrip({ commitments, today }: { commitments: CommitmentsView
       <p className="mt-3 text-sm text-soft">
         {freePositive ? "Free after " : "Short by "}
         {freePositive ? `${lastDay?.weekday ?? "week"}: ` : ""}
-        <strong className={`amt font-bold ${freePositive ? "text-ink" : "text-bad"}`}>
-          {rupees(Math.abs(commitments.freeToSpendPaise))}
-        </strong>
+        <Amount paise={Math.abs(commitments.freeToSpendPaise)} className={`font-bold ${freePositive ? "text-ink" : "text-bad"}`} />
       </p>
 
       {selected && (
@@ -77,7 +75,7 @@ export function WeekStrip({ commitments, today }: { commitments: CommitmentsView
                       {item.accountName ? ` · ${item.accountName}` : ""}
                     </p>
                   </div>
-                  <span className="amt shrink-0 font-bold text-accent">{rupees(item.amountPaise)}</span>
+                  <Amount paise={item.amountPaise} className="shrink-0 font-bold text-accent" />
                 </li>
               ))}
             </ul>

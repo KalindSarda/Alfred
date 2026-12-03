@@ -3,7 +3,8 @@
  * folded into "Other bits", rules for how much a tile of a given size may show, and the text colour that each fill needs.
  * Pure functions only, so they are tested without a screen. `components/Mosaic.tsx` draws what these decide.
  */
-import { formatRupees, formatRupeesCompact } from "../../src/domain/money";
+import { formatRupees } from "../../src/domain/money";
+import { glance } from "./format";
 
 /** The twelve data colours (index.css, `--d-*`). Each fill has one text colour that is readable on it. */
 export type DataColor = "blue" | "indigo" | "purple" | "pink" | "red" | "orange" | "yellow" | "green" | "mint" | "teal" | "gray" | "brown";
@@ -251,12 +252,15 @@ export function groupLongTail(items: readonly MosaicItem[], share = TAIL_SHARE, 
 
 export type Fit = "full" | "small" | "tiny";
 
-/** What a tile may show: under 92 by 64 px is small (name and value), under 58 by 40 is tiny (value only, no tap). */
-export function fitOf(w: number, h: number): Fit {
-  if (w < 58 || h < 40) return "tiny";
-  if (w < 92 || h < 64) return "small";
-  return "full";
-}
+/** The lines inside a tile, in px: padding 8 + 8, the name, the value (its font size times VALUE_LINE) and the caption. */
+export const TILE_PAD = 16;
+export const NAME_LINE = 17;
+export const CAPTION_LINE = 15;
+export const VALUE_LINE = 1.15;
+/** Under this width a tile shows its value only. */
+export const TINY_WIDTH = 58;
+/** A caption also needs room across the tile. */
+export const CAPTION_WIDTH = 92;
 
 export const VALUE_MIN_PX = 10;
 export const VALUE_MAX_PX = 26;
@@ -265,6 +269,23 @@ export const VALUE_MAX_PX = 26;
 export function valueFontPx(tileWidth: number, chars: number): number {
   if (chars <= 0) return VALUE_MAX_PX;
   return Math.min(VALUE_MAX_PX, Math.max(VALUE_MIN_PX, (tileWidth - 18) / (chars * 0.58)));
+}
+
+/**
+ * What a tile may show, worked out from its real height and the value's font size so the lines never overlap:
+ * 1. full (name, value and caption) when the height is at least padding + name + value x 1.15 + caption;
+ * 2. otherwise drop the caption (small: name and value);
+ * 3. otherwise shrink the value, down to 10 px, to keep the name;
+ * 4. otherwise tiny: the value alone, sized to the height, with no name.
+ */
+export function fitTile(w: number, h: number, chars: number): { fit: Fit; fontPx: number } {
+  const ideal = valueFontPx(w, chars);
+  if (w < TINY_WIDTH) return { fit: "tiny", fontPx: Math.min(ideal, Math.max(VALUE_MIN_PX, (h - 8) / VALUE_LINE)) };
+  if (w >= CAPTION_WIDTH && h >= TILE_PAD + NAME_LINE + ideal * VALUE_LINE + CAPTION_LINE) return { fit: "full", fontPx: ideal };
+  if (h >= TILE_PAD + NAME_LINE + ideal * VALUE_LINE) return { fit: "small", fontPx: ideal };
+  const shrunk = (h - TILE_PAD - NAME_LINE) / VALUE_LINE;
+  if (shrunk >= VALUE_MIN_PX) return { fit: "small", fontPx: shrunk };
+  return { fit: "tiny", fontPx: Math.min(ideal, Math.max(VALUE_MIN_PX, (h - 8) / VALUE_LINE)) };
 }
 
 export interface Tile {
@@ -298,7 +319,7 @@ export function layoutMosaic(items: readonly MosaicItem[], width: number, height
   return cells.map((cell) => {
     const item = byKey.get(cell.key) as MosaicItem;
     const rect: Box = { x: cell.x + half, y: cell.y + half, w: Math.max(0, cell.w - gap), h: Math.max(0, cell.h - gap) };
-    const text = formatRupeesCompact(item.paise);
+    const text = glance(item.paise);
     const shade = shadeOf(item.color, item.shade ?? 0, surface);
     const variant = item.variant ?? "plain";
     return {
@@ -307,9 +328,8 @@ export function layoutMosaic(items: readonly MosaicItem[], width: number, height
       pct: total > 0 ? (item.paise / total) * 100 : 0,
       cell: { x: cell.x, y: cell.y, w: cell.w, h: cell.h },
       rect,
-      fit: fitOf(rect.w, rect.h),
+      ...fitTile(rect.w, rect.h, text.length),
       text,
-      fontPx: valueFontPx(rect.w, text.length),
       // Debt is hatched red with white text; kept money is hatched grey-blue with ink.
       ink: variant === "owe" ? "white" : variant === "kept" ? "ink" : shade.ink,
       css: shade.css,

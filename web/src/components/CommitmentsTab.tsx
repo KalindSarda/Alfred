@@ -1,11 +1,11 @@
 import { buildTimelineRows } from "../commitmentsAndInvestmentsModel";
-import { rupees, rupeesCompact, shortDate } from "../format";
+import { dayLabel, rupeesCompact, shortDate } from "../format";
 import { useCommitments } from "../queries";
 import { BlockedFunds } from "./BlockedFunds";
 import { EmiPlans } from "./EmiPlans";
 import { LentBorrowed } from "./LentBorrowed";
 import { Loans } from "./Loans";
-import { Card, Spinner } from "./ui";
+import { Amount, Card, Spinner } from "./ui";
 
 const SOURCE_DOT: Record<string, string> = {
   recurring: "bg-d-purple",
@@ -37,14 +37,14 @@ function UntilSalaryCard() {
           <div className="space-y-1">
             <p className="text-sm font-semibold text-ink">Nothing scheduled before {shortDate(data.until)}.</p>
             <p className="text-xs text-soft">
-              Free to spend: <span className="amt font-bold text-ink">{rupees(data.freeToSpendPaise)}</span>
+              Free to spend: <Amount paise={data.freeToSpendPaise} className="font-bold text-ink" />
             </p>
           </div>
         ) : (
           <div className="space-y-2">
             <div className="flex items-center justify-between border-b border-line pb-2 text-xs text-soft">
               <span>Safe to spend now</span>
-              <span className="amt font-bold text-ink">{rupees(data.safeToSpendPaise)}</span>
+              <Amount paise={data.safeToSpendPaise} className="font-bold text-ink" />
             </div>
 
             <ul className="divide-y divide-line/60">
@@ -56,7 +56,7 @@ function UntilSalaryCard() {
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="w-12 shrink-0 text-xs font-medium text-soft">{shortDate(r.item.date)}</span>
+                    <span className="w-14 shrink-0 text-xs font-medium text-soft">{dayLabel(r.item.date)}</span>
                     <span
                       aria-hidden="true"
                       className={`size-2.5 shrink-0 rounded-full ${r.shortfall ? "bg-d-red" : (SOURCE_DOT[r.item.source] ?? "bg-d-blue")}`}
@@ -68,9 +68,9 @@ function UntilSalaryCard() {
                       </p>
                     </div>
                   </div>
-                  <span className={`amt shrink-0 text-sm font-bold tabular-nums ${r.shortfall ? "text-bad" : "text-ink"}`}>
+                  <span className={`shrink-0 text-sm font-bold tabular-nums ${r.shortfall ? "text-bad" : "text-ink"}`}>
                     {r.shortfall ? "−" : ""}
-                    {rupees(Math.abs(r.runningPaise))}
+                    <Amount paise={Math.abs(r.runningPaise)} />
                   </span>
                 </li>
               ))}

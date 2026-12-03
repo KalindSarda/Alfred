@@ -1,5 +1,5 @@
 import { addDays, parseIstDate } from "../../src/domain/dates";
-import { formatRupeesCompact } from "../../src/domain/money";
+import { glance } from "./format";
 import type { Cashflow, CashflowRow, Commitment, DailySpendDay } from "./api";
 import type { DataColor, MosaicItem } from "./mosaic";
 
@@ -157,10 +157,10 @@ export function buildWaterfallSteps(cashflow: Cashflow): { steps: WaterfallStep[
   const maxPaise = Math.max(1, income, cashflow.expensePaise);
   const summary =
     income > 0
-      ? `Came in ${formatRupeesCompact(income)}, spent ${formatRupeesCompact(cashflow.expensePaise)}, ${
-          cashflow.surplusPaise >= 0 ? `kept ${formatRupeesCompact(cashflow.surplusPaise)}` : `short by ${formatRupeesCompact(-cashflow.surplusPaise)}`
+      ? `Came in ${glance(income)}, spent ${glance(cashflow.expensePaise)}, ${
+          cashflow.surplusPaise >= 0 ? `kept ${glance(cashflow.surplusPaise)}` : `short by ${glance(-cashflow.surplusPaise)}`
         }.`
-      : `Spent ${formatRupeesCompact(cashflow.expensePaise)} this month.`;
+      : `Spent ${glance(cashflow.expensePaise)} this month.`;
 
   return { steps, maxPaise, summary };
 }

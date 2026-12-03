@@ -1,6 +1,7 @@
-import { type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type CloseState, closesOnBackdrop, isEntryElement, SWIPE_DISTANCE, swipeOutcome } from "../sheetRules";
-import { caretAfter, formatAmountInput, formatRupees, formatRupeesCompact } from "../../../src/domain/money";
+import { caretAfter, formatAmountInput, formatRupees } from "../../../src/domain/money";
+import { glance } from "../format";
 
 export const inputClass =
   "w-full rounded-xl border border-line bg-card px-3 py-3 text-base text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
@@ -380,18 +381,58 @@ export function Icon({ name, className = "size-6" }: { name: keyof typeof icons;
 }
 
 /**
- * A rupee figure for a glance: ₹45,000 as it is, then "₹1.5 L" and "₹7.23 Cr". The exact figure is the tooltip and what a
- * screen reader reads; the detail views show it in full.
+ * A rupee figure for a glance: "₹74.5K", "₹1.5L". Tapping or clicking it (or Enter or Space) swaps it for the exact figure and
+ * back; on desktop the exact figure is also the hover title, and a screen reader always hears it. A figure that is already
+ * exact (₹649) is plain text. It carries `.amt`, so hide-amounts blurs it. Do not use it inside a button or a link: a tile or row
+ * that opens something shows `glance()` as text, and the exact figure is in what it opens.
  */
-export function Amount({ paise, className }: { paise: number; className?: string }) {
+export function Amount({ paise, className = "" }: { paise: number; className?: string }) {
+  const [exact, setExact] = useState(false);
   const full = formatRupees(paise);
-  const compact = formatRupeesCompact(paise);
-  if (compact === full) return <span className={className}>{full}</span>;
+  const short = glance(paise);
+  if (short === full) return <span className={`amt ${className}`}>{full}</span>;
+  const toggle = () => setExact((v) => !v);
   return (
-    <span className={className} title={full}>
-      <span aria-hidden="true">{compact}</span>
-      <span className="sr-only">{full}</span>
+    <span
+      role="button"
+      tabIndex={0}
+      title={full}
+      aria-label={full}
+      aria-pressed={exact}
+      className={`amt cursor-pointer ${className}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        toggle();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          toggle();
+        }
+      }}
+    >
+      {exact ? full : short}
     </span>
+  );
+}
+
+/**
+ * An on/off switch (v6 style) over a real checkbox with role="switch", so keyboards, screen readers and form behaviour are the
+ * browser's own. Off is a grey track with a 2 px border (3 to 1 or better against the page); on is the accent fill.
+ */
+export function Toggle({ label, checked, onChange, className = "" }: { label: ReactNode; checked: boolean; onChange: (checked: boolean) => void; className?: string }) {
+  return (
+    <label className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-medium text-ink ${className}`}>
+      <span>{label}</span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="relative h-[31px] w-[51px] shrink-0 cursor-pointer appearance-none rounded-full border-2 border-soft bg-field transition-colors checked:border-accent-fill checked:bg-accent-fill after:absolute after:top-px after:left-px after:size-[23px] after:rounded-full after:bg-soft after:transition-transform after:content-[''] checked:after:translate-x-5 checked:after:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:after:transition-none"
+      />
+    </label>
   );
 }
 

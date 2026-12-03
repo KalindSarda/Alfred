@@ -10,8 +10,8 @@ import { CommitmentsTab } from "../components/CommitmentsTab";
 import { InvestmentsTab } from "../components/InvestmentsTab";
 import { Mosaic } from "../components/Mosaic";
 import { SpendByAccount } from "../components/SpendByAccount";
-import { Button, Card, Empty, Sheet, Spinner } from "../components/ui";
-import { rupees, rupeesCompact } from "../format";
+import { Amount, Button, Card, Empty, Sheet, Spinner, Toggle } from "../components/ui";
+import { rupeesCompact } from "../format";
 import { useAccounts, useBalanceOverview, useInvestmentTrend, useLoans, useNetWorthTrend } from "../queries";
 import { useHideAmounts } from "../hideAmounts";
 import { replaceSearch, useSearch } from "../router";
@@ -71,8 +71,8 @@ function HeaderSpark({
           <circle cx={x(invPoints.length - 1)} cy={y(last.worthPaise)} r={3.5} className="fill-brand" />
         </svg>
         <p className="mt-1 text-xs text-soft">
-          Worth <span className="amt font-semibold text-ink">{rupeesCompact(last.worthPaise)}</span> · put in{" "}
-          <span className="amt font-semibold text-ink">{rupeesCompact(last.putInPaise)}</span> (dashed)
+          Worth <Amount paise={last.worthPaise} className="font-semibold text-ink" /> · put in{" "}
+          <Amount paise={last.putInPaise} className="font-semibold text-ink" /> (dashed)
         </p>
       </div>
     );
@@ -150,10 +150,10 @@ export function Accounts() {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-soft">Net worth</p>
-            <p className="font-display amt text-3xl font-extrabold tracking-tight sm:text-[40px] sm:leading-[1.08]">{rupees(overview.data.netWorthPaise)}</p>
+            <p className="font-display text-3xl font-extrabold tracking-tight sm:text-[40px] sm:leading-[1.08]"><Amount paise={overview.data.netWorthPaise} /></p>
             <p className="mt-1 text-xs text-soft">
-              Own <span className="amt font-semibold text-ink">{rupeesCompact(ownPaise)}</span>
-              {" · "}Owe <span className="amt font-semibold text-ink">{rupeesCompact(owePaise)}</span>
+              Own <Amount paise={ownPaise} className="font-semibold text-ink" />
+              {" · "}Owe <Amount paise={owePaise} className="font-semibold text-ink" />
               {netPct !== null && (
                 <>
                   {" · "}
@@ -260,9 +260,9 @@ export function Accounts() {
                 })()}
 
                 <p className="text-xs text-soft">
-                  You own <strong className="amt text-ink">{rupees(overview.data.totalInBanksPaise)}</strong> in banks and owe{" "}
-                  <strong className="amt text-ink">{rupees(overview.data.cardsOwedPaise)}</strong> on cards. Safe to spend{" "}
-                  <strong className="amt text-ink">{rupees(overview.data.safeToSpendPaise)}</strong>.
+                  You own <Amount paise={overview.data.totalInBanksPaise} className="font-bold text-ink" /> in banks and owe{" "}
+                  <Amount paise={overview.data.cardsOwedPaise} className="font-bold text-ink" /> on cards. Safe to spend{" "}
+                  <Amount paise={overview.data.safeToSpendPaise} className="font-bold text-ink" />.
                 </p>
               </section>
             )}
@@ -374,10 +374,7 @@ export function Accounts() {
       })()}
 
       {view === "accounts" && (
-        <label className="flex min-h-11 items-center gap-3 text-sm text-soft">
-          <input type="checkbox" className="size-5 accent-brand" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
-          Show archived accounts
-        </label>
+        <Toggle label="Show archived accounts" checked={showArchived} onChange={setShowArchived} className="text-soft" />
       )}
 
       {checkingStatement && <StatementCheckSheet cards={cards.filter((c): c is CardAccount => c.kind === "card" && !c.archived)} onClose={() => setCheckingStatement(false)} />}

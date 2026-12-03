@@ -7,7 +7,7 @@ import { Investments } from "./Investments";
 import { Mosaic } from "./Mosaic";
 import { Orb } from "./Orb";
 import { RefreshPrices } from "./PriceSheets";
-import { Button, Card, Chevron, Sheet } from "./ui";
+import { Amount, Button, Card, Chevron, Sheet } from "./ui";
 
 /** Money > Investments tab: Broker/kind mosaic + right sidebar (Broker accounts & Add investment above Prices strip) + holdings list below. */
 export function InvestmentsTab() {
@@ -38,7 +38,7 @@ export function InvestmentsTab() {
             <>
               <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-soft">
                 <span>
-                  Investments <strong className="amt text-ink">{rupeesCompact(mosaic.totalPaise)}</strong>
+                  Investments <Amount paise={mosaic.totalPaise} className="text-ink" />
                 </span>
                 <span>
                   gain{" "}
