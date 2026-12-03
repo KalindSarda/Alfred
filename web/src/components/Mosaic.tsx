@@ -124,7 +124,16 @@ export function Mosaic({
               <span className="amt font-extrabold" style={{ fontSize: t.fontPx }}>
                 {t.text}
               </span>
-              {t.fit === "full" && <span className="truncate text-[11.5px] font-bold opacity-80">{t.item.sub ?? `${Math.round(t.pct)}%`}</span>}
+              {t.fit === "full" &&
+                (t.item.subTone === "over" ? (
+                  <span
+                    className={`w-fit max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                      t.ink === "white" ? "bg-[var(--on-fill-white)] text-[var(--on-fill-ink)]" : "bg-[var(--on-fill-ink)] text-[var(--on-fill-white)]"
+                    }`}
+                  >{t.item.sub}</span>
+                ) : (
+                  <span className="truncate text-[11.5px] font-bold opacity-80">{t.item.sub ?? `${Math.round(t.pct)}%`}</span>
+                ))}
             </span>
           );
           // A tiny tile only shows its value and cannot be tapped; the hidden list below still names it.

@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type Allowance, type CommitmentsView, type DailySpendDay } from "../api";
 import { emptyFilters } from "../filters";
-import { rupees, rupeesCompact, shortDate } from "../format";
+import { glance, rupees, rupeesCompact, shortDate } from "../format";
 import { heatmapOpacity, heatmapSummary, twoWeekHeatmapRange } from "../homeModel";
 import { useDailySpending, useRefreshMoney, useTransactions } from "../queries";
 import { useToast } from "./toast";
-import { Amount, Card, Sheet, Spinner } from "./ui";
+import { Amount, Sheet, Spinner } from "./ui";
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -32,6 +32,46 @@ function useNumberRoll(target: number): number {
     return () => cancelAnimationFrame(raf);
   }, [target]);
   return shown;
+}
+
+/**
+ * The hero figure. A tap falls through to the hero (switches the view); holding it for half a second shows the exact figure
+ * and back. The exact figure is also the title and the accessible name.
+ */
+function HeroFigure({ paise }: { paise: number }) {
+  const [exact, setExact] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  const held = useRef(false);
+  const full = rupees(paise);
+  const short = glance(paise);
+  const cancel = () => window.clearTimeout(timer.current);
+  return (
+    <span
+      title={full}
+      aria-label={full}
+      className="amt"
+      onPointerDown={() => {
+        held.current = false;
+        cancel();
+        timer.current = window.setTimeout(() => {
+          held.current = true;
+          setExact((v) => !v);
+        }, 500);
+      }}
+      onPointerUp={cancel}
+      onPointerLeave={cancel}
+      onPointerCancel={cancel}
+      onClickCapture={(e) => {
+        // The click that ends a long press must not switch the view.
+        if (held.current) {
+          e.stopPropagation();
+          held.current = false;
+        }
+      }}
+    >
+      {exact ? full : short}
+    </span>
+  );
 }
 
 const HEATMAP_HEADERS = ["M", "T", "W", "T", "F", "S", "S"] as const;
@@ -105,88 +145,94 @@ export function HomeHero({
   const days = daily.data?.days ?? [];
   const maxSpend = Math.max(0, ...days.map((d) => d.spendPaise));
 
+  const flip = () => setView((v) => (v === "free" ? "week" : "free"));
+  const week = allowance?.week ?? null;
+  const streak = allowance?.streak.current ?? 0;
+
   return (
-    <Card pad="p-5 md:p-6">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-bold tracking-wide text-soft uppercase">
-          {view === "free" ? "Free to spend" : "This week"}
+    <section className="px-1">
+      {/* The whole hero switches view on tap; holding the figure shows the exact amount. */}
+      <div className="cursor-pointer select-none" onClick={flip}>
+        <p className="text-sm font-semibold text-soft">
+          {view === "free" ? `Free to spend until ${shortDate(commitments.until)}` : "Left in this week's allowance"}
         </p>
 
-        <div className="inline-flex shrink-0 rounded-xl bg-chip p-1" role="group" aria-label="Hero view">
-          <button
-            type="button"
-            onClick={() => setView("free")}
-            aria-pressed={view === "free"}
-            className={`min-h-9 rounded-lg px-2.5 text-xs font-bold transition-colors ${
-              view === "free" ? "bg-brand text-white" : "text-soft hover:text-ink"
-            }`}
-          >
-            Free
-          </button>
-          <button
-            type="button"
-            onClick={() => setView("week")}
-            aria-pressed={view === "week"}
-            className={`min-h-9 rounded-lg px-2.5 text-xs font-bold transition-colors ${
-              view === "week" ? "bg-brand text-white" : "text-soft hover:text-ink"
-            }`}
-          >
-            Week
-          </button>
+        <p
+          aria-live="polite"
+          className={`font-display mt-1 whitespace-nowrap text-[52px] leading-[1.02] font-extrabold tracking-tight md:text-[68px] ${
+            displayPaise < 0 ? "text-bad" : "text-ink"
+          }`}
+        >
+          <HeroFigure paise={displayPaise} />
+        </p>
+
+        {view === "free" ? (
+          <p className="mt-2 text-sm text-soft">
+            {commitments.commitmentsPaise > 0 ? (
+              <>
+                {"after "}
+                <Amount paise={commitments.commitmentsPaise} className="font-semibold text-ink" />
+                {commitments.basis === "salary" ? " that leaves before salary" : " that leaves before month end"}
+              </>
+            ) : (
+              "no unpaid bills due before then"
+            )}
+          </p>
+        ) : (
+          <p className="mt-2 text-sm text-soft">
+            {week ? (
+              <>
+                <Amount paise={week.spentPaise} className="font-semibold text-ink" />
+                {" of "}
+                <Amount paise={week.budgetPaise} className="font-semibold text-ink" />
+                {" used"}
+              </>
+            ) : (
+              "No weekly allowance yet"
+            )}
+            {` · ${streak}-day no-spend streak`}
+            {allowance?.pace && (
+              <>
+                {" · "}
+                {allowance.pace.aheadPaise >= 0
+                  ? `${rupeesCompact(allowance.pace.aheadPaise)} under pace`
+                  : `${rupeesCompact(-allowance.pace.aheadPaise)} ahead of pace`}
+              </>
+            )}
+          </p>
+        )}
+
+        <div className="mt-3 flex items-center gap-1.5" role="group" aria-label="Hero view">
+          {(["free", "week"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-label={v === "free" ? "Free to spend" : "This week's allowance"}
+              aria-pressed={view === v}
+              onClick={(e) => {
+                e.stopPropagation();
+                setView(v);
+              }}
+              className="flex h-6 items-center"
+            >
+              <span className={`block h-1.5 rounded-full transition-all ${view === v ? "w-[18px] bg-accent" : "w-1.5 bg-line-strong"}`} />
+            </button>
+          ))}
         </div>
       </div>
 
-      <p
-        aria-live="polite"
-        className={`font-display mt-1.5 whitespace-nowrap text-[36px] leading-[1.05] font-extrabold tracking-tight sm:text-[42px] lg:text-[50px] ${
-          displayPaise < 0 ? "text-bad" : "text-ink"
-        }`}
-      >
-        <Amount paise={displayPaise} />
-      </p>
-
-      {view === "free" ? (
-        <p className="mt-2.5 text-sm text-soft">
-          {commitments.basis === "salary" ? `Until salary (${shortDate(commitments.until)})` : `Until ${shortDate(commitments.until)}`}
-          {commitments.commitmentsPaise > 0 ? (
-            <>
-              {" · after "}
-              <Amount paise={commitments.commitmentsPaise} className="font-semibold text-ink" />
-              {" due"}
-            </>
-          ) : (
-            " · no unpaid bills due before then"
+      {view === "week" && (
+        <div className="mt-4 space-y-3">
+          {!allowance?.nothingToday && (
+            <button
+              type="button"
+              disabled={busyNothing}
+              onClick={markNothing}
+              className="min-h-9 rounded-xl bg-chip px-3 text-xs font-bold text-accent hover:bg-field disabled:opacity-50"
+            >
+              {busyNothing ? "Saving…" : "Nothing today"}
+            </button>
           )}
-        </p>
-      ) : (
-        <div className="mt-4 space-y-3 border-t border-line pt-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-sm">
-              <span className="font-bold text-ink">
-                {allowance?.streak.current ?? 0}d
-              </span>{" "}
-              <span className="text-soft">no-spend streak</span>
-              {allowance?.pace && (
-                <span className="text-soft">
-                  {" · "}
-                  {allowance.pace.aheadPaise >= 0
-                    ? `${rupeesCompact(allowance.pace.aheadPaise)} under pace`
-                    : `${rupeesCompact(-allowance.pace.aheadPaise)} ahead of pace`}
-                </span>
-              )}
-            </div>
-            {!allowance?.nothingToday && (
-              <button
-                type="button"
-                disabled={busyNothing}
-                onClick={markNothing}
-                className="min-h-9 rounded-xl bg-chip px-3 text-xs font-bold text-accent hover:bg-field disabled:opacity-50"
-              >
-                {busyNothing ? "Saving…" : "Nothing today"}
-              </button>
-            )}
-          </div>
-
           {days.length > 0 && (
             <div>
               <div className="mb-1 grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-soft" aria-hidden="true">
@@ -226,6 +272,6 @@ export function HomeHero({
       )}
 
       {selectedDay && <DayExpensesSheet day={selectedDay} onClose={() => setSelectedDay(null)} />}
-    </Card>
+    </section>
   );
 }

@@ -10,8 +10,8 @@ import { WeekStrip } from "../components/WeekStrip";
 import { Amount, Button, Card, Empty, Spinner } from "../components/ui";
 import { longDate, shortDate, today } from "../format";
 import { useHideAmounts } from "../hideAmounts";
-import { buildInMosaicItems, buildOutMosaicItems, type HomeMosaicItem } from "../homeModel";
-import { useAccounts, useAllowance, useBriefing, useCashflow, useCommitments, useDrafts } from "../queries";
+import { buildInMosaicItems, buildOutMosaicItems, needsSentence, type HomeMosaicItem } from "../homeModel";
+import { useAccounts, useAllowance, useBriefing, useBudgets, useCashflow, useCommitments, useDrafts } from "../queries";
 import { Link } from "../router";
 import { useWide } from "../useWide";
 
@@ -45,6 +45,7 @@ export function Home() {
   const allowance = useAllowance();
   const cashflow = useCashflow(period, "category");
   const drafts = useDrafts();
+  const budgets = useBudgets();
 
   if (accounts.isPending || briefing.isPending) return <Spinner />;
   if (accounts.isError || briefing.isError) {
@@ -62,13 +63,9 @@ export function Home() {
       <div className="flex min-w-0 items-center gap-3.5">
         <Orb size={64} state={ORB_MOMENTS.calm.state} speed={ORB_MOMENTS.calm.speed} label="Alfred" className="shrink-0" />
         <div className="min-w-0">
-          <h1 className="font-display truncate text-[21px] leading-tight font-extrabold md:text-[28px]">{b.greeting}</h1>
+          <h1 className="font-display truncate text-[21px] leading-tight font-extrabold md:text-[28px]">{b.greeting.replace(/\.$/, "")}</h1>
           <p className="mt-0.5 text-sm text-soft">
-            {needsCount === 0
-              ? "All is in order. Nothing needs you."
-              : needsCount === 1
-                ? "All is in order. 1 thing needs you."
-                : `All is in order. ${needsCount} things need you.`}
+            All is in order. {needsSentence(needsCount)}
           </p>
           <p className="mt-0.5 text-xs font-semibold text-soft">{longDate(todayDate)}</p>
         </div>
@@ -112,39 +109,24 @@ export function Home() {
   }
 
   const cf = cashflow.data;
-  const outItems = cf ? buildOutMosaicItems(cf) : [];
+  const outItems = cf ? buildOutMosaicItems(cf, budgets.data?.items ?? []) : [];
   const inItems = cf ? buildInMosaicItems(cf) : [];
   const activeItems = monthTab === "out" ? outItems : inItems;
 
   const monthCard = (
-    <Card pad="p-5">
+    <section>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-lg font-extrabold">{monthName}</h2>
           {cf && (
-            <p className="text-xs font-semibold text-soft">
-              {monthTab === "out" && (
+            <p className="text-sm text-soft">
+              {cf.incomePaise > 0 && (
                 <>
-                  Spent <Amount paise={cf.expensePaise} className="text-ink" />
-                  {cf.incomePaise > 0 && (
-                    <>
-                      {" of "}
-                      <Amount paise={cf.incomePaise} className="text-ink" />
-                    </>
-                  )}
+                  <Amount paise={cf.incomePaise} className="font-semibold text-ink" /> came in ·{" "}
                 </>
               )}
-              {monthTab === "in" && (
-                <>
-                  Came in <Amount paise={cf.incomePaise} className="text-good" />
-                </>
-              )}
-              {monthTab === "flow" && (
-                <>
-                  In <Amount paise={cf.incomePaise} className="text-ink" /> · Out{" "}
-                  <Amount paise={cf.expensePaise} className="text-ink" />
-                </>
-              )}
+              <Amount paise={cf.expensePaise} className="font-semibold text-ink" /> went out
+              {cf.incomePaise > 0 && cf.surplusPaise > 0 && ` · kept ${Math.round((cf.surplusPaise / cf.incomePaise) * 100)}%`}
             </p>
           )}
         </div>
@@ -185,7 +167,15 @@ export function Home() {
           }}
         />
       )}
-    </Card>
+
+      {monthTab === "out" && activeItems.length > 0 && (
+        <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-xs text-soft">
+          Sized by what came in.
+          <span aria-hidden="true" className="mosaic-kept inline-block size-3 rounded-[3px]" />
+          Hatched tiles are money you kept.
+        </p>
+      )}
+    </section>
   );
 
   return (

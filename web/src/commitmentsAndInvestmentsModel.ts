@@ -137,6 +137,7 @@ export function buildInvestmentMosaic(
     }))
     .sort((a, b) => b.totalPaise - a.totalPaise);
 
+  const allPaise = sortedGroups.reduce((sum, g) => sum + g.totalPaise, 0);
   const items: MosaicItem[] = sortedGroups.map((g, idx) => {
     const color = g.savedColor ?? defaultInvestmentColor(g.hint) ?? BROKER_PALETTE[idx % BROKER_PALETTE.length]!;
     const children: MosaicItem[] = [...g.holdings]
@@ -158,7 +159,7 @@ export function buildInvestmentMosaic(
     return {
       key: `broker:${g.key}`,
       label: g.name,
-      sub: `${g.holdings.length} ${g.holdings.length === 1 ? "holding" : "holdings"} · ${rupeesCompact(g.totalPaise)}`,
+      sub: `${allPaise > 0 ? Math.round((g.totalPaise / allPaise) * 100) : 0}%`,
       paise: g.totalPaise,
       color,
       children,
