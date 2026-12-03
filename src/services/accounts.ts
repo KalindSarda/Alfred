@@ -18,6 +18,7 @@ export interface BankAccountDto {
   kind: "bank";
   name: string;
   last4: string | null;
+  color: string | null;
   openingBalancePaise: number;
   countsTowardSafeToSpend: boolean;
   /** Part of the emergency fund. */
@@ -37,6 +38,7 @@ export interface CardAccountDto {
   kind: "card";
   name: string;
   last4: string | null;
+  color: string | null;
   creditLimitPaise: number;
   statementDay: number;
   dueDay: number;
@@ -64,6 +66,7 @@ export function toAccountDto(account: AccountWithFigures, entryCount = 0): Accou
       kind: "bank",
       name: account.name,
       last4: account.last4,
+      color: account.color ?? null,
       openingBalancePaise: account.openingBalancePaise,
       countsTowardSafeToSpend: account.countsTowardSafeToSpend,
       isEmergency: account.isEmergency,
@@ -79,6 +82,7 @@ export function toAccountDto(account: AccountWithFigures, entryCount = 0): Accou
     kind: "card",
     name: account.name,
     last4: account.last4,
+    color: account.color ?? null,
     creditLimitPaise: account.creditLimitPaise ?? 0,
     statementDay: account.statementDay ?? 1,
     dueDay: account.dueDay ?? 1,

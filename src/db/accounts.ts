@@ -11,6 +11,7 @@ export type NewAccount =
       kind: "bank";
       name: string;
       last4?: string | null;
+      color?: string | null;
       openingBalancePaise: number;
       countsTowardSafeToSpend?: boolean;
       isEmergency?: boolean;
@@ -19,6 +20,7 @@ export type NewAccount =
       kind: "card";
       name: string;
       last4?: string | null;
+      color?: string | null;
       creditLimitPaise: number;
       statementDay: number;
       dueDay: number;
@@ -39,6 +41,7 @@ export async function insertAccount(
     kind: input.kind,
     name: input.name,
     last4: input.last4 ?? null,
+    color: input.color ?? null,
     ...(input.kind === "bank"
       ? {
           openingBalancePaise: input.openingBalancePaise,
