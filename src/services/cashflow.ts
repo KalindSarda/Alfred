@@ -30,15 +30,18 @@ export interface CashflowDto {
 
 const pct = (amount: number, income: number) => (income > 0 ? Math.round((amount / income) * 1000) / 10 : 0);
 
-function flowConditions(userId: string, range: DateRange) {
-  return and(
+function flowConditions(userId: string, range: DateRange, categoryId?: string) {
+  const base = [
     eq(transactions.userId, userId),
     eq(transactions.status, "confirmed"),
     isNull(transactions.deletedAt),
     inArray(transactions.type, [...FLOW_TYPES]),
     sql`${transactions.txnDate} >= ${range.from}`,
     sql`${transactions.txnDate} <= ${range.to}`,
-  );
+  ];
+  if (categoryId === "none") base.push(isNull(transactions.categoryId));
+  else if (categoryId) base.push(eq(transactions.categoryId, categoryId));
+  return and(...base);
 }
 
 interface RawRow {
@@ -49,14 +52,14 @@ interface RawRow {
   total: number;
 }
 
-async function groupedRows(db: Db, userId: string, range: DateRange, groupBy: GroupBy): Promise<RawRow[]> {
+async function groupedRows(db: Db, userId: string, range: DateRange, groupBy: GroupBy, categoryId?: string): Promise<RawRow[]> {
   const total = sql<number>`SUM(${transactions.amountPaise})`;
   if (groupBy === "category") {
     const rows = await db
       .select({ type: transactions.type, categoryId: transactions.categoryId, name: categories.name, total })
       .from(transactions)
       .leftJoin(categories, eq(categories.id, transactions.categoryId))
-      .where(flowConditions(userId, range))
+      .where(flowConditions(userId, range, categoryId))
       .groupBy(transactions.type, transactions.categoryId)
       .orderBy(desc(total));
     return rows.map((r) => ({
@@ -72,7 +75,7 @@ async function groupedRows(db: Db, userId: string, range: DateRange, groupBy: Gr
   const rows = await db
     .select({ type: transactions.type, key, name: sql<string | null>`MIN(${transactions.merchant})`, total })
     .from(transactions)
-    .where(flowConditions(userId, range))
+    .where(flowConditions(userId, range, categoryId))
     .groupBy(transactions.type, key)
     .orderBy(desc(total));
   return rows.map((r) => ({
@@ -88,10 +91,10 @@ async function groupedRows(db: Db, userId: string, range: DateRange, groupBy: Gr
  * Where income came from and where it went, for the Sankey, the Profit and loss table and the breakdown cards.
  * Only confirmed income and expense count: transfers, bill payments, drafts and deleted rows are excluded.
  */
-export async function getCashflow(db: Db, userId: string, key: PeriodKey, groupBy: GroupBy, today: IstDate): Promise<CashflowDto> {
+export async function getCashflow(db: Db, userId: string, key: PeriodKey, groupBy: GroupBy, today: IstDate, categoryId?: string): Promise<CashflowDto> {
   const { periodStartDay } = await getSettings(db, userId);
   const range = resolvePeriod(key, today, periodStartDay);
-  const rows = await groupedRows(db, userId, range, groupBy);
+  const rows = await groupedRows(db, userId, range, groupBy, categoryId);
 
   const sumOf = (type: "income" | "expense") => rows.filter((r) => r.type === type).reduce((s, r) => s + r.total, 0);
   const incomePaise = sumOf("income");

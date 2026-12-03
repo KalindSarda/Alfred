@@ -124,4 +124,16 @@ describe("GET /api/dashboard/cashflow", () => {
     await other.add({ type: "income", amountPaise: 9_999_00, txnDate: "2026-10-05", accountId: other.bank.id });
     expect((await api("GET", "/api/dashboard/cashflow?period=this_month")).json.incomePaise).toBe(100_000_00);
   });
+
+  it("filters by categoryId (and categoryId=none for uncategorized) when grouping by merchant", async () => {
+    const { api, id } = await seeded();
+    const food = (await api("GET", `/api/dashboard/cashflow?period=this_month&groupBy=merchant&categoryId=${id("Food & Dining")}`)).json;
+    expect(food.expensePaise).toBe(5_000_00);
+    expect(food.expenses).toHaveLength(1);
+    expect(food.expenses[0]).toMatchObject({ key: "swiggy", amountPaise: 5_000_00 });
+
+    const uncat = (await api("GET", "/api/dashboard/cashflow?period=this_month&groupBy=merchant&categoryId=none")).json;
+    expect(uncat.expensePaise).toBe(5_000_00);
+    expect(uncat.expenses[0]).toMatchObject({ name: "Mystery", amountPaise: 5_000_00 });
+  });
 });
