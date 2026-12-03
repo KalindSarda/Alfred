@@ -82,6 +82,8 @@
   --ink: light-dark(#1f2023, #f2f2f7);
   --soft: light-dark(#6c6c70, #9a9aa0);
   --line: light-dark(rgb(60 60 67 / 0.12), rgb(84 84 88 / 0.6));
+  --line-strong: light-dark(rgb(60 60 67 / 0.3), rgb(235 235 245 / 0.3));
+  --accent-soft: light-dark(rgb(0 98 214 / 0.1), rgb(64 156 255 / 0.16));
   --accent: light-dark(#0062d6, #409cff);
   --accent-fill: light-dark(#006ae6, #0062d6);
   --accent-strong: light-dark(#0057bd, #0a6fe8);
@@ -118,6 +120,11 @@
   --d-gray-ink: #1f2023;
   --d-brown: #a2845e;
   --d-brown-ink: #1f2023;
+  /* Segments and pills in the data colours: the fill and the text colour that reads on it (same in both themes). */
+  --wants-fill: var(--d-orange);
+  --wants-ink: var(--d-orange-ink);
+  --good-fill: var(--d-green);
+  --good-fill-ink: var(--d-green-ink);
 
   /* Text on a data-colour fill that is not tied to the theme: a tile keeps its text colour in light and dark. */
   --on-fill-white: #ffffff;
@@ -172,6 +179,12 @@
   --color-soft: var(--soft);
   --color-faint: var(--faint);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-wants-fill: var(--wants-fill);
+  --color-wants-ink: var(--wants-ink);
+  --color-good-fill: var(--good-fill);
+  --color-good-fill-ink: var(--good-fill-ink);
   --color-hover: var(--hover);
   --color-sunk: var(--sunk);
   --color-brand: var(--brand);
