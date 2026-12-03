@@ -6,9 +6,10 @@ import {
   buildWeekStrip,
   categoryColor,
   heatmapOpacity,
+  needsSentence,
   twoWeekHeatmapRange,
 } from "../../web/src/homeModel";
-import type { Cashflow, Commitment } from "../../web/src/api";
+import type { BudgetItem, Cashflow, Commitment } from "../../web/src/api";
 
 const sampleCashflow: Cashflow = {
   period: { key: "cycle", from: "2026-11-01", to: "2026-11-30" },
@@ -46,6 +47,28 @@ describe("homeModel", () => {
 
     const inItems = buildInMosaicItems(sampleCashflow);
     expect(inItems.map((i) => i.label)).toEqual(["Salary", "Interest"]);
+  });
+
+  it("captions tiles: budget share, Over pill, else share of what came in", () => {
+    const budget = (categoryId: string, limitPaise: number): BudgetItem => ({
+      categoryId, categoryName: categoryId, limitPaise, spentPaise: 0, remainingPaise: 0, pct: 0, status: "ok",
+    });
+    const out = buildOutMosaicItems(sampleCashflow, [budget("rent", 25_500_00), budget("food", 9_000_00)]);
+    expect(out.find((x) => x.key === "rent")).toMatchObject({ sub: "98% of budget" });
+    expect(out.find((x) => x.key === "rent")?.subTone).toBeUndefined();
+    expect(out.find((x) => x.key === "food")).toMatchObject({ sub: "Over · 133%", subTone: "over" });
+    expect(out.find((x) => x.key === "groc")?.sub).toBe("10% of what came in");
+    expect(out.find((x) => x.key === "kept")?.sub).toBe("40% of what came in");
+    // no budgets, no income: no caption (the tile falls back to its own percentage)
+    expect(buildOutMosaicItems({ ...sampleCashflow, incomePaise: 0, surplusPaise: 0 }).every((x) => x.sub === undefined)).toBe(true);
+  });
+
+  it("spells the count of things that need you", () => {
+    expect(needsSentence(0)).toBe("Nothing needs you");
+    expect(needsSentence(1)).toBe("One thing needs you");
+    expect(needsSentence(2)).toBe("Two things need you");
+    expect(needsSentence(10)).toBe("Ten things need you");
+    expect(needsSentence(11)).toBe("11 things need you");
   });
 
   it("builds Waterfall steps: Came in -> top 4 + Rest -> Kept", () => {

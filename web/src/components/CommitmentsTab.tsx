@@ -74,6 +74,16 @@ function UntilSalaryCard() {
                   </span>
                 </li>
               ))}
+              {data.basis === "salary" && (
+                <li className="flex items-center gap-3 py-2.5">
+                  <span className="w-14 shrink-0 text-xs font-bold text-good">{dayLabel(data.until)}</span>
+                  <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-d-green" />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-good">Salary</p>
+                    <p className="truncate text-xs text-soft">your month starts again</p>
+                  </div>
+                </li>
+              )}
             </ul>
 
             <p className="border-t border-line pt-2.5 text-xs text-soft">

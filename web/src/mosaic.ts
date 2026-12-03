@@ -158,6 +158,8 @@ export interface MosaicItem {
   color: DataColor;
   /** Optional subtitle shown in place of `%` on full-size tiles. */
   sub?: string;
+  /** "over" draws the caption as a dark pill (a budget that is exceeded). */
+  subTone?: "over";
   /** How a tile is filled: plain colour, hatched grey-blue for money kept, hatched red for debt. */
   variant?: "plain" | "kept" | "owe";
   /** Opens one level down (holdings in a broker). Without children a tap opens the details instead. */

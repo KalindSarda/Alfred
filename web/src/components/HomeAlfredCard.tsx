@@ -24,17 +24,58 @@ function TextWithAmounts({ text }: { text: string }) {
   );
 }
 
+const LABEL = "mb-2 text-[11px] font-extrabold tracking-[.1em] text-accent uppercase";
+
+function ActIcon({ children }: { children: React.ReactNode }) {
+  return (
+    <span aria-hidden="true" className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent">
+      {children}
+    </span>
+  );
+}
+
+/** One "needs you" item: soft-accent circle, the sentence, small buttons under it. */
+function Act({ icon, children, buttons }: { icon: string; children: React.ReactNode; buttons?: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-3">
+      <ActIcon>{icon}</ActIcon>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm leading-snug text-ink">{children}</p>
+        {buttons && <div className="mt-2 flex flex-wrap items-center gap-2">{buttons}</div>}
+      </div>
+    </div>
+  );
+}
+
+const SMALL_GHOST = "inline-flex min-h-9 items-center rounded-lg bg-chip px-3 text-xs font-bold text-soft hover:text-bad disabled:opacity-50";
+const SMALL_PRIMARY = "inline-flex min-h-9 items-center rounded-lg bg-brand px-3 text-xs font-bold text-white hover:bg-brand-strong disabled:opacity-50";
+
 function ActionRow({ line }: { line: BriefingLine }) {
-  return line.to ? (
-    <Link
-      to={line.to}
-      className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-field px-3 py-2 text-sm font-medium text-ink hover:bg-chip"
+  return (
+    <Act
+      icon="↻"
+      buttons={
+        line.to ? (
+          <Link to={line.to} className={SMALL_PRIMARY}>
+            Open
+          </Link>
+        ) : undefined
+      }
     >
-      <span><TextWithAmounts text={line.text} /></span>
-      <span className="shrink-0 font-bold text-accent">Open ›</span>
-    </Link>
-  ) : (
-    <p className="rounded-xl bg-field px-3 py-2 text-sm text-ink"><TextWithAmounts text={line.text} /></p>
+      <TextWithAmounts text={line.text} />
+    </Act>
+  );
+}
+
+function Lines({ lines }: { lines: BriefingLine[] }) {
+  return (
+    <ul className="space-y-1.5 text-sm text-ink">
+      {lines.map((l) => (
+        <li key={l.key}>
+          <TextWithAmounts text={l.text} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -93,101 +134,76 @@ export function HomeAlfredCard({
 
   const hasNeeds = drafts.length > 0 || needsLines.length > 0;
 
+  const rule = "border-t border-dashed border-line-strong pt-4";
+
   return (
-    <Card pad="p-5">
-      <div className="mb-3 flex items-baseline justify-between gap-2">
+    <section>
+      <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
         <h2 className="font-display text-lg font-extrabold">Alfred</h2>
         {!wide && (
-          <button
-            type="button"
-            onClick={() => setFullOpen(true)}
-            className="inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline"
-          >
+          <button type="button" onClick={() => setFullOpen(true)} className="inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">
             Full brief ›
           </button>
         )}
       </div>
 
-      <div className="space-y-4">
-        <div>
-          <p className="mb-2 text-xs font-bold tracking-wide text-soft uppercase">Needs you</p>
-          {!hasNeeds ? (
-            <p className="text-sm text-soft">Nothing needs you today.</p>
-          ) : (
-            <div className="space-y-2">
-              {drafts.map((d) => (
-                <div
-                  key={d.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-field px-3 py-2.5"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">
-                      {d.merchant || d.note || "Draft entry"} · <span className="amt">{rupees(d.amountPaise)}</span>
-                    </p>
-                    <p className="text-xs text-soft">{shortDate(d.txnDate)} · awaiting confirmation</p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={busyId === d.id}
-                      onClick={() => confirmDraft(d.id)}
-                      className="min-h-9 rounded-lg bg-brand px-3 text-xs font-bold text-white hover:bg-brand-strong disabled:opacity-50"
-                    >
-                      Confirm
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busyId === d.id}
-                      onClick={() => discardDraft(d)}
-                      className="min-h-9 rounded-lg bg-chip px-2.5 text-xs font-bold text-soft hover:text-bad disabled:opacity-50"
-                    >
-                      Discard
-                    </button>
-                  </div>
-                </div>
-              ))}
-              {needsLines.map((line) => (
-                <ActionRow key={line.key} line={line} />
-              ))}
+      <Card pad="p-5">
+        <div className="space-y-4">
+          <div>
+            <p className={LABEL}>Needs you</p>
+            {!hasNeeds ? (
+              <p className="text-sm text-soft">Nothing needs you today.</p>
+            ) : (
+              <div className="space-y-3.5">
+                {drafts.map((d) => (
+                  <Act
+                    key={d.id}
+                    icon="✓"
+                    buttons={
+                      <>
+                        <button type="button" disabled={busyId === d.id} onClick={() => discardDraft(d)} className={SMALL_GHOST}>
+                          Discard
+                        </button>
+                        <button type="button" disabled={busyId === d.id} onClick={() => confirmDraft(d.id)} className={SMALL_PRIMARY}>
+                          Confirm
+                        </button>
+                      </>
+                    }
+                  >
+                    {d.merchant || d.note || "Draft entry"} · <span className="amt">{rupees(d.amountPaise)}</span> on {shortDate(d.txnDate)}, waiting for you to confirm
+                  </Act>
+                ))}
+                {needsLines.map((line) => (
+                  <ActionRow key={line.key} line={line} />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {sinceLines.length > 0 && (
+            <div className={rule}>
+              <p className={LABEL}>Since yesterday</p>
+              <Lines lines={sinceLines.slice(0, 3)} />
             </div>
           )}
+
+          {wide && progressLines.length > 0 && (
+            <div className={rule}>
+              <p className={LABEL}>Progress</p>
+              <Lines lines={progressLines} />
+            </div>
+          )}
+
+          {wide && comingLines.length > 0 && (
+            <div className={rule}>
+              <p className={LABEL}>Coming up</p>
+              <Lines lines={comingLines} />
+            </div>
+          )}
+
+          {wide && <p className="text-xs text-soft italic">{briefing.footer}</p>}
         </div>
-
-        {sinceLines.length > 0 && (
-          <div className="border-t border-line pt-3">
-            <p className="mb-1.5 text-xs font-bold tracking-wide text-soft uppercase">Since yesterday</p>
-            <ul className="space-y-1.5 text-sm text-ink">
-              {sinceLines.slice(0, 3).map((l) => (
-                <li key={l.key}><TextWithAmounts text={l.text} /></li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {wide && progressLines.length > 0 && (
-          <div className="border-t border-line pt-3">
-            <p className="mb-1.5 text-xs font-bold tracking-wide text-soft uppercase">Progress</p>
-            <ul className="space-y-1.5 text-sm text-ink">
-              {progressLines.map((l) => (
-                <li key={l.key}><TextWithAmounts text={l.text} /></li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {wide && comingLines.length > 0 && (
-          <div className="border-t border-line pt-3">
-            <p className="mb-1.5 text-xs font-bold tracking-wide text-soft uppercase">Coming up</p>
-            <ul className="space-y-1.5 text-sm text-ink">
-              {comingLines.map((l) => (
-                <li key={l.key}><TextWithAmounts text={l.text} /></li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {wide && <p className="text-xs text-soft">{briefing.footer}</p>}
-      </div>
+      </Card>
 
       {fullOpen && (
         <Sheet title="Full brief" onClose={() => setFullOpen(false)} guard={false}>
@@ -198,30 +214,22 @@ export function HomeAlfredCard({
               <>
                 {progressLines.length > 0 && (
                   <div>
-                    <p className="mb-1.5 text-xs font-bold tracking-wide text-soft uppercase">Progress</p>
-                    <ul className="space-y-1.5 text-sm text-ink">
-                      {progressLines.map((l) => (
-                        <li key={l.key}><TextWithAmounts text={l.text} /></li>
-                      ))}
-                    </ul>
+                    <p className={LABEL}>Progress</p>
+                    <Lines lines={progressLines} />
                   </div>
                 )}
                 {comingLines.length > 0 && (
-                  <div className="border-t border-line pt-3">
-                    <p className="mb-1.5 text-xs font-bold tracking-wide text-soft uppercase">Coming up</p>
-                    <ul className="space-y-1.5 text-sm text-ink">
-                      {comingLines.map((l) => (
-                        <li key={l.key}><TextWithAmounts text={l.text} /></li>
-                      ))}
-                    </ul>
+                  <div className={rule}>
+                    <p className={LABEL}>Coming up</p>
+                    <Lines lines={comingLines} />
                   </div>
                 )}
               </>
             )}
-            <p className="border-t border-line pt-3 text-xs text-soft">{briefing.footer}</p>
+            <p className="border-t border-dashed border-line-strong pt-3 text-xs text-soft italic">{briefing.footer}</p>
           </div>
         </Sheet>
       )}
-    </Card>
+    </section>
   );
 }

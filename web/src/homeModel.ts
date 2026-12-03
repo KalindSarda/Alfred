@@ -1,6 +1,6 @@
 import { addDays, parseIstDate } from "../../src/domain/dates";
 import { glance } from "./format";
-import type { Cashflow, CashflowRow, Commitment, DailySpendDay } from "./api";
+import type { BudgetItem, Cashflow, CashflowRow, Commitment, DailySpendDay } from "./api";
 import type { DataColor, MosaicItem } from "./mosaic";
 
 const CATEGORY_COLORS: Record<string, DataColor> = {
@@ -50,8 +50,25 @@ export interface HomeMosaicItem extends MosaicItem {
   pctOfIncome: number;
 }
 
+/** Tile caption: "98% of budget" or "Over · 132%" when the category has a budget, else its share of income. */
+function captionFor(
+  r: CashflowRow,
+  budgetOf: Map<string, BudgetItem>,
+  ofIncome: (pct: number) => string | undefined,
+): { sub?: string; subTone?: "over" } {
+  const budget = r.categoryId ? budgetOf.get(r.categoryId) : undefined;
+  if (budget && budget.limitPaise > 0) {
+    const pct = Math.round((r.amountPaise / budget.limitPaise) * 100);
+    return pct > 100 ? { sub: `Over · ${pct}%`, subTone: "over" } : { sub: `${pct}% of budget` };
+  }
+  const sub = ofIncome(r.pctOfIncome);
+  return sub ? { sub } : {};
+}
+
 /** Builds Home's "Out" mosaic items: expense categories + hatched "Still with you" when surplus > 0. */
-export function buildOutMosaicItems(cashflow: Cashflow): HomeMosaicItem[] {
+export function buildOutMosaicItems(cashflow: Cashflow, budgets: readonly BudgetItem[] = []): HomeMosaicItem[] {
+  const budgetOf = new Map(budgets.map((b) => [b.categoryId, b]));
+  const ofIncome = (pct: number) => (cashflow.incomePaise > 0 && pct > 0 ? `${Math.round(pct)}% of what came in` : undefined);
   const items: HomeMosaicItem[] = cashflow.expenses
     .filter((r) => r.amountPaise > 0)
     .map((r) => ({
@@ -61,9 +78,12 @@ export function buildOutMosaicItems(cashflow: Cashflow): HomeMosaicItem[] {
       color: categoryColor(r.name),
       categoryId: r.categoryId ?? "none",
       pctOfIncome: r.pctOfIncome,
+      ...captionFor(r, budgetOf, ofIncome),
     }));
 
   if (cashflow.surplusPaise > 0) {
+    const keptSub = ofIncome(cashflow.incomePaise > 0 ? (cashflow.surplusPaise / cashflow.incomePaise) * 100 : 0);
+    const keptCaption = keptSub ? { sub: keptSub } : {};
     items.push({
       key: "kept",
       label: "Still with you",
@@ -72,6 +92,7 @@ export function buildOutMosaicItems(cashflow: Cashflow): HomeMosaicItem[] {
       variant: "kept",
       categoryId: null,
       pctOfIncome: cashflow.incomePaise > 0 ? Math.round((cashflow.surplusPaise / cashflow.incomePaise) * 1000) / 10 : 0,
+      ...keptCaption,
     });
   }
   return items;
@@ -238,4 +259,13 @@ export function heatmapSummary(days: readonly DailySpendDay[], today: string): s
   const pastOrToday = days.filter((d) => d.date <= today);
   const zeroDays = pastOrToday.filter((d) => d.spendPaise === 0).length;
   return `Last 14 days: ${zeroDays} no-spend ${zeroDays === 1 ? "day" : "days"} out of ${pastOrToday.length}.`;
+}
+
+const NUMBER_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"] as const;
+
+/** "Two things need you", spelled to ten, digits above. No trailing full stop. */
+export function needsSentence(n: number): string {
+  if (n <= 0) return "Nothing needs you";
+  if (n === 1) return "One thing needs you";
+  return `${NUMBER_WORDS[n] ?? n} things need you`;
 }
