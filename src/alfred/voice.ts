@@ -183,23 +183,28 @@ export interface BriefingFacts {
 }
 
 /** Where a line sits in the briefing, in the order they are shown. */
-export type BriefingSection = "needs" | "position" | "progress" | "coming" | "trends";
+export type BriefingSection = "needs" | "position" | "month" | "cushion" | "coming" | "watch" | "progress" | "trends";
 
 export const SECTION_TITLES: Record<BriefingSection, string> = {
   needs: "Needs you",
   position: "Where you stand",
-  progress: "Progress",
+  month: "How this month is going",
+  cushion: "Your cushion",
   coming: "Coming up",
+  watch: "Worth a look",
+  progress: "Progress",
   trends: "Trends",
 };
 
-export const SECTION_ORDER: readonly BriefingSection[] = ["needs", "position", "progress", "coming", "trends"];
+export const SECTION_ORDER: readonly BriefingSection[] = ["needs", "position", "month", "cushion", "coming", "watch", "progress", "trends"];
 
 export interface BriefingLine {
   key: string;
   text: string;
   /** Where tapping the line goes in the web app, when somewhere useful exists. */
   to?: string;
+  /** The label of a button that goes to `to`, when the line suggests something to do ("Review drafts"). */
+  action?: string;
   section: BriefingSection;
   /** How much it matters, 0 to 100: when there is more to say than fits, the highest are kept. */
   importance: number;
@@ -437,7 +442,7 @@ export interface Briefing {
   footer: string;
 }
 
-export const BRIEFING_FOOTER = "Everything here comes from your recorded transactions. I don't make estimates yet.";
+export const BRIEFING_FOOTER = "Everything here is worked out from what you have recorded. Where it is an estimate, I say so.";
 
 /** Shown when nothing is recorded yet. */
 export function emptyBriefingLines(): BriefingLine[] {

@@ -298,7 +298,7 @@ describe("GET /api/alfred/briefing", () => {
     expect(res.json.greeting).toMatch(/^Good (morning|afternoon|evening), \S+\.$/);
     expect(res.json.source).toBe("template");
     expect(res.json.lines.map((l: { key: string }) => l.key)).toEqual(["start", "demo"]);
-    expect(res.json.footer).toContain("recorded transactions");
+    expect(res.json.footer).toContain("Where it is an estimate, I say so");
   });
 
   it("builds the briefing from the user's recorded figures", async () => {

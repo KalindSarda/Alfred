@@ -1,6 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import {
   type Briefing,
+  type BriefingLine,
   BRIEFING_FOOTER,
   buildBriefingLines,
   composeBriefing,
@@ -30,6 +31,7 @@ import { getSummary } from "./dashboard";
 import { listAccountsWithFigures } from "./ledger";
 import { getLadder } from "./ladder";
 import { listPolicies } from "./protection";
+import { getInsightLines } from "./insights";
 import { getSettings } from "./settings";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -44,7 +46,7 @@ function shortDate(date: IstDate): string {
  * Alfred's briefing for the Home screen. Facts come from the ledger; the wording comes from his voice module.
  * The response shape is what an AI-written briefing will return later, with `source` switching to "ai".
  */
-export async function getBriefing(db: Db, userId: string, today: IstDate, now: Date, options: { compact?: boolean } = {}): Promise<Briefing> {
+export async function getBriefing(db: Db, userId: string, today: IstDate, now: Date, options: { compact?: boolean; cap?: number; extra?: BriefingLine[] } = {}): Promise<Briefing> {
   const [me, [anyAccount]] = await Promise.all([
     getMe(db, userId),
     db.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.userId, userId), isNull(accounts.archivedAt))).limit(1),
@@ -140,6 +142,15 @@ export async function getBriefing(db: Db, userId: string, today: IstDate, now: D
     shortDate,
     options.compact === false ? formatRupees : formatRupeesCompact,
   );
-  const composed = composeBriefing(all);
+  const composed = composeBriefing([...all, ...(options.extra ?? [])], options.cap);
   return { ...base, lines: composed.lines, sections: composed.sections };
+}
+
+/**
+ * The full brief: every line the briefing can say, plus the worked-out ones, grouped as a conversation (what needs you, how the
+ * month is going, your cushion, what is coming, what is worth a look, progress), with nothing cut for length.
+ */
+export async function getFullBrief(db: Db, userId: string, today: IstDate, now: Date): Promise<Briefing> {
+  const extra = await getInsightLines(db, userId, today, formatRupeesCompact);
+  return getBriefing(db, userId, today, now, { cap: Number.POSITIVE_INFINITY, extra });
 }

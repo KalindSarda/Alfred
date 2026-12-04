@@ -67,7 +67,7 @@ export function AlfredPanel({ greeting, subline, lines, sections, footer, compac
           </div>
 
           <p className="mt-3 text-xs text-navy-muted">
-            {footer ?? "Everything here comes from your recorded transactions. I don't make estimates yet."}
+            {footer ?? "Everything here is worked out from what you have recorded. Where it is an estimate, I say so."}
           </p>
         </>
       )}
