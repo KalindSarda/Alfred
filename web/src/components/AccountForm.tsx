@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { parsePaise } from "../../../src/domain/money";
-import { ACCOUNT_SWATCHES, type AccountColorKey, suggestAccountColor, swatchFor } from "../accountsModel";
+import { ACCOUNT_SWATCHES, type AccountColorKey, openingFromCurrent, suggestAccountColor, swatchFor } from "../accountsModel";
 import { type Account, api, describeError } from "../api";
 import { paiseToInput, parseSignedPaise, rupeesCompact } from "../format";
 import { useAccounts, useRefreshMoney } from "../queries";
 import { useToast } from "./toast";
-import { AmountInput, Button, ErrorText, Field, Sheet, inputClass } from "./ui";
+import { AmountInput, Button, ErrorText, Field, Sheet, Toggle, inputClass } from "./ui";
 
 const entriesText = (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`;
 
@@ -30,14 +30,14 @@ export function AccountForm({ initial, onDone, kind: fixedKind }: { initial?: Ac
   const [color, setColor] = useState<AccountColorKey>((initial?.color as AccountColorKey | null) ?? firstFree);
   const [colorTouched, setColorTouched] = useState(Boolean(initial?.color));
   const [pickingColor, setPickingColor] = useState(false);
-  const [opening, setOpening] = useState(initial?.kind === "bank" ? paiseToInput(initial.openingBalancePaise) : "");
+  const [opening, setOpening] = useState(initial?.kind === "bank" ? paiseToInput(initial.balancePaise) : "");
   const [counts, setCounts] = useState(initial?.kind === "bank" ? initial.countsTowardSafeToSpend : true);
   const [emergency, setEmergency] = useState(initial?.kind === "bank" ? initial.isEmergency : false);
   const [limit, setLimit] = useState(initial?.kind === "card" ? paiseToInput(initial.creditLimitPaise) : "");
   const [statementDay, setStatementDay] = useState(initial?.kind === "card" ? String(initial.statementDay) : "");
   const [dueDay, setDueDay] = useState(initial?.kind === "card" ? String(initial.dueDay) : "");
   const [outstanding, setOutstanding] = useState(
-    initial?.kind === "card" ? paiseToInput(initial.openingOutstandingPaise) : "",
+    initial?.kind === "card" ? paiseToInput(initial.outstandingPaise) : "",
   );
   const [localError, setLocalError] = useState("");
 
@@ -54,16 +54,19 @@ export function AccountForm({ initial, onDone, kind: fixedKind }: { initial?: Ac
       const common = { name: name.trim(), last4: last4.trim() || null, color };
       let body: Record<string, unknown>;
       if (kind === "bank") {
-        const openingBalancePaise = parseSignedPaise(opening);
-        if (openingBalancePaise === null) throw new LocalError("Opening balance looks wrong. Use a number like 25000 or -1500.");
+        const typed = parseSignedPaise(opening);
+        if (typed === null) throw new LocalError("Balance looks wrong. Use a number like 25000 or -1500.");
+        const openingBalancePaise = initial?.kind === "bank" ? openingFromCurrent(typed, { balancePaise: initial.balancePaise, openingPaise: initial.openingBalancePaise }) : typed;
         body = { ...common, openingBalancePaise, countsTowardSafeToSpend: counts, isEmergency: emergency };
       } else {
         const creditLimitPaise = parsePaise(limit);
-        const openingOutstandingPaise = parseSignedPaise(outstanding);
+        const typedOwed = parseSignedPaise(outstanding);
         if (creditLimitPaise === null) throw new LocalError("Enter the credit limit, for example 200000.");
-        if (openingOutstandingPaise === null || openingOutstandingPaise < 0) {
-          throw new LocalError("Outstanding amount must be zero or more.");
+        if (typedOwed === null || typedOwed < 0) {
+          throw new LocalError("The amount owed must be zero or more.");
         }
+        const openingOutstandingPaise = initial?.kind === "card" ? openingFromCurrent(typedOwed, { balancePaise: initial.outstandingPaise, openingPaise: initial.openingOutstandingPaise }) : typedOwed;
+        if (openingOutstandingPaise < 0) throw new LocalError("The entries on this card already add up to more than that. Record a payment instead of lowering the amount here.");
         body = {
           ...common,
           creditLimitPaise,
@@ -234,26 +237,16 @@ export function AccountForm({ initial, onDone, kind: fixedKind }: { initial?: Ac
       {kind === "bank" ? (
         <>
           <Field
-            label={initial ? "Balance before your first entry (₹)" : "Balance today (₹)"}
-            hint={
-              initial
-                ? "Your balance is this figure plus every entry. Changing it moves the balance by the same amount, on every day."
-                : "What the account holds right now. Entries you add from here on are applied on top of it."
-            }
+            label="Current balance (₹)"
+            hint={initial ? "What the account holds right now. If you change it, Alfred adjusts the starting figure behind it so your entries stay as they are." : "What the account holds right now. Entries you add from here on are applied on top of it."}
           >
             <AmountInput allowNegative className={inputClass} placeholder="0" value={opening} onChange={(e) => setOpening(e.target.value)} />
           </Field>
-          <label className="flex min-h-11 items-center gap-3 text-sm">
-            <input type="checkbox" className="size-5 accent-brand" checked={counts} onChange={(e) => setCounts(e.target.checked)} />
-            Count this account toward safe-to-spend
-          </label>
-          <label className="flex min-h-11 items-start gap-3 text-sm">
-            <input type="checkbox" className="mt-1 size-5 accent-brand" checked={emergency} onChange={(e) => setEmergency(e.target.checked)} />
-            <span>
-              Part of my emergency fund
-              <span className="block text-xs text-soft">It is still money in the bank and still counts toward safe-to-spend if that is ticked. This only tells Alfred what your fund is made of.</span>
-            </span>
-          </label>
+          <Toggle label="Count this account toward safe-to-spend" checked={counts} onChange={setCounts} />
+          <div>
+            <Toggle label="Part of my emergency fund" checked={emergency} onChange={setEmergency} />
+            <p className="text-xs text-soft">It is still money in the bank, and still counts toward safe-to-spend if that is on. This only tells Alfred what your fund is made of.</p>
+          </div>
         </>
       ) : (
         <>
@@ -272,8 +265,8 @@ export function AccountForm({ initial, onDone, kind: fixedKind }: { initial?: Ac
             If the due day is later than the statement day it falls in the same month; otherwise in the next month.
           </p>
           <Field
-            label={initial ? "Owed before your first entry (₹)" : "Owed right now (₹)"}
-            hint={initial ? "What the card owed before the entries here. Changing it changes what it owes now by the same amount." : "Leave empty if you are starting fresh."}
+            label="Currently owed (₹)"
+            hint={initial ? "What the card owes right now. If you change it, Alfred adjusts the starting figure behind it so your entries stay as they are." : "Leave empty if you are starting fresh."}
           >
             <AmountInput className={inputClass} placeholder="0" value={outstanding} onChange={(e) => setOutstanding(e.target.value)} />
           </Field>

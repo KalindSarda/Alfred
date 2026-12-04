@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAccountsMosaic, cardFillPct, suggestAccountColor, swatchFor } from "../../web/src/accountsModel";
+import { buildAccountsMosaic, cardFillPct, openingFromCurrent, suggestAccountColor, swatchFor } from "../../web/src/accountsModel";
 import type { BankAccount, CardAccount } from "../../web/src/api";
 
 const bank = (over: Partial<BankAccount>): BankAccount => ({
@@ -67,5 +67,15 @@ describe("accountsModel", () => {
   it("calculates card utilisation including EMIs to come", () => {
     expect(cardFillPct(card({ creditLimitPaise: 100_000_00, outstandingPaise: 20_000_00, emiToComePaise: 10_000_00 }))).toBe(30);
     expect(cardFillPct(card({ creditLimitPaise: 10_000_00, outstandingPaise: 12_000_00, emiToComePaise: 0 }))).toBe(100);
+  });
+});
+
+describe("openingFromCurrent", () => {
+  it("keeps the entries as they are: the starting figure moves by what the typed balance differs by", () => {
+    // Holds 1,07,000 now, started at 20,000, so entries add 87,000. Typing 1,10,000 means a start of 23,000.
+    expect(openingFromCurrent(110_000_00, { balancePaise: 107_000_00, openingPaise: 20_000_00 })).toBe(23_000_00);
+  });
+  it("leaves the start alone when the balance is unchanged", () => {
+    expect(openingFromCurrent(107_000_00, { balancePaise: 107_000_00, openingPaise: 20_000_00 })).toBe(20_000_00);
   });
 });
