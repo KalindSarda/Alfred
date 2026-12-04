@@ -115,6 +115,8 @@ export function Transactions() {
 
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [filtering, setFiltering] = useState(false);
+  // On a phone the type chips become one button that opens this list.
+  const [typeOpen, setTypeOpen] = useState(false);
   // Days folded shut on this screen (not remembered), so a long list can be read as one line per day.
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const todayDate = today();
@@ -134,6 +136,14 @@ export function Transactions() {
     return [...byDate.entries()];
   }, [list.data]);
 
+  const pickType = (key: (typeof TYPE_CHIPS)[number]["key"]) =>
+    setFilters(
+      key === "all"
+        ? { ...filters, type: "", status: "" }
+        : key === "draft"
+          ? { ...filters, type: "", status: "draft" }
+          : { ...filters, type: key, status: filters.status === "draft" ? "" : filters.status },
+    );
   const allCollapsed = groups.length > 0 && groups.every(([d]) => collapsed.has(d));
   const totals = list.data?.pages[0]?.totals;
   const chipKey = filters.status === "draft" && filters.type === "" ? "draft" : filters.type === "" ? "all" : filters.type;
@@ -177,28 +187,24 @@ export function Transactions() {
           />
         </label>
         <div className="flex items-center gap-2">
-          <div role="group" aria-label="Filter by type" className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1">
+          <button type="button" aria-haspopup="dialog" onClick={() => setTypeOpen(true)} className="flex min-h-11 flex-1 items-center justify-between gap-2 rounded-xl bg-surface px-4 text-sm font-bold text-ink shadow-sm sm:hidden">
+            <span>{TYPE_CHIPS.find((c) => c.key === chipKey)?.label ?? "All"}</span>
+            <Chevron open={false} />
+          </button>
+          <div role="group" aria-label="Filter by type" className="hidden min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1 sm:flex">
             {TYPE_CHIPS.map((c) => (
               <button
                 key={c.key}
                 type="button"
                 aria-pressed={chipKey === c.key}
-                onClick={() =>
-                  setFilters(
-                    c.key === "all"
-                      ? { ...filters, type: "", status: "" }
-                      : c.key === "draft"
-                        ? { ...filters, type: "", status: "draft" }
-                        : { ...filters, type: c.key, status: filters.status === "draft" ? "" : filters.status },
-                  )
-                }
+                onClick={() => pickType(c.key)}
                 className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-bold ${chipKey === c.key ? "bg-ink text-bg" : "bg-surface text-soft shadow-sm hover:text-ink"}`}
               >
                 {c.label}
               </button>
             ))}
           </div>
-          <Button variant="secondary" className="shrink-0" aria-haspopup="dialog" onClick={() => setFiltering(true)}>
+          <Button variant="secondary" className="min-h-11 flex-1 shrink-0 sm:flex-none" aria-haspopup="dialog" onClick={() => setFiltering(true)}>
             Filters{count > 0 ? ` (${count})` : ""}
           </Button>
         </div>
@@ -298,6 +304,29 @@ export function Transactions() {
       {editing && (
         <Sheet title="Edit transaction" onClose={() => setEditing(null)}>
           <TxnForm initial={editing} onDone={() => setEditing(null)} />
+        </Sheet>
+      )}
+
+      {typeOpen && (
+        <Sheet title="Show" onClose={() => setTypeOpen(false)} guard={false}>
+          <ul className="grid gap-2">
+            {TYPE_CHIPS.map((c) => (
+              <li key={c.key}>
+                <button
+                  type="button"
+                  aria-pressed={chipKey === c.key}
+                  onClick={() => {
+                    pickType(c.key);
+                    setTypeOpen(false);
+                  }}
+                  className={`flex min-h-12 w-full items-center justify-between rounded-2xl px-4 text-left text-sm font-bold ${chipKey === c.key ? "bg-ink text-bg" : "bg-chip text-ink hover:bg-hover"}`}
+                >
+                  {c.label}
+                  {chipKey === c.key && <span aria-hidden="true">✓</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
         </Sheet>
       )}
 

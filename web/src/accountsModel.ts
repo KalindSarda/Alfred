@@ -78,7 +78,7 @@ export function buildAccountsMosaic(banks: readonly BankAccount[], cards: readon
     const sub = b.isEmergency
       ? "emergency fund"
       : b.blockedPaise > 0
-        ? `${rupeesCompact(b.blockedPaise)} blocked`
+        ? `${rupeesCompact(b.balancePaise - b.blockedPaise)} free · ${rupeesCompact(b.blockedPaise)} blocked`
         : b.countsTowardSafeToSpend
           ? "counts toward spending"
           : "set aside";
@@ -112,4 +112,13 @@ export function buildAccountsMosaic(banks: readonly BankAccount[], cards: readon
 export function cardFillPct(card: CardAccount): number {
   if (card.creditLimitPaise <= 0) return 0;
   return Math.min(100, Math.round(((Math.max(0, card.outstandingPaise) + card.emiToComePaise) / card.creditLimitPaise) * 100));
+}
+
+/**
+ * The account form asks for what the account holds (or owes) now, which is what a person can read off their bank. The server
+ * keeps the figure from before the first entry: the balance is that plus every entry. So the figure to store is what was typed
+ * less everything the entries add up to, `current - opening`, which is unchanged by the edit.
+ */
+export function openingFromCurrent(typedCurrentPaise: number, current: { balancePaise: number; openingPaise: number }): number {
+  return typedCurrentPaise - (current.balancePaise - current.openingPaise);
 }

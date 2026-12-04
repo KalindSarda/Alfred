@@ -114,7 +114,7 @@ export function Accounts() {
   const overview = useBalanceOverview();
   const trend = useNetWorthTrend(12);
   const invTrend = useInvestmentTrend("1y");
-  const [editing, setEditing] = useState<Account | "new" | null>(null);
+  const [editing, setEditing] = useState<Account | "new-bank" | "new-card" | null>(null);
   const [checking, setChecking] = useState(false);
   const [checkingStatement, setCheckingStatement] = useState(false);
   const [cardsSpread, setCardsSpread] = useState(false);
@@ -229,7 +229,9 @@ export function Accounts() {
               <section className="space-y-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="font-display text-lg font-extrabold">Where your money sits</h2>
-                  <span className="text-xs font-semibold text-soft">tap one to edit</span>
+                  <button type="button" onClick={() => setEditing("new-bank")} className="min-h-11 text-xs font-bold text-accent hover:underline">
+                    + Add account
+                  </button>
                 </div>
 
                 {view === "accounts" && (() => {
@@ -312,7 +314,7 @@ export function Accounts() {
           </div>
 
           <div className="min-w-0 space-y-6">
-            {cards.length > 0 && (
+            {(
               <section className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="font-display text-lg font-extrabold">Cards</h2>
@@ -322,17 +324,16 @@ export function Accounts() {
                         {cardsSpread ? "Stack up" : "Spread out"}
                       </button>
                     )}
-                    <button type="button" onClick={() => setEditing("new")} className="min-h-11 text-xs font-bold text-accent hover:underline">
-                      + Add
+                    <button type="button" onClick={() => setEditing("new-card")} className="min-h-11 text-xs font-bold text-accent hover:underline">
+                      + Add card
                     </button>
                   </div>
                 </div>
-                <CardStack
-                  cards={cards}
-                  spread={cardsSpread}
-                  onToggleSpread={setCardsSpread}
-                  onEdit={(c) => setEditing(c)}
-                />
+                {cards.length === 0 ? (
+                  <p className="text-sm text-soft">No cards yet. Add one to see what is owed and which to use today.</p>
+                ) : (
+                  <CardStack cards={cards} spread={cardsSpread} onToggleSpread={setCardsSpread} onEdit={(c) => setEditing(c)} />
+                )}
               </section>
             )}
 
@@ -350,8 +351,8 @@ export function Accounts() {
       {checking && <BalanceCheckSheet banks={banks.filter((b): b is BankAccount => b.kind === "bank" && !b.archived)} onClose={() => setChecking(false)} />}
 
       {editing && (
-        <Sheet title={editing === "new" ? "Add account" : `Edit ${editing.name}`} onClose={() => setEditing(null)}>
-          <AccountForm {...(editing === "new" ? {} : { initial: editing })} onDone={() => setEditing(null)} />
+        <Sheet title={editing === "new-bank" ? "Add account" : editing === "new-card" ? "Add card" : `Edit ${editing.name}`} onClose={() => setEditing(null)}>
+          <AccountForm {...(editing === "new-bank" ? { kind: "bank" as const } : editing === "new-card" ? { kind: "card" as const } : { initial: editing })} onDone={() => setEditing(null)} />
         </Sheet>
       )}
     </div>
