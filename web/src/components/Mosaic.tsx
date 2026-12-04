@@ -1,5 +1,5 @@
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
-import { layoutMosaic, type MosaicItem, SURFACE_HEX, TAIL_KEY, type Tile, tileLabel } from "../mosaic";
+import { layoutMosaic, type MosaicItem, SURFACE_HEX, type Tile, tileLabel } from "../mosaic";
 import { isDark } from "../theme";
 
 const TILT_MAX = 14;
@@ -45,14 +45,11 @@ export function Mosaic({
 
   // The items on show: the top level, or the children of the tile drilled into.
   const here = path.length > 0 ? ((path[path.length - 1] as MosaicItem).children ?? []) : items;
-  // A drill-in colours its tiles as steps of the parent's colour, lighter as they get smaller.
   const shown = useMemo<MosaicItem[]>(() => {
     if (path.length === 0) return [...here];
     const parent = path[path.length - 1] as MosaicItem;
-    const sorted = [...here].sort((a, b) => b.paise - a.paise);
-    // The folded tail is a mix of different categories, so each keeps its own colour; holdings in a broker are shades of it.
-    if (parent.key === TAIL_KEY) return sorted;
-    return sorted.map((c, i) => ({ ...c, color: parent.color, shade: Math.min(i, 4) }));
+    // Tiles inside a tile keep their own colours.
+    return [...here].sort((a, b) => b.paise - a.paise);
   }, [here, path]);
   const tiles = useMemo(() => layoutMosaic(shown, width, height, { surfaceHex: dark ? SURFACE_HEX.dark : SURFACE_HEX.light, groupTail: path.length === 0 }), [shown, width, height, dark, path.length]);
 

@@ -19,10 +19,10 @@ const CATEGORY_COLORS: Record<string, DataColor> = {
   "insurance": "teal",
   "subscriptions": "brown",
   "home & maintenance": "brown",
-  "gifts & donations": "gray",
-  "fees & charges": "gray",
-  "other": "gray",
-  "uncategorized": "gray",
+  "gifts & donations": "red",
+  "fees & charges": "mint",
+  "other": "teal",
+  "uncategorized": "brown",
   "salary": "blue",
   "freelance": "purple",
   "other income": "purple",
@@ -34,7 +34,7 @@ const CATEGORY_COLORS: Record<string, DataColor> = {
   "gifts received": "yellow",
 };
 
-const PALETTE: readonly DataColor[] = ["blue", "indigo", "purple", "pink", "orange", "yellow", "green", "mint", "teal", "brown", "gray"];
+const PALETTE: readonly DataColor[] = ["blue", "indigo", "purple", "pink", "orange", "yellow", "green", "mint", "teal", "brown"];
 
 /** Maps a category name to its Daylight data colour (design system §2.2), with deterministic fallback. */
 export function categoryColor(name: string): DataColor {

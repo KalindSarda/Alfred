@@ -11,29 +11,29 @@ export type DataColor = "blue" | "indigo" | "purple" | "pink" | "red" | "orange"
 
 /** The fills as written in the design system (section 2.2). The same in light and dark. */
 export const DATA_FILL: Record<DataColor, string> = {
-  blue: "#006ae6",
-  indigo: "#5856d6",
-  purple: "#9a44c9",
-  pink: "#d9264a",
-  red: "#e0312a",
-  orange: "#ff9500",
-  yellow: "#ffcc00",
-  green: "#34c759",
-  mint: "#00c7be",
-  teal: "#30b0c7",
-  gray: "#8e8e93",
-  brown: "#a2845e",
+  blue: "#1a6df0",
+  indigo: "#6a5de8",
+  purple: "#9b4de0",
+  pink: "#ff6fa8",
+  red: "#d62839",
+  orange: "#ff9f43",
+  yellow: "#ffd23f",
+  green: "#4cd47a",
+  mint: "#35d9c0",
+  teal: "#3bc1e4",
+  gray: "#a9b0bd",
+  brown: "#d4a373",
 };
 
 /**
- * The text colour required on each fill (design system 2.2): most Apple system colours fail with white text, so the five
- * deep colours take white and the seven light ones take ink.
+ * The text colour required on each fill: the four deep colours (blue, indigo, purple, red) take white, the bright ones take ink.
+ * Each pairing is checked to reach 4.5:1 in test/web/contrast.test.ts.
  */
 export const INK_ON: Record<DataColor, "white" | "ink"> = {
   blue: "white",
   indigo: "white",
   purple: "white",
-  pink: "white",
+  pink: "ink",
   red: "white",
   orange: "ink",
   yellow: "ink",

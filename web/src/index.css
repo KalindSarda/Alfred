@@ -96,29 +96,29 @@
   --scrim: light-dark(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.55));
 
   /* 2.2 Data colours: each fill has a fixed text colour (--d-*-ink). Most system colours fail with white text. */
-  --d-blue: #006ae6;
+  --d-blue: #1a6df0;
   --d-blue-ink: #ffffff;
-  --d-indigo: #5856d6;
+  --d-indigo: #6a5de8;
   --d-indigo-ink: #ffffff;
-  --d-purple: #9a44c9;
+  --d-purple: #9b4de0;
   --d-purple-ink: #ffffff;
-  --d-pink: #d9264a;
-  --d-pink-ink: #ffffff;
-  --d-red: #e0312a;
+  --d-pink: #ff6fa8;
+  --d-pink-ink: #1f2023;
+  --d-red: #d62839;
   --d-red-ink: #ffffff;
-  --d-orange: #ff9500;
+  --d-orange: #ff9f43;
   --d-orange-ink: #1f2023;
-  --d-yellow: #ffcc00;
+  --d-yellow: #ffd23f;
   --d-yellow-ink: #1f2023;
-  --d-green: #34c759;
+  --d-green: #4cd47a;
   --d-green-ink: #1f2023;
-  --d-mint: #00c7be;
+  --d-mint: #35d9c0;
   --d-mint-ink: #1f2023;
-  --d-teal: #30b0c7;
+  --d-teal: #3bc1e4;
   --d-teal-ink: #1f2023;
-  --d-gray: #8e8e93;
+  --d-gray: #a9b0bd;
   --d-gray-ink: #1f2023;
-  --d-brown: #a2845e;
+  --d-brown: #d4a373;
   --d-brown-ink: #1f2023;
   /* Segments and pills in the data colours: the fill and the text colour that reads on it (same in both themes). */
   --wants-fill: var(--d-orange);
