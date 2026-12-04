@@ -626,7 +626,7 @@ export const botVoice = {
     `Booked ${rupees(paise)} as ${kind === "fee" ? "a fee" : kind === "spending" ? "unlogged spending" : "a credit"} on ${name}, dated its statement. We agree now.`,
   statementLeft: "Very well. I have left it as it is.",
   statementGone: "That statement has been superseded or the question has expired. Use Check statement in the app if you still want to compare it.",
-  eveningNone: "Good evening. Nothing has been logged today. Anything to add?",
+  eveningNone: "Anything to log from today? A plain 'nothing' counts too.",
   eveningSilent: (days: number, lastDate: string) => `Good evening. ${days} days have passed since your last entry, on ${shortDate(lastDate)}. A moment now keeps the books honest. What went out today?`,
   noneToday: "Understood. A quiet day, noted. I shall not ask again tonight.",
   logPaused: (until: string) => `Very well. I shall keep quiet until ${shortDate(until)}.`,

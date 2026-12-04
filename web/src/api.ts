@@ -351,6 +351,8 @@ export interface Briefing {
   subline: string;
   lines: BriefingLine[];
   sections: BriefingSection[];
+  /** Opening, the day's mood line and closing. */
+  frame?: { mood: "good" | "steady" | "heavy"; opening: string; moodLine: string; closing: string };
   source: "template" | "ai";
   generatedAt: string;
   footer: string;

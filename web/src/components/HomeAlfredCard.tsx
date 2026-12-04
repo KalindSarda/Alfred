@@ -202,7 +202,7 @@ export function HomeAlfredCard({
         </div>
       </Card>
 
-      {fullOpen && <FullBrief greeting={briefing.greeting} onClose={() => setFullOpen(false)} />}
+      {fullOpen && <FullBrief greeting={briefing.frame ? `${briefing.frame.opening} ${briefing.frame.moodLine}` : `${briefing.greeting} Here is how things look.`} closing={briefing.frame?.closing} onClose={() => setFullOpen(false)} />}
     </section>
   );
 }
@@ -211,7 +211,7 @@ export function HomeAlfredCard({
  * Alfred's full brief, in the order you would say it aloud: what needs you, where you stand, how the month is going, how long the
  * money would last, what is coming, what is worth a look, progress. Only a line that asks something of you has a button.
  */
-function FullBrief({ greeting, onClose }: { greeting: string; onClose: () => void }) {
+function FullBrief({ greeting, closing, onClose }: { greeting: string; closing?: string; onClose: () => void }) {
   const brief = useFullBrief(true);
   return (
     <Sheet title="Full brief" onClose={onClose} guard={false} wide>
@@ -221,7 +221,7 @@ function FullBrief({ greeting, onClose }: { greeting: string; onClose: () => voi
         <p className="py-8 text-center text-sm text-soft">I could not put the brief together just now. Try again in a moment.</p>
       ) : (
         <div className="space-y-5">
-          <p className="text-sm text-soft">{greeting} Here is how things look.</p>
+          <p className="text-sm text-soft">{greeting}</p>
           {brief.data.sections.map((section, i) => (
             <div key={section.key} className={i > 0 ? "border-t border-dashed border-line-strong pt-4" : undefined}>
               <p className={LABEL}>{section.title}</p>
@@ -243,6 +243,7 @@ function FullBrief({ greeting, onClose }: { greeting: string; onClose: () => voi
               </div>
             </div>
           ))}
+          {closing && <p className="border-t border-dashed border-line-strong pt-4 text-sm text-soft">{closing}</p>}
         </div>
       )}
     </Sheet>

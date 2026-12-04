@@ -1,5 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { briefFrame } from "../alfred/briefVoice";
 import {
+  istParts,
   type Briefing,
   type BriefingLine,
   BRIEFING_FOOTER,
@@ -143,7 +145,8 @@ export async function getBriefing(db: Db, userId: string, today: IstDate, now: D
     options.money ?? (options.compact === false ? formatRupees : formatRupeesCompact),
   );
   const composed = composeBriefing([...all, ...(options.extra ?? [])], options.cap);
-  return { ...base, lines: composed.lines, sections: composed.sections };
+  const frame = briefFrame({ name: me.displayName, now, lines: composed.lines, dayOfYear: istParts(now).dayOfYear });
+  return { ...base, lines: composed.lines, sections: composed.sections, frame };
 }
 
 /**

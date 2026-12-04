@@ -1,4 +1,5 @@
 import { formatRupees } from "../domain/money";
+import type { BriefFrame } from "./briefVoice";
 
 /**
  * Alfred's voice. This is the one place that decides how recorded facts are worded, so the web panel and the
@@ -11,7 +12,7 @@ import { formatRupees } from "../domain/money";
 
 const IST_OFFSET_MS = 330 * 60_000;
 
-function istParts(now: Date): { hour: number; day: number; dayOfYear: number } {
+export function istParts(now: Date): { hour: number; day: number; dayOfYear: number } {
   const shifted = new Date(now.getTime() + IST_OFFSET_MS);
   const start = Date.UTC(shifted.getUTCFullYear(), 0, 0);
   return {
@@ -459,6 +460,8 @@ export interface Briefing {
   lines: BriefingLine[];
   /** The same lines grouped as they are shown: needs you, where you stand, progress, coming up, trends. */
   sections: BriefingSectionView[];
+  /** The opening, the day's mood line and the closing, in the voice spec; the greeting above stays for places that want only a hello. */
+  frame?: BriefFrame;
   /** "template" today; "ai" once Alfred phrases the briefing himself. */
   source: "template" | "ai";
   generatedAt: string;
