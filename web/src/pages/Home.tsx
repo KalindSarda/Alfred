@@ -158,6 +158,7 @@ export function Home() {
         </p>
       ) : (
         <Mosaic
+          key={monthTab}
           items={activeItems}
           label={monthTab === "out" ? `Where ${monthName}'s money went` : `Where ${monthName}'s income came from`}
           height={wide ? 440 : 340}
@@ -172,7 +173,7 @@ export function Home() {
         <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-xs text-soft">
           Sized by what came in.
           <span aria-hidden="true" className="mosaic-kept inline-block size-3 rounded-[3px]" />
-          Hatched tiles are money you kept.
+          The green tile is money left to spend.
         </p>
       )}
     </section>
