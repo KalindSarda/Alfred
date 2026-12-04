@@ -208,20 +208,9 @@ export function HomeAlfredCard({
   );
 }
 
-const INTRO: Record<BriefingLine["section"], string> = {
-  needs: "First, what needs you.",
-  position: "Here is where you stand.",
-  month: "Now, how the month is going.",
-  cushion: "If trouble came, this is how long you would be fine.",
-  coming: "And what is coming.",
-  watch: "A few things I would look at.",
-  progress: "And how you are getting on with your plans.",
-  trends: "Lastly, the trends.",
-};
-
 /**
  * Alfred's full brief, in the order you would say it aloud: what needs you, where you stand, how the month is going, how long the
- * money would last, what is coming, what is worth a look, progress. A line that suggests something has a button that goes there.
+ * money would last, what is coming, what is worth a look, progress. Only a line that asks something of you has a button.
  */
 function FullBrief({ greeting, onClose }: { greeting: string; onClose: () => void }) {
   const brief = useFullBrief(true);
@@ -233,21 +222,20 @@ function FullBrief({ greeting, onClose }: { greeting: string; onClose: () => voi
         <p className="py-8 text-center text-sm text-soft">I could not put the brief together just now. Try again in a moment.</p>
       ) : (
         <div className="space-y-5">
-          <p className="text-sm text-soft">{greeting} Everything below is arithmetic on what you have recorded; where I am estimating, I say so.</p>
+          <p className="text-sm text-soft">{greeting} Here is how things look.</p>
           {brief.data.sections.map((section, i) => (
             <div key={section.key} className={i > 0 ? "border-t border-dashed border-line-strong pt-4" : undefined}>
               <p className={LABEL}>{section.title}</p>
-              <p className="mb-2 text-xs text-soft italic">{INTRO[section.key]}</p>
               <div className="space-y-3.5">
                 {section.lines.map((line) => (
                   <div key={line.key}>
                     <p className="text-sm leading-snug text-ink">
                       <TextWithAmounts text={line.text} />
                     </p>
-                    {line.to && (
+                    {line.to && line.action && (
                       <div className="mt-2">
                         <Link to={line.to} onClick={onClose} className={SMALL_PRIMARY}>
-                          {line.action ?? "Open"}
+                          {line.action}
                         </Link>
                       </div>
                     )}

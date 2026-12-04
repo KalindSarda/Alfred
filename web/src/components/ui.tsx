@@ -99,6 +99,7 @@ export function Sheet({
   dirty = false,
   guard = true,
   origin = null,
+  blur = false,
 }: {
   title: string;
   onClose: () => void;
@@ -107,6 +108,8 @@ export function Sheet({
   dirty?: boolean;
   guard?: boolean;
   origin?: { x: number; y: number } | null;
+  /** Blur the page behind, as the card grid does, so opening a card looks the same however you got there. */
+  blur?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -204,7 +207,7 @@ export function Sheet({
 
   return (
     <div
-      className="sheet-scrim fixed inset-0 z-50 flex items-end justify-center bg-scrim md:items-center"
+      className={`sheet-scrim fixed inset-0 z-50 flex items-end justify-center bg-scrim md:items-center ${blur ? "backdrop-blur-md" : ""}`}
       onPointerDown={(e) => {
         pressedOutside.current = e.target === e.currentTarget;
       }}

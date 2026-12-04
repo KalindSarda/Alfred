@@ -34,7 +34,7 @@ describe("GET /api/alfred/brief", () => {
     const order = ["needs", "position", "month", "cushion", "coming", "watch", "progress", "trends"];
     expect([...keys].sort((a, b) => order.indexOf(a) - order.indexOf(b))).toEqual(keys);
     const month = (res.json.sections as Json[]).find((s) => s.key === "month")!;
-    expect(month.lines[0].text).toContain("earned ₹80,000");
+    expect(month.lines[0].text).toContain("brought in ₹80K");
   });
 
   it("leaves Home's briefing as it was: capped, with none of the worked-out sections", async () => {

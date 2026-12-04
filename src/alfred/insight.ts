@@ -2,9 +2,8 @@ import type { BriefingLine } from "./voice";
 
 /**
  * What Alfred can work out from the ledger beyond the day's to-do list: how the month is going, how long the money would
- * last, and a few things worth a look. Pure arithmetic over verified figures. Alfred speaks in the first person ("by my
- * arithmetic", "from what I can see") because that is what it is: sums over the person's own entries. A line says how sure it is
- * (an early estimate, or what it rests on), and a line that suggests something carries a button for it.
+ * last, and a few things worth a look. Sums over the person's own entries, said the way a person would say them. A line says
+ * so when it is a guess. Only a line that asks something of you carries a button; the rest are just things to know.
  */
 
 export interface InsightFacts {
@@ -41,7 +40,19 @@ export function median(values: readonly number[]): number {
 
 const rate = (m: { incomePaise: number; expensePaise: number }) => (m.incomePaise > 0 ? Math.round(((m.incomePaise - m.expensePaise) / m.incomePaise) * 100) : null);
 const oneDecimal = (n: number) => Math.round(n * 10) / 10;
-const monthsText = (n: number) => `${oneDecimal(n)} ${oneDecimal(n) === 1 ? "month" : "months"}`;
+
+/** A stretch of months the way it is said: "4.2 months", "2 years 10 months", "7.9 years". */
+export function monthsText(months: number): string {
+  if (months < 12) {
+    const n = oneDecimal(months);
+    return `${n} ${n === 1 ? "month" : "months"}`;
+  }
+  if (months >= 60) return `${oneDecimal(months / 12)} years`;
+  const whole = Math.floor(months);
+  const years = Math.floor(whole / 12);
+  const rest = whole % 12;
+  return `${years} ${years === 1 ? "year" : "years"}${rest > 0 ? ` ${rest} ${rest === 1 ? "month" : "months"}` : ""}`;
+}
 
 export function buildInsightLines(facts: InsightFacts, formatDate: (date: string) => string, m: (paise: number) => string): BriefingLine[] {
   const lines: BriefingLine[] = [];
@@ -55,11 +66,11 @@ export function buildInsightLines(facts: InsightFacts, formatDate: (date: string
     const r = rate(now);
     const text =
       now.incomePaise === 0
-        ? `No income is recorded yet this month, and you have spent ${m(now.expensePaise)}.`
+        ? `Nothing has come in yet this month, and ${m(now.expensePaise)} has gone out.`
         : kept >= 0
-          ? `This month you have earned ${m(now.incomePaise)} and spent ${m(now.expensePaise)}, so ${m(kept)} is kept${r !== null ? `: a savings rate of ${r}%` : ""}.`
-          : `This month you have earned ${m(now.incomePaise)} and spent ${m(now.expensePaise)}. That is ${m(-kept)} more going out than coming in.`;
-    add({ key: "month", text, to: "/activity", action: "See entries", section: "month", importance: 45 });
+          ? `You have brought in ${m(now.incomePaise)} this month and spent ${m(now.expensePaise)}, which leaves ${m(kept)}${r !== null ? `. That is ${r}% put away` : ""}.`
+          : `You have brought in ${m(now.incomePaise)} this month but spent ${m(now.expensePaise)}, so you are ${m(-kept)} behind.`;
+    add({ key: "month", text, section: "month", importance: 45 });
   }
 
   const rates = before.map(rate).filter((x): x is number => x !== null);
@@ -70,9 +81,7 @@ export function buildInsightLines(facts: InsightFacts, formatDate: (date: string
     if (Math.abs(gap) >= 10) {
       add({
         key: "rate",
-        text: `By my arithmetic your savings rate is ${nowRate}% against an average of ${average}% over your last ${rates.length} months, ${gap > 0 ? "so you are keeping more than usual" : "so you are keeping less than usual"}. A month in progress swings with when income lands, so I would read this alongside the next one.`,
-        to: "/trends",
-        action: "See trends",
+        text: `By my calculations you are saving ${nowRate}% this month against a usual ${average}%, so ${gap > 0 ? "a better month than most" : "a leaner month than most"}. Income lands in lumps, so give it another month before reading much into it.`,
         section: "month",
         importance: gap < 0 ? 42 : 30,
       });
@@ -85,9 +94,7 @@ export function buildInsightLines(facts: InsightFacts, formatDate: (date: string
     if (extra >= 500_00) {
       add({
         key: "riser",
-        text: `The biggest change from this point last month is ${riser.name}: ${m(extra)} more. Holding it to last month's level would keep ${m(extra)} this month, which is ${m(extra * MONTHS_IN_YEAR)} over a year if it repeats.`,
-        to: riser.categoryId ? `/activity?category=${riser.categoryId}` : "/activity",
-        action: `See ${riser.name}`,
+        text: `${riser.name} is what has grown most: ${m(extra)} more than at this point last month. Bring it back to last month's level and that is about ${m(extra * MONTHS_IN_YEAR)} a year saved.`,
         section: "month",
         importance: 40,
       });
@@ -97,20 +104,18 @@ export function buildInsightLines(facts: InsightFacts, formatDate: (date: string
   // Your cushion: how long the money lasts.
   const { runway } = facts;
   if (runway.months !== null && runway.burnPaise !== null && runway.burnPaise > 0) {
-    const early = runway.solid ? "" : ` That is an early estimate: I have only ${runway.basedOnDays} days of entries to go on.`;
-    const withInvestments = facts.investmentsPaise > 0 ? ` Counting your investments too (${m(facts.investmentsPaise)}) it stretches to about ${monthsText((runway.liquidPaise + facts.investmentsPaise) / runway.burnPaise)}, though selling takes time and prices move.` : "";
+    const early = runway.solid ? "" : ` That is an early guess, since I have only seen ${runway.basedOnDays} days of your spending.`;
+    const withInvestments = facts.investmentsPaise > 0 ? ` Count your investments as well and it is closer to ${monthsText((runway.liquidPaise + facts.investmentsPaise) / runway.burnPaise)}, though selling takes time and prices move.` : "";
     add({
       key: "runway",
-      text: `If income stopped today, the money in your banks would cover about ${monthsText(runway.months)} of what you must spend (${m(runway.burnPaise)} a month on essentials and instalments).${withInvestments}${early}`,
-      to: "/money",
-      action: "See net worth",
+      text: `If your income stopped today, your bank balance would carry you about ${monthsText(runway.months)} on the ${m(runway.burnPaise)} a month you cannot avoid (essentials and EMIs).${withInvestments}${early}`,
       section: "cushion",
       importance: runway.months < 3 ? 62 : 38,
     });
   } else {
     add({
       key: "runway",
-      text: "I cannot yet say how long your money would last: I need at least two weeks of entries and your essential categories marked, so I know what must be spent.",
+      text: "I cannot tell yet how long your money would last. Give me a couple of weeks of entries and mark which categories are essential, and I will work it out.",
       to: "/categories",
       action: "Mark essentials",
       section: "cushion",
@@ -126,10 +131,9 @@ export function buildInsightLines(facts: InsightFacts, formatDate: (date: string
       key: "emergency-months",
       text:
         short <= 0
-          ? `Your emergency fund covers ${monthsText(covered)} of essentials, which meets the ${target} you aim for.`
-          : `Your emergency fund covers ${monthsText(covered)} of essentials against the ${target} you aim for. Another ${m(Math.ceil(short * runway.burnPaise))} would close the gap.`,
-      to: "/plan?view=safety",
-      action: short <= 0 ? "See safety net" : "Top it up",
+          ? `Your emergency fund covers ${monthsText(covered)} of essentials, so you are past your ${target}-month goal.`
+          : `Your emergency fund covers ${monthsText(covered)} of essentials and your goal is ${target}. About ${m(Math.ceil(short * runway.burnPaise))} more gets you there.`,
+      ...(short > 0 ? { to: "/plan?view=safety", action: "Top it up" } : {}),
       section: "cushion",
       importance: short <= 0 ? 25 : 50,
     });
@@ -143,10 +147,9 @@ export function buildInsightLines(facts: InsightFacts, formatDate: (date: string
       key: "bills",
       text:
         left >= 0
-          ? `${things} totalling ${m(facts.billsSoon.totalPaise)} leave within a week. You have ${m(facts.inHandPaise)} in hand, so ${m(left)} remains afterwards.`
-          : `${things} totalling ${m(facts.billsSoon.totalPaise)} leave within a week, and you have ${m(facts.inHandPaise)} in hand. You are ${m(-left)} short, so a transfer before then would save a bounced payment.`,
-      to: "/money?view=commitments",
-      action: "See what is due",
+          ? `${things} totalling ${m(facts.billsSoon.totalPaise)} go out this week. You have ${m(facts.inHandPaise)} to hand, so ${m(left)} is left after.`
+          : `${things} totalling ${m(facts.billsSoon.totalPaise)} go out this week and you have ${m(facts.inHandPaise)} to hand, so you are ${m(-left)} short. A transfer before then keeps them from bouncing.`,
+      ...(left < 0 ? { to: "/money?view=commitments", action: "See what is due" } : {}),
       section: left >= 0 ? "coming" : "needs",
       importance: left >= 0 ? 44 : 85,
     });
@@ -156,10 +159,10 @@ export function buildInsightLines(facts: InsightFacts, formatDate: (date: string
   if (heavy) {
     const pct = Math.round((heavy.owedPaise / heavy.limitPaise) * 100);
     const toThirty = heavy.owedPaise - Math.floor(heavy.limitPaise * 0.3);
-    const interest = heavy.statementOutstandingPaise > 0 ? ` Paying the ${m(heavy.statementOutstandingPaise)} statement in full by ${formatDate(heavy.dueDate)} avoids interest on it.` : "";
+    const interest = heavy.statementOutstandingPaise > 0 ? ` Pay the ${m(heavy.statementOutstandingPaise)} statement in full by ${formatDate(heavy.dueDate)} and you will not pay interest on it.` : "";
     add({
       key: "card-use",
-      text: `${heavy.name} is using ${pct}% of its limit. Bringing it under 30% would take ${m(toThirty)} off what it owes, which is easier on your credit score.${interest}`,
+      text: `${heavy.name} is at ${pct}% of its limit. Getting it under 30% means paying down ${m(toThirty)}, which helps your credit score.${interest}`,
       to: "/money",
       action: "Open card",
       section: "watch",
@@ -172,9 +175,7 @@ export function buildInsightLines(facts: InsightFacts, formatDate: (date: string
   if (last && typical > 0 && last.spendPaise >= typical * 3 && last.spendPaise >= 2_000_00) {
     add({
       key: "unusual",
-      text: `On ${formatDate(last.date)} you spent ${m(last.spendPaise)}. A usual day for you is about ${m(typical)}, so that stands out. If it was planned, ignore me; if not, it is worth a look.`,
-      to: `/activity?from=${last.date}&to=${last.date}`,
-      action: "See that day",
+      text: `You spent ${m(last.spendPaise)} on ${formatDate(last.date)}; a normal day is closer to ${m(typical)}. If that was planned, fine. If not, it is worth a look.`,
       section: "watch",
       importance: 46,
     });
@@ -185,7 +186,7 @@ export function buildInsightLines(facts: InsightFacts, formatDate: (date: string
   if (average > 0 && idle >= Math.max(25_000_00, Math.round(average))) {
     add({
       key: "idle",
-      text: `You keep ${m(facts.inHandPaise)} in everyday accounts, and two months of your spending is about ${m(Math.round(average * 2))}. The ${m(idle)} above that is sitting idle. A savings account or a goal could put it to work.`,
+      text: `You are holding ${m(facts.inHandPaise)} in everyday accounts, about ${m(idle)} more than two months of spending needs (${m(Math.round(average * 2))}). That cash is just sitting there; a goal or a savings account would put it to work.`,
       to: "/plan?view=future",
       action: "Make a goal",
       section: "watch",
@@ -196,7 +197,7 @@ export function buildInsightLines(facts: InsightFacts, formatDate: (date: string
   for (const q of facts.quietAccounts.slice(0, 2)) {
     add({
       key: `quiet-${q.name}`,
-      text: q.days === null ? `${q.name} holds money but has no entries, so I am relying on the balance you typed.` : `${q.name} has had no entry for ${q.days} days. If its balance has moved, my numbers are off by that much. A quick check keeps them honest.`,
+      text: q.days === null ? `${q.name} has no entries, so I am going by the balance you typed in.` : `${q.name} has not had an entry in ${q.days} days. If its balance has moved, my numbers will be off, so it is worth a quick check.`,
       to: "/money",
       action: "Check balance",
       section: "watch",
