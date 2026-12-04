@@ -1,5 +1,5 @@
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
-import { layoutMosaic, type MosaicItem, SURFACE_HEX, type Tile, tileLabel } from "../mosaic";
+import { layoutMosaic, type MosaicItem, SURFACE_HEX, TAIL_KEY, type Tile, tileLabel } from "../mosaic";
 import { isDark } from "../theme";
 
 const TILT_MAX = 14;
@@ -49,7 +49,10 @@ export function Mosaic({
   const shown = useMemo<MosaicItem[]>(() => {
     if (path.length === 0) return [...here];
     const parent = path[path.length - 1] as MosaicItem;
-    return [...here].sort((a, b) => b.paise - a.paise).map((c, i) => ({ ...c, color: parent.color, shade: Math.min(i, 4) }));
+    const sorted = [...here].sort((a, b) => b.paise - a.paise);
+    // The folded tail is a mix of different categories, so each keeps its own colour; holdings in a broker are shades of it.
+    if (parent.key === TAIL_KEY) return sorted;
+    return sorted.map((c, i) => ({ ...c, color: parent.color, shade: Math.min(i, 4) }));
   }, [here, path]);
   const tiles = useMemo(() => layoutMosaic(shown, width, height, { surfaceHex: dark ? SURFACE_HEX.dark : SURFACE_HEX.light, groupTail: path.length === 0 }), [shown, width, height, dark, path.length]);
 
