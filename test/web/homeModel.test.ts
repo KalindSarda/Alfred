@@ -35,14 +35,22 @@ describe("homeModel", () => {
   it("maps design system category colours and falls back deterministically", () => {
     expect(categoryColor("Rent")).toBe("indigo");
     expect(categoryColor("Food & Dining")).toBe("orange");
-    expect(categoryColor("Groceries")).toBe("green");
+    expect(categoryColor("Groceries")).toBe("lime");
     expect(categoryColor("Cashback")).toBe("mint");
     expect(categoryColor("Custom Bucket")).toBe(categoryColor("custom bucket"));
   });
 
-  it("builds Out mosaic items with hatched Still with you tile when surplus > 0", () => {
+  it("keeps blue, red and green for meaning and never repeats a colour in one view", () => {
+    const out = buildOutMosaicItems(sampleCashflow).filter((i) => i.key !== "kept");
+    const colours = out.map((i) => i.color);
+    expect(new Set(colours).size).toBe(colours.length);
+    for (const c of colours) expect(["blue", "red", "green"]).not.toContain(c);
+    expect(buildOutMosaicItems(sampleCashflow).at(-1)?.color).toBe("green");
+  });
+
+  it("builds Out mosaic items with a solid Left to spend tile when surplus > 0", () => {
     const out = buildOutMosaicItems(sampleCashflow);
-    expect(out.at(-1)).toMatchObject({ key: "kept", label: "Still with you", paise: 40_000_00, variant: "kept" });
+    expect(out.at(-1)).toMatchObject({ key: "kept", label: "Left to spend", paise: 40_000_00, variant: "kept" });
     expect(out.find((x) => x.key === "none")?.categoryId).toBe("none");
 
     const inItems = buildInMosaicItems(sampleCashflow);

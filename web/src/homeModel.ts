@@ -4,37 +4,62 @@ import type { BudgetItem, Cashflow, CashflowRow, Commitment, DailySpendDay } fro
 import type { DataColor, MosaicItem } from "./mosaic";
 
 const CATEGORY_COLORS: Record<string, DataColor> = {
-  "bills & utilities": "blue",
+  "bills & utilities": "teal",
   "rent": "indigo",
   "transport": "purple",
-  "fuel": "purple",
+  "fuel": "coral",
   "shopping": "pink",
-  "personal care": "pink",
+  "personal care": "purple",
   "food & dining": "orange",
-  "entertainment": "yellow",
+  "entertainment": "mint",
   "travel": "yellow",
-  "groceries": "green",
-  "education": "green",
-  "health": "teal",
+  "groceries": "lime",
+  "education": "indigo",
+  "health": "coral",
   "insurance": "teal",
   "subscriptions": "brown",
   "home & maintenance": "brown",
-  "gifts & donations": "red",
-  "fees & charges": "mint",
-  "other": "teal",
+  "gifts & donations": "pink",
+  "fees & charges": "yellow",
+  "other": "mint",
   "uncategorized": "brown",
   "salary": "blue",
   "freelance": "purple",
-  "other income": "purple",
-  "interest": "green",
-  "dividends": "green",
+  "other income": "indigo",
+  "interest": "lime",
+  "dividends": "lime",
   "cashback": "mint",
   "refunds": "teal",
   "repaid by others": "teal",
   "gifts received": "yellow",
 };
 
-const PALETTE: readonly DataColor[] = ["blue", "indigo", "purple", "pink", "orange", "yellow", "green", "mint", "teal", "brown"];
+/**
+ * The category colours, in the order a free one is looked for. Blue (money in), red (over, owed) and green (left to spend)
+ * are kept out on purpose, so a category never looks like a signal.
+ */
+export const CATEGORY_SET: readonly DataColor[] = ["coral", "orange", "yellow", "lime", "mint", "teal", "indigo", "purple", "pink", "brown"];
+const PALETTE = CATEGORY_SET;
+
+/** Gives each tile in a view its own colour: a category keeps its usual one unless a bigger tile already has it. */
+function spreadColors<T extends { color: DataColor; paise: number; variant?: string }>(items: T[]): T[] {
+  const used = new Set<DataColor>();
+  const bySize = [...items].filter((i) => i.variant !== "kept").sort((a, b) => b.paise - a.paise);
+  for (const item of bySize) {
+    if (CATEGORY_SET.includes(item.color) && used.has(item.color)) {
+      const start = CATEGORY_SET.indexOf(item.color);
+      for (let step = 1; step < CATEGORY_SET.length; step++) {
+        const next = CATEGORY_SET[(start + step) % CATEGORY_SET.length]!;
+        if (!used.has(next)) {
+          item.color = next;
+          break;
+        }
+      }
+    }
+    used.add(item.color);
+  }
+  return items;
+}
 
 /** Maps a category name to its Daylight data colour (design system §2.2), with deterministic fallback. */
 export function categoryColor(name: string): DataColor {
@@ -65,11 +90,11 @@ function captionFor(
   return sub ? { sub } : {};
 }
 
-/** Builds Home's "Out" mosaic items: expense categories + hatched "Still with you" when surplus > 0. */
+/** Builds Home's "Out" mosaic items: expense categories + a solid green "Left to spend" tile when surplus > 0. */
 export function buildOutMosaicItems(cashflow: Cashflow, budgets: readonly BudgetItem[] = []): HomeMosaicItem[] {
   const budgetOf = new Map(budgets.map((b) => [b.categoryId, b]));
   const ofIncome = (pct: number) => (cashflow.incomePaise > 0 && pct > 0 ? `${Math.round(pct)}% of what came in` : undefined);
-  const items: HomeMosaicItem[] = cashflow.expenses
+  const items: HomeMosaicItem[] = spreadColors(cashflow.expenses
     .filter((r) => r.amountPaise > 0)
     .map((r) => ({
       key: r.key,
@@ -79,14 +104,14 @@ export function buildOutMosaicItems(cashflow: Cashflow, budgets: readonly Budget
       categoryId: r.categoryId ?? "none",
       pctOfIncome: r.pctOfIncome,
       ...captionFor(r, budgetOf, ofIncome),
-    }));
+    })));
 
   if (cashflow.surplusPaise > 0) {
     const keptSub = ofIncome(cashflow.incomePaise > 0 ? (cashflow.surplusPaise / cashflow.incomePaise) * 100 : 0);
     const keptCaption = keptSub ? { sub: keptSub } : {};
     items.push({
       key: "kept",
-      label: "Still with you",
+      label: "Left to spend",
       paise: cashflow.surplusPaise,
       color: "green",
       variant: "kept",
@@ -100,7 +125,7 @@ export function buildOutMosaicItems(cashflow: Cashflow, budgets: readonly Budget
 
 /** Builds Home's "In" mosaic items: income sources. */
 export function buildInMosaicItems(cashflow: Cashflow): HomeMosaicItem[] {
-  return cashflow.income
+  return spreadColors(cashflow.income
     .filter((r) => r.amountPaise > 0)
     .map((r) => ({
       key: r.key,
@@ -109,7 +134,7 @@ export function buildInMosaicItems(cashflow: Cashflow): HomeMosaicItem[] {
       color: categoryColor(r.name),
       categoryId: r.categoryId ?? "none",
       pctOfIncome: r.pctOfIncome,
-    }));
+    })));
 }
 
 export interface WaterfallStep {
@@ -125,7 +150,7 @@ export interface WaterfallStep {
 
 /**
  * Computes the month Waterfall ("Flow" switch, design system §5.7):
- * Came in (blue) -> top 4 expense categories + Rest stepping down -> Still with you (green) if surplus > 0.
+ * Came in (blue) -> top 4 expense categories + Rest stepping down -> Left to spend (green) if surplus > 0.
  */
 export function buildWaterfallSteps(cashflow: Cashflow): { steps: WaterfallStep[]; maxPaise: number; summary: string } {
   const steps: WaterfallStep[] = [];

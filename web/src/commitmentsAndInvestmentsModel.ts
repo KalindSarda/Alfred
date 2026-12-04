@@ -83,9 +83,9 @@ export function simulateLoanPartPay(
   };
 }
 
-const BROKER_PALETTE: readonly DataColor[] = ["green", "blue", "purple", "orange", "teal", "mint", "indigo"];
+const BROKER_PALETTE: readonly DataColor[] = ["orange", "teal", "pink", "lime", "purple", "mint", "coral", "yellow", "indigo"];
 
-const HOLDING_PALETTE: readonly DataColor[] = ["blue", "orange", "green", "pink", "teal", "yellow", "purple", "mint", "indigo", "red"];
+const HOLDING_PALETTE: readonly DataColor[] = ["orange", "teal", "pink", "yellow", "purple", "mint", "coral", "lime", "indigo", "brown"];
 
 const isDataColor = (c: string | null | undefined): c is DataColor => Boolean(c && c in DATA_FILL);
 

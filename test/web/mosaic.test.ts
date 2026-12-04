@@ -93,9 +93,9 @@ describe("long tail", () => {
 });
 
 describe("ink rule: the text colour on each fill", () => {
-  it("is white on the four deep colours and ink on the eight bright ones", () => {
-    const white: DataColor[] = ["blue", "indigo", "purple", "red"];
-    const ink: DataColor[] = ["pink", "orange", "yellow", "green", "mint", "teal", "gray", "brown"];
+  it("is white on the two meaning colours and ink on every category colour", () => {
+    const white: DataColor[] = ["blue", "red"];
+    const ink: DataColor[] = ["indigo", "purple", "pink", "orange", "yellow", "green", "mint", "teal", "coral", "lime", "gray", "brown"];
     for (const c of white) expect(inkFor(c), c).toBe("white");
     for (const c of ink) expect(inkFor(c), c).toBe("ink");
     expect(Object.keys(INK_ON).sort()).toEqual(Object.keys(DATA_FILL).sort());

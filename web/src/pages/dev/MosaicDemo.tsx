@@ -17,7 +17,7 @@ const SPEND: MosaicItem[] = [
   { key: "subs", label: "Subscriptions", paise: lakh(6), color: "brown" },
   { key: "gym", label: "Gym", paise: lakh(5), color: "mint" },
   { key: "gifts", label: "Gifts", paise: lakh(4), color: "red" },
-  { key: "kept", label: "Still with you", paise: lakh(120), color: "blue", variant: "kept" },
+  { key: "kept", label: "Left to spend", paise: lakh(120), color: "blue", variant: "kept" },
 ];
 
 const ACCOUNTS: MosaicItem[] = [

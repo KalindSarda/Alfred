@@ -7,32 +7,34 @@ import { formatRupees } from "../../src/domain/money";
 import { glance } from "./format";
 
 /** The twelve data colours (index.css, `--d-*`). Each fill has one text colour that is readable on it. */
-export type DataColor = "blue" | "indigo" | "purple" | "pink" | "red" | "orange" | "yellow" | "green" | "mint" | "teal" | "gray" | "brown";
+export type DataColor = "blue" | "indigo" | "purple" | "pink" | "red" | "orange" | "yellow" | "green" | "mint" | "teal" | "coral" | "lime" | "gray" | "brown";
 
 /** The fills as written in the design system (section 2.2). The same in light and dark. */
 export const DATA_FILL: Record<DataColor, string> = {
   blue: "#1a6df0",
-  indigo: "#6a5de8",
-  purple: "#9b4de0",
-  pink: "#ff6fa8",
+  indigo: "#a99cf5",
+  purple: "#d68bf0",
+  pink: "#ff86b1",
   red: "#d62839",
-  orange: "#ff9f43",
-  yellow: "#ffd23f",
-  green: "#4cd47a",
-  mint: "#35d9c0",
-  teal: "#3bc1e4",
-  gray: "#a9b0bd",
-  brown: "#d4a373",
+  orange: "#ffb74d",
+  yellow: "#ffd54f",
+  green: "#bfebcb",
+  mint: "#4dd0b8",
+  teal: "#4fc3e8",
+  coral: "#ff8a65",
+  lime: "#b5de5c",
+  gray: "#cbd2dc",
+  brown: "#e5c29a",
 };
 
 /**
- * The text colour required on each fill: the four deep colours (blue, indigo, purple, red) take white, the bright ones take ink.
+ * The text colour required on each fill: the two meaning colours blue (money in) and red (over, owed) take white, every category colour takes ink.
  * Each pairing is checked to reach 4.5:1 in test/web/contrast.test.ts.
  */
 export const INK_ON: Record<DataColor, "white" | "ink"> = {
   blue: "white",
-  indigo: "white",
-  purple: "white",
+  indigo: "ink",
+  purple: "ink",
   pink: "ink",
   red: "white",
   orange: "ink",
@@ -40,6 +42,8 @@ export const INK_ON: Record<DataColor, "white" | "ink"> = {
   green: "ink",
   mint: "ink",
   teal: "ink",
+  coral: "ink",
+  lime: "ink",
   gray: "ink",
   brown: "ink",
 };
@@ -160,7 +164,7 @@ export interface MosaicItem {
   sub?: string;
   /** "over" draws the caption as a dark pill (a budget that is exceeded). */
   subTone?: "over";
-  /** How a tile is filled: plain colour, hatched grey-blue for money kept, hatched red for debt. */
+  /** How a tile is filled: plain colour, solid soft green for money left to spend, hatched red for debt. */
   variant?: "plain" | "kept" | "owe";
   /** Opens one level down (holdings in a broker). Without children a tap opens the details instead. */
   children?: MosaicItem[];
@@ -332,7 +336,7 @@ export function layoutMosaic(items: readonly MosaicItem[], width: number, height
       rect,
       ...fitTile(rect.w, rect.h, text.length),
       text,
-      // Debt is hatched red with white text; kept money is hatched grey-blue with ink.
+      // Debt is hatched red with white text; kept money is solid soft green with ink.
       ink: variant === "owe" ? "white" : variant === "kept" ? "ink" : shade.ink,
       css: shade.css,
     };
