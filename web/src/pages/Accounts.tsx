@@ -117,7 +117,6 @@ export function Accounts() {
   const [editing, setEditing] = useState<Account | "new-bank" | "new-card" | null>(null);
   const [checking, setChecking] = useState(false);
   const [checkingStatement, setCheckingStatement] = useState(false);
-  const [cardsSpread, setCardsSpread] = useState(false);
 
   const banks = (accounts.data ?? []).filter((a) => a.kind === "bank");
   const cards = (accounts.data ?? []).filter((a): a is CardAccount => a.kind === "card");
@@ -252,7 +251,8 @@ export function Accounts() {
                           const found = bankList.find((b) => b.id === item.accountId);
                           if (found) setEditing(found);
                         } else {
-                          setCardsSpread(true);
+                          const card = cards.find((c) => c.id === item.accountId);
+                          if (card) setEditing(card);
                         }
                       }}
                     />
@@ -319,11 +319,6 @@ export function Accounts() {
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="font-display text-lg font-extrabold">Cards</h2>
                   <div className="flex items-center gap-3">
-                    {cards.length > 1 && (
-                      <button type="button" onClick={() => setCardsSpread((s) => !s)} className="min-h-11 text-xs font-bold text-accent hover:underline">
-                        {cardsSpread ? "Stack up" : "Spread out"}
-                      </button>
-                    )}
                     <button type="button" onClick={() => setEditing("new-card")} className="min-h-11 text-xs font-bold text-accent hover:underline">
                       + Add card
                     </button>
@@ -332,7 +327,7 @@ export function Accounts() {
                 {cards.length === 0 ? (
                   <p className="text-sm text-soft">No cards yet. Add one to see what is owed and which to use today.</p>
                 ) : (
-                  <CardStack cards={cards} spread={cardsSpread} onToggleSpread={setCardsSpread} onEdit={(c) => setEditing(c)} />
+                  <CardStack cards={cards} onEdit={(c) => setEditing(c)} />
                 )}
               </section>
             )}
