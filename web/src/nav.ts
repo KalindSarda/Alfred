@@ -1,6 +1,7 @@
 import { viewFromSearch as moneyView } from "./accountsView";
 import { type PlanTab, planTabFromSearch } from "./planView";
 import { type Hub, hubOf } from "./routes";
+import { type TrendsView, trendsViewFromSearch } from "./trendsView";
 
 /**
  * Every screen in one tree: the sidebar, the phone's menu and the tests all read it, so a screen added here shows up in all of
@@ -12,7 +13,9 @@ export interface NavItem {
   /** The address it opens, including any "?view=". */
   to: string;
   path: string;
-  view?: { of: "plan"; is: PlanTab } | { of: "money"; is: string };
+  /** Shown under a heading of this name, indented (the sidebar's second level). */
+  under?: string;
+  view?: { of: "plan"; is: PlanTab } | { of: "money"; is: string } | { of: "trends"; is: TrendsView };
 }
 
 export type NavIcon = "home" | "transactions" | "accounts" | "budgets" | "grid";
@@ -35,7 +38,8 @@ export const NAV: NavSection[] = [
     icon: "transactions",
     items: [
       { id: "entries", label: "Entries", to: "/activity", path: "/activity" },
-      { id: "trends", label: "Trends", to: "/trends", path: "/trends" },
+      { id: "trends", label: "Spending", to: "/trends", path: "/trends", under: "Trends", view: { of: "trends", is: "spending" } },
+      { id: "wealth", label: "Wealth", to: "/trends?view=wealth", path: "/trends", under: "Trends", view: { of: "trends", is: "wealth" } },
     ],
   },
   {
@@ -68,6 +72,7 @@ export const NAV: NavSection[] = [
 export function isActiveItem(item: NavItem, path: string, search: string): boolean {
   if (item.path !== path) return false;
   if (!item.view) return true;
+  if (item.view.of === "trends") return trendsViewFromSearch(search) === item.view.is;
   return (item.view.of === "plan" ? planTabFromSearch(search) : moneyView(search)) === item.view.is;
 }
 

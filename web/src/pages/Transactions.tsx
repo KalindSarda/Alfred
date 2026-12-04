@@ -5,7 +5,7 @@ import { ActivityTabs } from "../components/ActivityTabs";
 import { FilterSheet } from "../components/FilterSheet";
 import { TxnForm } from "../components/TxnForm";
 import { useToast } from "../components/toast";
-import { Button, Card, Empty, Sheet, Spinner } from "../components/ui";
+import { Button, Card, Chevron, Empty, Sheet, Spinner } from "../components/ui";
 import { activeFilterCount, activePreset, emptyFilters, filtersFromSearch, filtersToSearch, PRESETS, type TxnFilters } from "../filters";
 import { glance, rupees, shortDate, today } from "../format";
 import { categoryColor } from "../homeModel";
@@ -115,6 +115,8 @@ export function Transactions() {
 
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [filtering, setFiltering] = useState(false);
+  // Days folded shut on this screen (not remembered), so a long list can be read as one line per day.
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const todayDate = today();
 
   const accountsQuery = useAccounts(true);
@@ -132,6 +134,7 @@ export function Transactions() {
     return [...byDate.entries()];
   }, [list.data]);
 
+  const allCollapsed = groups.length > 0 && groups.every(([d]) => collapsed.has(d));
   const totals = list.data?.pages[0]?.totals;
   const chipKey = filters.status === "draft" && filters.type === "" ? "draft" : filters.type === "" ? "all" : filters.type;
   const chipTyped = TYPE_CHIPS.some((c) => c.key === filters.type);
@@ -238,19 +241,52 @@ export function Transactions() {
         </Empty>
       ) : (
         <>
-          {groups.map(([date, items]) => (
-            <Card key={date} pad="p-0">
-              <h2 className="flex items-baseline justify-between border-b border-line px-4 py-2 text-sm font-bold text-soft">
-                <span>{activityDayLabel(date, todayDate)}</span>
-                <span className="amt tabular-nums text-ink">{netText(dayNetPaise(items), glance)}</span>
-              </h2>
-              <ul className="divide-y divide-line">
-                {items.map((txn) => (
-                  <Row key={txn.id} txn={txn} accounts={accountMap} categories={categoryMap} onOpen={() => (managedAt(txn) ? navigate(managedAt(txn) as string) : setEditing(txn))} />
-                ))}
-              </ul>
-            </Card>
-          ))}
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(groups.map(([d]) => d)))}
+              className="min-h-9 rounded-lg px-3 text-xs font-bold text-accent hover:bg-hover"
+            >
+              {allCollapsed ? "Expand all" : "Collapse all"}
+            </button>
+          </div>
+          {groups.map(([date, items]) => {
+            const shut = collapsed.has(date);
+            return (
+              <Card key={date} pad="p-0">
+                <h2 className={shut ? "" : "border-b border-line"}>
+                  <button
+                    type="button"
+                    aria-expanded={!shut}
+                    onClick={() =>
+                      setCollapsed((prev) => {
+                        const next = new Set(prev);
+                        if (!next.delete(date)) next.add(date);
+                        return next;
+                      })
+                    }
+                    className="flex min-h-11 w-full items-center gap-2 px-4 py-2 text-left text-sm font-bold text-soft hover:bg-hover"
+                  >
+                    <Chevron open={!shut} />
+                    <span>{activityDayLabel(date, todayDate)}</span>
+                    {shut && (
+                      <span className="font-medium">
+                        · {items.length} {items.length === 1 ? "entry" : "entries"}
+                      </span>
+                    )}
+                    <span className="amt ml-auto tabular-nums text-ink">{netText(dayNetPaise(items), glance)}</span>
+                  </button>
+                </h2>
+                {!shut && (
+                  <ul className="divide-y divide-line">
+                    {items.map((txn) => (
+                      <Row key={txn.id} txn={txn} accounts={accountMap} categories={categoryMap} onOpen={() => (managedAt(txn) ? navigate(managedAt(txn) as string) : setEditing(txn))} />
+                    ))}
+                  </ul>
+                )}
+              </Card>
+            );
+          })}
           {list.hasNextPage && (
             <Button variant="secondary" className="w-full" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
               {list.isFetchingNextPage ? "Loading…" : "Load more"}

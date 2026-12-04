@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { inOutChart, monthName, movedItems } from "../../web/src/trendsModel";
 
-const month = (m: string, i: number, e: number) => ({ month: m, incomePaise: i, expensePaise: e });
+const month = (m: string, i: number, e: number) => ({ month: m, from: `${m}-01`, to: `${m}-28`, incomePaise: i, expensePaise: e });
 
 describe("inOutChart", () => {
   it("scales both lines on one axis and gives each month a savings rate", () => {
@@ -25,6 +25,9 @@ describe("movedItems", () => {
     const items = movedItems({
       month: "2026-10",
       previousMonth: "2026-09",
+      from: "2026-10-01",
+      previousFrom: "2026-09-01",
+      previousTo: "2026-09-30",
       days: 27,
       rows: [
         { categoryId: "a", name: "Food", currentPaise: 500_00, previousPaise: 400_00 },

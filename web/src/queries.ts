@@ -1,5 +1,5 @@
 import { type QueryClient, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type Account, ApiError, type BalanceOverview, type Briefing, type Budgets, type Cashflow, type Category, type CommitmentsView, type DailySpend, type EntryHints, type EmergencyFund, type FireView, type InvestmentAccountsOverview, type LadderView, type SpendByAccount, type MoneyHealth, type TransferView, type ProtectionView, type Runway, type HoldingKind, type Allowance, type HoldingsOverview, type InvestmentTrend, type Partner, type PriceStatus, type LoansOverview, type DebtsOverview, type EmiPlan, type GoalsOverview, type NetWorthPoint, type Hold, type Me, type MonthlyView, type RecurringRule, type Summary, type Transaction, api } from "./api";
+import { type Account, ApiError, type BalanceOverview, type Briefing, type Budgets, type Cashflow, type Category, type CommitmentsView, type DailySpend, type EntryHints, type EmergencyFund, type FireView, type InvestmentAccountsOverview, type LadderView, type SpendByAccount, type MoneyHealth, type TransferView, type ProtectionView, type Runway, type HoldingKind, type Allowance, type HoldingsOverview, type InvestmentTrend, type Partner, type PriceStatus, type LoansOverview, type DebtsOverview, type EmiPlan, type GoalsOverview, type NetWorthPoint, type Hold, type Me, type MonthlyView, type RecurringRule, type Settings, type Summary, type Transaction, api } from "./api";
 import { type TxnFilters, toApiParams } from "./filters";
 
 export const useMe = () =>
@@ -122,9 +122,12 @@ export const useDebts = (status: "open" | "all" = "open") =>
 export const useGoals = (status: "active" | "all" = "active") =>
   useQuery({ queryKey: ["goals", status], queryFn: () => api.get<GoalsOverview>(`/api/goals?status=${status}`) });
 
+/** The signed-in person's settings (month start day and so on). */
+export const useSettings = () => useQuery({ queryKey: ["settings"], queryFn: () => api.get<Settings>("/api/settings") });
+
 /** Income and spending for each of the last few months, and what moved this month. */
-export const useMonthly = (months = 6) =>
-  useQuery({ queryKey: ["monthly", months], queryFn: () => api.get<MonthlyView>(`/api/dashboard/monthly?months=${months}`) });
+export const useMonthly = (months = 6, startDay = 1) =>
+  useQuery({ queryKey: ["monthly", months, startDay], queryFn: () => api.get<MonthlyView>(`/api/dashboard/monthly?months=${months}&startDay=${startDay}`) });
 
 /** Net worth at each month end, oldest first. */
 export const useNetWorthTrend = (months = 12) =>

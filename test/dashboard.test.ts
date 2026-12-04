@@ -158,14 +158,36 @@ describe("GET /api/dashboard/monthly", () => {
     const res = await api("GET", "/api/dashboard/monthly?months=3");
     expect(res.status).toBe(200);
     expect(res.json.months).toEqual([
-      { month: "2026-08", incomePaise: 0, expensePaise: 0 },
-      { month: "2026-09", incomePaise: 0, expensePaise: 1_400_00 },
-      { month: "2026-10", incomePaise: 80_000_00, expensePaise: 2_000_00 },
+      { month: "2026-08", from: "2026-08-01", to: "2026-08-31", incomePaise: 0, expensePaise: 0 },
+      { month: "2026-09", from: "2026-09-01", to: "2026-09-30", incomePaise: 0, expensePaise: 1_400_00 },
+      { month: "2026-10", from: "2026-10-01", to: "2026-10-31", incomePaise: 80_000_00, expensePaise: 2_000_00 },
     ]);
     expect(res.json.moved.month).toBe("2026-10");
     expect(res.json.moved.previousMonth).toBe("2026-09");
     expect(res.json.moved.days).toBe(27);
     expect(res.json.moved.rows).toEqual([{ categoryId: groceries, name: "Groceries", currentPaise: 2_000_00, previousPaise: 500_00 }]);
+  });
+
+  it("groups by the person's own month when a start day is given", async () => {
+    const { api } = await session();
+    const hdfc = (await api("POST", "/api/accounts", { kind: "bank", name: "HDFC", openingBalancePaise: 10_000_00 })).json;
+    const cats = (await api("GET", "/api/categories")).json.items as Json[];
+    const groceries = cats.find((c) => c.name === "Groceries")!.id;
+    const salary = cats.find((c) => c.name === "Salary")!.id;
+    const add = (body: object) => api("POST", "/api/transactions", body);
+    await add({ type: "income", amountPaise: 80_000_00, txnDate: "2026-09-25", accountId: hdfc.id, categoryId: salary });
+    await add({ type: "expense", amountPaise: 700_00, txnDate: "2026-09-26", accountId: hdfc.id, categoryId: groceries });
+    await add({ type: "expense", amountPaise: 300_00, txnDate: "2026-10-24", accountId: hdfc.id, categoryId: groceries });
+    await add({ type: "expense", amountPaise: 100_00, txnDate: "2026-10-26", accountId: hdfc.id, categoryId: groceries });
+
+    // Today is 27 October, so the month so far is 25 to 27 October: the 26th counts, the 24th belongs to the month before.
+    const res = await api("GET", "/api/dashboard/monthly?months=2&startDay=25");
+    expect(res.json.months).toEqual([
+      { month: "2026-09", from: "2026-09-25", to: "2026-10-24", incomePaise: 80_000_00, expensePaise: 1_000_00 },
+      { month: "2026-10", from: "2026-10-25", to: "2026-11-24", incomePaise: 0, expensePaise: 100_00 },
+    ]);
+    expect(res.json.moved.days).toBe(3);
+    expect(res.json.moved.rows).toEqual([{ categoryId: groceries, name: "Groceries", currentPaise: 100_00, previousPaise: 700_00 }]);
   });
 
   it("rejects an out-of-range month count", async () => {
