@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "dev:web": "vite --config web/vite.config.ts",
-    "build": "vite build --config web/vite.config.ts",
+    "build": "vite build --config web/vite.config.ts && node scripts/check-light-dark.mjs && node scripts/check-budget.mjs",
     "deploy": "npm run build && wrangler deploy",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p web/tsconfig.json",

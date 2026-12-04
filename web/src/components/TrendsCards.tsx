@@ -44,7 +44,7 @@ function BasisToggle({ b }: { b: ReturnType<typeof useMonthBasis> }) {
           ["calendar", "1st of month"],
         ] as const
       ).map(([value, label]) => (
-        <button key={value} type="button" aria-pressed={b.basis === value} onClick={() => b.setBasis(value)} className={`min-h-9 rounded-lg px-3 text-xs font-bold ${b.basis === value ? "bg-surface text-ink shadow-sm" : "text-soft hover:text-ink"}`}>
+        <button key={value} type="button" aria-pressed={b.basis === value} onClick={() => b.setBasis(value)} className={`min-h-11 rounded-lg px-3 text-xs font-bold ${b.basis === value ? "bg-surface text-ink shadow-sm" : "text-soft hover:text-ink"}`}>
           {label}
         </button>
       ))}
@@ -76,7 +76,7 @@ export function SpendCalendar() {
         <h2 className="font-display text-lg font-extrabold">Every day, last {WEEKS} weeks</h2>
         <div role="group" aria-label="Weeks shown" className="flex gap-1 rounded-lg bg-chip p-0.5">
           {WEEK_CHOICES.map((w) => (
-            <button key={w} type="button" aria-pressed={weeksChoice === w} onClick={() => setWeeks(w)} className={`min-h-8 rounded-md px-2.5 text-xs font-bold ${weeksChoice === w ? "bg-surface text-ink shadow-sm" : "text-soft hover:text-ink"}`}>
+            <button key={w} type="button" aria-pressed={weeksChoice === w} onClick={() => setWeeks(w)} className={`min-h-10 rounded-md px-3 text-xs font-bold ${weeksChoice === w ? "bg-surface text-ink shadow-sm" : "text-soft hover:text-ink"}`}>
               {w}w
             </button>
           ))}
