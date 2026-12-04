@@ -66,9 +66,6 @@ export function AlfredPanel({ greeting, subline, lines, sections, footer, compac
             <span className="rounded-full bg-navy-soft px-2 py-0.5 text-xs">coming soon</span>
           </div>
 
-          <p className="mt-3 text-xs text-navy-muted">
-            {footer ?? "Worked out from what you have recorded. Where I am guessing, I say so."}
-          </p>
         </>
       )}
     </section>

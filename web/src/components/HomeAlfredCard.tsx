@@ -199,7 +199,6 @@ export function HomeAlfredCard({
             </div>
           )}
 
-          {wide && <p className="text-xs text-soft italic">{briefing.footer}</p>}
         </div>
       </Card>
 
@@ -244,7 +243,6 @@ function FullBrief({ greeting, onClose }: { greeting: string; onClose: () => voi
               </div>
             </div>
           ))}
-          <p className="border-t border-dashed border-line-strong pt-3 text-xs text-soft italic">{brief.data.footer}</p>
         </div>
       )}
     </Sheet>
