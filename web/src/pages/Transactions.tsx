@@ -245,7 +245,7 @@ export function Transactions() {
             <button
               type="button"
               onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(groups.map(([d]) => d)))}
-              className="min-h-9 rounded-lg px-3 text-xs font-bold text-accent hover:bg-hover"
+              className="min-h-11 rounded-lg px-3 text-xs font-bold text-accent hover:bg-hover"
             >
               {allCollapsed ? "Expand all" : "Collapse all"}
             </button>
