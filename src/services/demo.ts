@@ -163,6 +163,17 @@ const THIS_MONTH: Spend[] = [
   { cat: "Food & Dining", merchant: "Dinner out", rupees: 650, via: "salary" },
   { cat: "Entertainment", merchant: "Movie", rupees: 499, via: "card" },
   { cat: "Entertainment", merchant: "Concert", rupees: 799, via: "card" },
+  // The rest of a normal month, in sizes that each show as a tile of their own in the Out mosaic: the sample should look lived in.
+  { cat: "Shopping", merchant: "Myntra", rupees: 2_800, via: "salary" },
+  { cat: "Shopping", merchant: "Amazon", rupees: 1_400, via: "salary" },
+  { cat: "Travel", merchant: "Weekend in Coorg", rupees: 3_200, via: "salary" },
+  { cat: "Fuel", merchant: "Petrol pump", rupees: 1_300, via: "salary" },
+  { cat: "Fuel", merchant: "Petrol pump", rupees: 1_300, via: "salary" },
+  { cat: "Health", merchant: "Clinic", rupees: 1_500, via: "salary" },
+  { cat: "Health", merchant: "Pharmacy", rupees: 1_000, via: "salary" },
+  { cat: "Education", merchant: "Online course", rupees: 2_500, via: "salary" },
+  { cat: "Personal Care", merchant: "Salon and spa", rupees: 2_600, via: "salary" },
+  { cat: "Transport", merchant: "Metro and cabs", rupees: 2_450, via: "cash" },
 ];
 
 async function seed(db: Db, userId: string, today: IstDate, track: (kind: Kind, refId: string) => void): Promise<void> {
@@ -248,6 +259,10 @@ async function seed(db: Db, userId: string, today: IstDate, track: (kind: Kind, 
   const cashbackCat = await cat("income", "Cashback");
   await createTransaction(db, userId, { type: "income", amountPaise: 1_499 * R, txnDate: d(18), accountId: card.id, categoryId: refundsCat, merchant: "Amazon refund", countsForDate: d(25) }, ctx);
   await createTransaction(db, userId, { type: "income", amountPaise: 120 * R, txnDate: d(9), accountId: card.id, categoryId: cashbackCat, merchant: "Card cashback" }, ctx);
+  // A few other ways money comes in, so the In view has more than a salary to show.
+  await createTransaction(db, userId, { type: "income", amountPaise: 8_500 * R, txnDate: d(6), accountId: salary.id, categoryId: await cat("income", "Other income"), merchant: "Weekend design project" }, ctx);
+  await createTransaction(db, userId, { type: "income", amountPaise: 3_200 * R, txnDate: d(14), accountId: savings.id, categoryId: await cat("income", "Interest"), merchant: "Savings interest" }, ctx);
+  await createTransaction(db, userId, { type: "income", amountPaise: 2_600 * R, txnDate: d(20), accountId: salary.id, categoryId: await cat("income", "Dividends"), merchant: "Dividend payout" }, ctx);
   await createTransaction(db, userId, { type: "expense", amountPaise: 180 * R, txnDate: d(4), accountId: cash.id, categoryId: null, merchant: "Misc store" }, ctx);
 
   // Moving money between your own accounts is never spending.
