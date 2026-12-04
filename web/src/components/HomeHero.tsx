@@ -76,7 +76,7 @@ function HeroFigure({ paise }: { paise: number }) {
 
 const HEATMAP_HEADERS = ["M", "T", "W", "T", "F", "S", "S"] as const;
 
-function DayExpensesSheet({ day, onClose }: { day: DailySpendDay; onClose: () => void }) {
+export function DayExpensesSheet({ day, onClose }: { day: DailySpendDay; onClose: () => void }) {
   const txns = useTransactions({ ...emptyFilters, from: day.date, to: day.date, type: "expense", status: "confirmed" });
   const items = txns.data?.pages[0]?.items ?? [];
 

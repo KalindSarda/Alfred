@@ -5,7 +5,9 @@ import { CashflowCard } from "../components/CashflowCard";
 import { InvestmentCharts } from "../components/InvestmentCharts";
 import { NetWorthTrend } from "../components/NetWorthTrend";
 import { SpendByAccount } from "../components/SpendByAccount";
-import { useSidebar, useWide } from "../useWide";
+import { InOutCard, SpendCalendar, WhatMovedCard } from "../components/TrendsCards";
+import { replaceSearch, useSearch } from "../router";
+import { searchForTrendsView, type TrendsView, trendsViewFromSearch } from "../trendsView";
 
 const PERIODS = [
   { key: "cycle", label: "This month" },
@@ -14,44 +16,63 @@ const PERIODS = [
   { key: "ytd", label: "This year" },
 ] as const;
 
-/** The charts in one place: where the money went, by category and merchant, by account, and net worth over time. */
+const VIEWS: { value: TrendsView; label: string }[] = [
+  { value: "spending", label: "Spending" },
+  { value: "wealth", label: "Wealth" },
+];
+
+/** Trends: Spending (where the money went first, then the calendar, in and out, what moved) and Wealth (net worth and investments). */
 export function Trends() {
+  const view = trendsViewFromSearch(useSearch());
   const [period, setPeriod] = useState<(typeof PERIODS)[number]["key"]>("cycle");
-  const wide = useWide();
-  const sidebar = useSidebar();
 
   return (
-    <div className="space-y-6">
-      <h1 className="font-display text-3xl font-extrabold">{sidebar ? "Trends" : "Activity"}</h1>
-      {!sidebar && <ActivityTabs current="trends" />}
+    <div className="mx-auto max-w-[760px] space-y-6">
+      <ActivityTabs current="trends" />
 
-      <div role="group" aria-label="Period" className="flex gap-1 overflow-x-auto pb-1">
-        {PERIODS.map((p) => (
+      <div role="group" aria-label="Trends view" className="grid grid-cols-2 gap-1 rounded-xl bg-chip p-1">
+        {VIEWS.map((v) => (
           <button
-            key={p.key}
+            key={v.value}
             type="button"
-            aria-pressed={period === p.key}
-            onClick={() => setPeriod(p.key)}
-            className={`min-h-11 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${
-              period === p.key ? "bg-brand text-white" : "bg-sunk text-soft hover:text-ink"
-            }`}
+            aria-pressed={view === v.value}
+            onClick={() => replaceSearch(searchForTrendsView(v.value))}
+            className={`min-h-10 rounded-lg px-3 text-sm font-bold transition-colors ${view === v.value ? "bg-surface text-ink shadow-sm" : "text-soft hover:text-ink"}`}
           >
-            {p.label}
+            {v.label}
           </button>
         ))}
       </div>
 
-      <div className="grid items-start gap-6 md:grid-cols-2">
-        <div className="min-w-0 space-y-6">
+      {view === "spending" ? (
+        <>
+          <div role="group" aria-label="Period" className="flex gap-1.5 overflow-x-auto pb-1">
+            {PERIODS.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                aria-pressed={period === p.key}
+                onClick={() => setPeriod(p.key)}
+                className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-bold transition-colors ${period === p.key ? "bg-ink text-bg" : "bg-surface text-soft shadow-sm hover:text-ink"}`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
           <CashflowCard period={period} />
+          <SpendCalendar />
+          <InOutCard />
+          <WhatMovedCard />
           <SpendByAccount period={period} />
+          <Breakdown period={period} stacked />
+        </>
+      ) : (
+        <>
           <NetWorthTrend />
-        </div>
-        <div className="min-w-0 space-y-6">
-          <Breakdown period={period} stacked={!wide} />
           <InvestmentCharts />
-        </div>
-      </div>
+        </>
+      )}
     </div>
   );
 }

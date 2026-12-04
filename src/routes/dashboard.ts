@@ -5,6 +5,7 @@ import { isValidIstDate } from "../domain/dates";
 import { IstDateString } from "../schemas/transaction";
 import { getCashflow } from "../services/cashflow";
 import { getDailySpending, getSummary, reviewCounts } from "../services/dashboard";
+import { getMonthly } from "../services/monthly";
 import { getNetWorthTrend } from "../services/networth";
 import { getSpendByAccount } from "../services/spendByAccount";
 import { requestToday } from "../utils/clock";
@@ -33,6 +34,7 @@ export const DailyQuery = z
     { message: `Range cannot exceed ${MAX_DAILY_SPAN_DAYS} days`, path: ["to"] },
   );
 
+export const MonthlyQuery = z.object({ months: z.coerce.number().int().min(1).max(12).default(6), startDay: z.coerce.number().int().min(1).max(31).default(1) });
 export const NetWorthQuery = z.object({ months: z.coerce.number().int().min(1).max(24).default(12) });
 
 export const dashboardRoutes = new Hono<AppEnv>()
@@ -55,6 +57,10 @@ export const dashboardRoutes = new Hono<AppEnv>()
   .get("/networth", async (c) => {
     const { months } = parseQuery(c, NetWorthQuery);
     return c.json(await getNetWorthTrend(c.var.auth.db, c.var.userId, requestToday(c.var.auth), months));
+  })
+  .get("/monthly", async (c) => {
+    const { months, startDay } = parseQuery(c, MonthlyQuery);
+    return c.json(await getMonthly(c.var.auth.db, c.var.userId, requestToday(c.var.auth), months, startDay));
   })
   // Small and cheap: drives the badge on the Transactions item in the navigation.
   .get("/review", async (c) => c.json(await reviewCounts(c.var.auth.db, c.var.userId)));

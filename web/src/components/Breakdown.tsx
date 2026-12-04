@@ -78,8 +78,8 @@ function Panel({ period, type, hideEmpty = false }: { period: string; type: "inc
 
   return (
     <Card>
-      <div className="mb-3 flex items-center justify-between gap-3 border-b border-brass/50 pb-2">
-        <h2 className="font-display text-lg">{title}</h2>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-extrabold">{title}</h2>
         <div role="group" aria-label={`Group ${title.toLowerCase()} by`} className="flex gap-1 rounded-xl bg-sunk p-1">
           {(["category", "merchant"] as const).map((g) => (
             <button

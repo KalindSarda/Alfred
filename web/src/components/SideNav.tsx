@@ -43,10 +43,12 @@ export function SideNav({ path, search, reviewCount }: { path: string; search: s
             </button>
             {open && (
               <ul className="mt-0.5 mb-1 ml-5 space-y-0.5 border-l border-line pl-3">
-                {section.items.map((item) => {
+                {section.items.map((item, i) => {
                   const active = isActiveItem(item, path, search);
+                  const heading = item.under && section.items[i - 1]?.under !== item.under ? item.under : null;
                   return (
-                    <li key={item.id}>
+                    <li key={item.id} className={item.under ? "ml-3" : undefined}>
+                      {heading && <span className={`-ml-3 flex min-h-10 items-center px-3 text-sm ${path === "/trends" ? "font-medium text-accent" : "text-soft"}`}>{heading}</span>}
                       <Link to={item.to} aria-current={active ? "page" : undefined} className={`flex min-h-10 items-center rounded-lg px-3 text-sm ${active ? "bg-sunk font-medium text-accent" : "text-soft hover:bg-hover"}`}>
                         {item.label}
                         {item.id === "entries" && reviewCount > 0 && (
