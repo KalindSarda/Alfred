@@ -115,7 +115,7 @@ export function Mosaic({
             width: t.rect.w,
             height: t.rect.h,
             animationDelay: `${i * 45}ms`,
-            ...(t.item.variant === "plain" || !t.item.variant ? { background: t.css, color: t.ink === "white" ? "var(--on-fill-white)" : "var(--on-fill-ink)" } : {}),
+            ...(t.item.variant === "plain" || !t.item.variant ? { background: t.css, color: (t.item.shade ?? 0) === 0 ? `var(--tile-${t.item.color}-ink)` : t.ink === "white" ? "var(--on-fill-white)" : "var(--on-fill-ink)" } : {}),
           };
           const klass = `mosaic-tile absolute overflow-hidden rounded-[18px] text-left ${t.item.variant === "kept" ? "mosaic-kept" : t.item.variant === "owe" ? "mosaic-owe" : ""}`;
           const body = (

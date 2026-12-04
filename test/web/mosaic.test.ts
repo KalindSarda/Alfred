@@ -124,7 +124,7 @@ describe("ink rule: the text colour on each fill", () => {
   it("steps by 15% of the parent colour, never below 25%", () => {
     expect(shadeOf("green", 1, "#ffffff").css).toBe("color-mix(in oklab, var(--d-green) 85%, var(--surface))");
     expect(shadeOf("green", 9, "#ffffff").css).toBe("color-mix(in oklab, var(--d-green) 25%, var(--surface))");
-    expect(shadeOf("green", 0, "#ffffff").css).toBe("var(--d-green)");
+    expect(shadeOf("green", 0, "#ffffff").css).toBe("var(--tile-green)");
   });
 });
 

@@ -116,6 +116,28 @@ export const shadeShare = (step: number): number => Math.max(0.25, 1 - step * 0.
 /** The surface a mosaic sits on (`--surface` in index.css; a test checks they match). */
 export const SURFACE_HEX = { light: "#ffffff", dark: "#1c1c1e" } as const;
 
+/**
+ * The fills the mosaic tiles take in the dark theme. A big pastel slab glares on a dark page, so each colour is made darker
+ * (same hue and colour strength) only as far as it takes for white text to read on it (4.6 to 1). Blue and red are already
+ * deep enough and stay as they are. The stylesheet carries these as `--tile-*` (a test keeps the two in step).
+ */
+export const TILE_FILL_DARK: Record<DataColor, string> = (() => {
+  const out = {} as Record<DataColor, string>;
+  for (const color of Object.keys(DATA_FILL) as DataColor[]) {
+    const parent = hexToRgb(DATA_FILL[color]);
+    const [l, a, b] = toOklab(parent);
+    let lightness = l;
+    let rgb = parent;
+    // Darker at the same hue and colour strength, so it stays rich instead of going grey.
+    while (lightness > 0.3 && contrast(rgb, [255, 255, 255]) < 4.6) {
+      lightness = Math.round((lightness - 0.005) * 1000) / 1000;
+      rgb = fromOklab([lightness, a, b]);
+    }
+    out[color] = `#${rgb.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+  }
+  return out;
+})();
+
 export interface Shade {
   /** A CSS colour for the tile. */
   css: string;
@@ -128,7 +150,7 @@ export interface Shade {
 /** The shade of a data colour at a step (0 is the parent itself), over a surface colour, with the text colour computed. */
 export function shadeOf(color: DataColor, step: number, surfaceHex: string): Shade {
   const parent = hexToRgb(DATA_FILL[color]);
-  if (step === 0) return { css: `var(--d-${color})`, ink: INK_ON[color], rgb: parent };
+  if (step === 0) return { css: `var(--tile-${color})`, ink: INK_ON[color], rgb: parent };
   const surface = hexToRgb(surfaceHex);
   const inkRgb = hexToRgb(INK_HEX.ink);
   const reads = (rgb: Rgb) => Math.max(contrast(rgb, [255, 255, 255]), contrast(rgb, inkRgb)) >= 4.5;

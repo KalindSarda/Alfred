@@ -131,6 +131,35 @@
   --good-fill-ink: var(--d-green-ink);
 
   /* Text on a data-colour fill that is not tied to the theme: a tile keeps its text colour in light and dark. */
+  /* Mosaic tile fills: the bright colours in light; deeper at the same hue in dark so a big tile does not glare. */
+  --tile-blue: light-dark(#1a6df0, #1a6df0);
+  --tile-blue-ink: light-dark(#ffffff, #ffffff);
+  --tile-indigo: light-dark(#a99cf5, #7768bc);
+  --tile-indigo-ink: light-dark(#1f2023, #ffffff);
+  --tile-purple: light-dark(#d68bf0, #9f56b7);
+  --tile-purple-ink: light-dark(#1f2023, #ffffff);
+  --tile-pink: light-dark(#ff86b1, #bf4c79);
+  --tile-pink-ink: light-dark(#1f2023, #ffffff);
+  --tile-red: light-dark(#d62839, #d62839);
+  --tile-red-ink: light-dark(#ffffff, #ffffff);
+  --tile-orange: light-dark(#ffb74d, #a76400);
+  --tile-orange-ink: light-dark(#1f2023, #ffffff);
+  --tile-yellow: light-dark(#ffd54f, #966e00);
+  --tile-yellow-ink: light-dark(#1f2023, #ffffff);
+  --tile-green: light-dark(#bfebcb, #567e62);
+  --tile-green-ink: light-dark(#1f2023, #ffffff);
+  --tile-mint: light-dark(#4dd0b8, #00846f);
+  --tile-mint-ink: light-dark(#1f2023, #ffffff);
+  --tile-teal: light-dark(#4fc3e8, #007fa2);
+  --tile-teal-ink: light-dark(#1f2023, #ffffff);
+  --tile-coral: light-dark(#ff8a65, #c1522d);
+  --tile-coral-ink: light-dark(#1f2023, #ffffff);
+  --tile-lime: light-dark(#b5de5c, #5d8000);
+  --tile-lime-ink: light-dark(#1f2023, #ffffff);
+  --tile-gray: light-dark(#cbd2dc, #6f757e);
+  --tile-gray-ink: light-dark(#1f2023, #ffffff);
+  --tile-brown: light-dark(#e5c29a, #8f6f49);
+  --tile-brown-ink: light-dark(#1f2023, #ffffff);
   --on-fill-white: #ffffff;
   --on-fill-ink: #1f2023;
 
@@ -326,8 +355,8 @@ body {
   animation: tile-in 500ms cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
 }
 .mosaic-kept {
-  background: var(--d-green);
-  color: var(--d-green-ink);
+  background: var(--tile-green);
+  color: var(--tile-green-ink);
 }
 .mosaic-owe {
   background: repeating-linear-gradient(135deg, var(--d-red) 0 8px, color-mix(in oklab, var(--d-red) 78%, black) 8px 10px);
