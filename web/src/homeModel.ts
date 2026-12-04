@@ -42,7 +42,7 @@ export const CATEGORY_SET: readonly DataColor[] = ["coral", "orange", "yellow", 
 const PALETTE = CATEGORY_SET;
 
 /** Gives each tile in a view its own colour: a category keeps its usual one unless a bigger tile already has it. */
-function spreadColors<T extends { color: DataColor; paise: number; variant?: string }>(items: T[]): T[] {
+export function spreadColors<T extends { color: DataColor; paise: number; variant?: string }>(items: T[]): T[] {
   const used = new Set<DataColor>();
   const bySize = [...items].filter((i) => i.variant !== "kept").sort((a, b) => b.paise - a.paise);
   for (const item of bySize) {

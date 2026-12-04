@@ -118,16 +118,17 @@ export const SURFACE_HEX = { light: "#ffffff", dark: "#1c1c1e" } as const;
 
 /**
  * The fills the mosaic tiles take in the dark theme. A big pastel slab glares on a dark page, so each colour is made darker
- * (same hue and colour strength) only as far as it takes for white text to read on it (4.6 to 1). Blue and red are already
- * deep enough and stay as they are. The stylesheet carries these as `--tile-*` (a test keeps the two in step).
+ * (same hue and colour strength) only as far as it takes for white text to read on it (4.6 to 1). Blue and red are
+ * deep already and only come down a little. The stylesheet carries these as `--tile-*` (a test keeps the two in step).
  */
 export const TILE_FILL_DARK: Record<DataColor, string> = (() => {
   const out = {} as Record<DataColor, string>;
   for (const color of Object.keys(DATA_FILL) as DataColor[]) {
     const parent = hexToRgb(DATA_FILL[color]);
     const [l, a, b] = toOklab(parent);
-    let lightness = l;
-    let rgb = parent;
+    // Blue (money in) and red (owed) are deep already, but a little softer reads calmer on a dark page.
+    let lightness = color === "blue" || color === "red" ? Math.min(l, 0.5) : l;
+    let rgb = lightness === l ? parent : fromOklab([lightness, a, b]);
     // Darker at the same hue and colour strength, so it stays rich instead of going grey.
     while (lightness > 0.3 && contrast(rgb, [255, 255, 255]) < 4.6) {
       lightness = Math.round((lightness - 0.005) * 1000) / 1000;

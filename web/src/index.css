@@ -132,7 +132,7 @@
 
   /* Text on a data-colour fill that is not tied to the theme: a tile keeps its text colour in light and dark. */
   /* Mosaic tile fills: the bright colours in light; deeper at the same hue in dark so a big tile does not glare. */
-  --tile-blue: light-dark(#1a6df0, #1a6df0);
+  --tile-blue: light-dark(#1a6df0, #0057d8);
   --tile-blue-ink: light-dark(#ffffff, #ffffff);
   --tile-indigo: light-dark(#a99cf5, #7768bc);
   --tile-indigo-ink: light-dark(#1f2023, #ffffff);
@@ -140,7 +140,7 @@
   --tile-purple-ink: light-dark(#1f2023, #ffffff);
   --tile-pink: light-dark(#ff86b1, #bf4c79);
   --tile-pink-ink: light-dark(#1f2023, #ffffff);
-  --tile-red: light-dark(#d62839, #d62839);
+  --tile-red: light-dark(#d62839, #bd0024);
   --tile-red-ink: light-dark(#ffffff, #ffffff);
   --tile-orange: light-dark(#ffb74d, #a76400);
   --tile-orange-ink: light-dark(#1f2023, #ffffff);

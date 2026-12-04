@@ -58,7 +58,7 @@ export function Waterfall({ cashflow }: { cashflow: Cashflow }) {
                 width={colW}
                 height={barH}
                 rx={8}
-                fill={`var(--d-${s.color})`}
+                fill={`var(--tile-${s.color})`}
                 fillOpacity={s.kind === "kept" ? 0.85 : 1}
               />
               <text
