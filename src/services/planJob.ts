@@ -1,5 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { botVoice, morningPushLines } from "../alfred/botVoice";
+import { morningMessage } from "../alfred/briefVoice";
 import type { TelegramApi } from "../bot/telegramApi";
 import type { Db } from "../db/client";
 import { checkinLog, salaryLog } from "../db/schema";
@@ -89,7 +90,11 @@ export async function runMorningPush(deps: PlanJobDeps): Promise<{ sent: number 
         logger.error("morning_allowance_failed", { error: error instanceof Error ? error.message : "unknown" });
       }
       try {
-        await telegram.sendMessage(chat, morningPushLines(briefing.greeting, safe, attention.map((l) => l.text)).join("\n"));
+        const first = (key: string) => briefing.sections.find((x) => x.key === key)?.lines[0]?.text ?? null;
+        const text = briefing.frame
+          ? morningMessage(briefing.frame, safe, attention.map((l) => l.text), first("trends"), first("coming")).join("\n")
+          : morningPushLines(briefing.greeting, safe, attention.map((l) => l.text)).join("\n");
+        await telegram.sendMessage(chat, text);
         sent += 1;
       } catch (error) {
         logger.error("morning_push_send_failed", { error: error instanceof Error ? error.message : "unknown" });

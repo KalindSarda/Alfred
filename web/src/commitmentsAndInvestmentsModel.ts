@@ -83,7 +83,9 @@ export function simulateLoanPartPay(
   };
 }
 
-const BROKER_PALETTE: readonly DataColor[] = ["green", "blue", "purple", "orange", "teal", "mint", "indigo"];
+const BROKER_PALETTE: readonly DataColor[] = ["orange", "teal", "pink", "lime", "purple", "mint", "coral", "yellow", "indigo"];
+
+const HOLDING_PALETTE: readonly DataColor[] = ["orange", "teal", "pink", "yellow", "purple", "mint", "coral", "lime", "indigo", "brown"];
 
 const isDataColor = (c: string | null | undefined): c is DataColor => Boolean(c && c in DATA_FILL);
 
@@ -142,7 +144,7 @@ export function buildInvestmentMosaic(
     const color = g.savedColor ?? defaultInvestmentColor(g.hint) ?? BROKER_PALETTE[idx % BROKER_PALETTE.length]!;
     const children: MosaicItem[] = [...g.holdings]
       .sort((a, b) => b.myValuePaise - a.myValuePaise)
-      .map((h) => {
+      .map((h, hi) => {
         const pct = g.totalPaise > 0 ? Math.round((h.myValuePaise / g.totalPaise) * 100) : 0;
         const partnerNames = h.shared?.partners.map((p) => p.name).join(", ");
         const sub = h.shared
@@ -153,7 +155,7 @@ export function buildInvestmentMosaic(
           label: h.name,
           sub,
           paise: h.myValuePaise,
-          color,
+          color: HOLDING_PALETTE[hi % HOLDING_PALETTE.length]!,
         };
       });
     return {

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { cardFillPct, swatchFor } from "../accountsModel";
 import type { CardAccount } from "../api";
 import { rupees, rupeesCompact, shortDate } from "../format";
@@ -86,77 +87,105 @@ export function CardFace({
   );
 }
 
+/** True when the person has asked their phone for less motion. */
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
 /**
- * Spreading card stack (design system §5.3): collapsed cards offset 48px each; tapping spreads them
- * with a spring to show statement due, unbilled, and EMIs to come; "Stack up" collapses.
+ * The cards, stacked: each one offset 48px so every name shows. Tapping the stack opens the grid of all cards over the page; one
+ * card on its own opens its edit sheet straight away.
  */
-export function CardStack({
-  cards,
-  spread,
-  onToggleSpread,
-  onEdit,
-}: {
-  cards: CardAccount[];
-  spread: boolean;
-  onToggleSpread: (next: boolean) => void;
-  onEdit: (card: CardAccount) => void;
-}) {
+export function CardStack({ cards, onEdit }: { cards: CardAccount[]; onEdit: (card: CardAccount) => void }) {
+  const [open, setOpen] = useState(false);
   if (cards.length === 0) return null;
 
-  if (!spread && cards.length > 1) {
-    return (
+  if (cards.length === 1) return <CardFace card={cards[0] as CardAccount} onClick={() => onEdit(cards[0] as CardAccount)} />;
+
+  return (
+    <>
       <div className="relative" style={{ paddingBottom: `${(cards.length - 1) * 48}px` }}>
         {cards.map((c, idx) => (
           <div
             key={c.id}
-            className="transition-transform duration-500 ease-[cubic-bezier(.2,1.3,.4,1)]"
-            style={
-              idx === 0
-                ? { position: "relative", zIndex: idx + 1 }
-                : { position: "absolute", inset: "0 0 auto 0", transform: `translateY(${idx * 48}px)`, zIndex: idx + 1 }
-            }
+            style={idx === 0 ? { position: "relative", zIndex: idx + 1 } : { position: "absolute", inset: "0 0 auto 0", transform: `translateY(${idx * 48}px)`, zIndex: idx + 1 }}
           >
-            <CardFace card={c} onClick={() => onToggleSpread(true)} />
+            <CardFace card={c} onClick={() => setOpen(true)} />
           </div>
         ))}
       </div>
-    );
-  }
+      <p className="mt-1 text-center text-xs text-soft">Tap the stack to see all {cards.length}</p>
+      {open && <CardGrid cards={cards} onClose={() => setOpen(false)} onEdit={onEdit} />}
+    </>
+  );
+}
+
+/** Every card in a grid over a dimmed, blurred page. Choosing one turns it over, then opens its edit sheet. */
+function CardGrid({ cards, onClose, onEdit }: { cards: CardAccount[]; onClose: () => void; onEdit: (card: CardAccount) => void }) {
+  const [turning, setTurning] = useState<string | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", key);
+      document.body.style.overflow = before;
+      window.clearTimeout(timer.current);
+    };
+  }, [onClose]);
+
+  const choose = (card: CardAccount) => {
+    if (turning) return;
+    if (reducedMotion()) {
+      onClose();
+      onEdit(card);
+      return;
+    }
+    setTurning(card.id);
+    timer.current = window.setTimeout(() => {
+      onClose();
+      onEdit(card);
+    }, 320);
+  };
 
   return (
-    <div className="space-y-4">
-      {cards.map((c) => (
-        <div key={c.id} className="space-y-2">
-          <CardFace card={c} onClick={() => onEdit(c)} />
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-soft">
-            <span>
-              Statement <strong className="amt text-ink">{rupees(c.statementOutstandingPaise)}</strong>
-              {" · "}Unbilled <strong className="amt text-ink">{rupees(c.unbilledPaise)}</strong>
-              {c.emiToComePaise > 0 && (
-                <>
-                  {" · "}EMIs <strong className="amt text-ink">{rupees(c.emiToComePaise)}</strong>
-                </>
-              )}
-            </span>
-            <button
-              type="button"
-              onClick={() => onEdit(c)}
-              className="min-h-9 font-bold text-accent hover:underline"
-            >
-              Edit ›
-            </button>
-          </div>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Your cards"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-scrim p-4 backdrop-blur-md"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="w-full max-w-3xl space-y-4 py-6" style={{ perspective: "1200px" }} onClick={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-display text-lg font-extrabold text-white">Your cards</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="flex size-11 items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/30">
+            <span aria-hidden="true" className="text-xl leading-none">×</span>
+          </button>
         </div>
-      ))}
-      {cards.length > 1 && (
-        <button
-          type="button"
-          onClick={() => onToggleSpread(false)}
-          className="flex min-h-11 w-full items-center justify-center rounded-xl bg-chip text-xs font-bold text-soft hover:text-ink"
-        >
-          Stack up
-        </button>
-      )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          {cards.map((c) => (
+            <div key={c.id} className="space-y-1.5">
+              <div
+                className="transition-transform duration-300 ease-in motion-reduce:transition-none"
+                style={{ transform: turning === c.id ? "rotateY(90deg) scale(1.05)" : "none", opacity: turning && turning !== c.id ? 0.4 : 1 }}
+              >
+                <CardFace card={c} onClick={() => choose(c)} />
+              </div>
+              <p className="px-1 text-xs text-white/85">
+                Statement <strong className="amt">{rupees(c.statementOutstandingPaise)}</strong>
+                {" · "}Unbilled <strong className="amt">{rupees(c.unbilledPaise)}</strong>
+                {c.emiToComePaise > 0 && (
+                  <>
+                    {" · "}EMIs <strong className="amt">{rupees(c.emiToComePaise)}</strong>
+                  </>
+                )}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

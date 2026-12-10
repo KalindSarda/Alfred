@@ -58,7 +58,7 @@ describe("the evening check-in", () => {
     await loggedOn(w, "2026-10-26");
     await night(w, "2026-10-27");
     const m = mine(w).at(-1)!;
-    expect(m.text).toBe("Good evening. Nothing has been logged today. Anything to add?");
+    expect(m.text).toBe("Anything to log from today? A plain 'nothing' counts too.");
     expect(buttonNames(m)).toEqual(["Rapido ₹50", "Nothing today", "Pause a week"]);
   });
 

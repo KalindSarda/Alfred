@@ -1,6 +1,9 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { briefFrame } from "../alfred/briefVoice";
 import {
+  istParts,
   type Briefing,
+  type BriefingLine,
   BRIEFING_FOOTER,
   buildBriefingLines,
   composeBriefing,
@@ -11,7 +14,7 @@ import {
 import type { Db } from "../db/client";
 import { accounts } from "../db/schema";
 import { addDays, type IstDate, parseIstDate } from "../domain/dates";
-import { formatRupees, formatRupeesCompact } from "../domain/money";
+import { formatRupees, formatRupeesBrief, formatRupeesCompact } from "../domain/money";
 import { balanceOverview } from "./accounts";
 import { listDebts } from "./debts";
 import { listGoals } from "./goals";
@@ -30,6 +33,7 @@ import { getSummary } from "./dashboard";
 import { listAccountsWithFigures } from "./ledger";
 import { getLadder } from "./ladder";
 import { listPolicies } from "./protection";
+import { getInsightLines } from "./insights";
 import { getSettings } from "./settings";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -44,7 +48,7 @@ function shortDate(date: IstDate): string {
  * Alfred's briefing for the Home screen. Facts come from the ledger; the wording comes from his voice module.
  * The response shape is what an AI-written briefing will return later, with `source` switching to "ai".
  */
-export async function getBriefing(db: Db, userId: string, today: IstDate, now: Date, options: { compact?: boolean } = {}): Promise<Briefing> {
+export async function getBriefing(db: Db, userId: string, today: IstDate, now: Date, options: { compact?: boolean; cap?: number; extra?: BriefingLine[]; money?: (paise: number) => string } = {}): Promise<Briefing> {
   const [me, [anyAccount]] = await Promise.all([
     getMe(db, userId),
     db.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.userId, userId), isNull(accounts.archivedAt))).limit(1),
@@ -138,8 +142,18 @@ export async function getBriefing(db: Db, userId: string, today: IstDate, now: D
       budgets: budgetOverview.items.map((b) => ({ categoryName: b.categoryName, pct: b.pct, remainingPaise: b.remainingPaise, status: b.status })),
     },
     shortDate,
-    options.compact === false ? formatRupees : formatRupeesCompact,
+    options.money ?? (options.compact === false ? formatRupees : formatRupeesCompact),
   );
-  const composed = composeBriefing(all);
-  return { ...base, lines: composed.lines, sections: composed.sections };
+  const composed = composeBriefing([...all, ...(options.extra ?? [])], options.cap);
+  const frame = briefFrame({ name: me.displayName, now, lines: composed.lines, dayOfYear: istParts(now).dayOfYear });
+  return { ...base, lines: composed.lines, sections: composed.sections, frame };
+}
+
+/**
+ * The full brief: every line the briefing can say, plus the worked-out ones, grouped as a conversation (what needs you, how the
+ * month is going, your cushion, what is coming, what is worth a look, progress), with nothing cut for length.
+ */
+export async function getFullBrief(db: Db, userId: string, today: IstDate, now: Date): Promise<Briefing> {
+  const extra = await getInsightLines(db, userId, today, formatRupeesBrief);
+  return getBriefing(db, userId, today, now, { cap: Number.POSITIVE_INFINITY, extra, money: formatRupeesBrief });
 }

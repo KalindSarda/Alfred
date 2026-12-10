@@ -96,29 +96,33 @@
   --scrim: light-dark(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.55));
 
   /* 2.2 Data colours: each fill has a fixed text colour (--d-*-ink). Most system colours fail with white text. */
-  --d-blue: #006ae6;
+  --d-blue: #1a6df0;
   --d-blue-ink: #ffffff;
-  --d-indigo: #5856d6;
-  --d-indigo-ink: #ffffff;
-  --d-purple: #9a44c9;
-  --d-purple-ink: #ffffff;
-  --d-pink: #d9264a;
-  --d-pink-ink: #ffffff;
-  --d-red: #e0312a;
+  --d-indigo: #a99cf5;
+  --d-indigo-ink: #1f2023;
+  --d-purple: #d68bf0;
+  --d-purple-ink: #1f2023;
+  --d-pink: #ff86b1;
+  --d-pink-ink: #1f2023;
+  --d-red: #d62839;
   --d-red-ink: #ffffff;
-  --d-orange: #ff9500;
+  --d-orange: #ffb74d;
   --d-orange-ink: #1f2023;
-  --d-yellow: #ffcc00;
+  --d-yellow: #ffd54f;
   --d-yellow-ink: #1f2023;
-  --d-green: #34c759;
+  --d-green: #bfebcb;
   --d-green-ink: #1f2023;
-  --d-mint: #00c7be;
+  --d-mint: #4dd0b8;
   --d-mint-ink: #1f2023;
-  --d-teal: #30b0c7;
+  --d-teal: #4fc3e8;
   --d-teal-ink: #1f2023;
-  --d-gray: #8e8e93;
+  --d-coral: #ff8a65;
+  --d-coral-ink: #1f2023;
+  --d-lime: #b5de5c;
+  --d-lime-ink: #1f2023;
+  --d-gray: #cbd2dc;
   --d-gray-ink: #1f2023;
-  --d-brown: #a2845e;
+  --d-brown: #e5c29a;
   --d-brown-ink: #1f2023;
   /* Segments and pills in the data colours: the fill and the text colour that reads on it (same in both themes). */
   --wants-fill: var(--d-orange);
@@ -127,10 +131,39 @@
   --good-fill-ink: var(--d-green-ink);
 
   /* Text on a data-colour fill that is not tied to the theme: a tile keeps its text colour in light and dark. */
+  /* Mosaic tile fills: the bright colours in light; deeper at the same hue in dark so a big tile does not glare. */
+  --tile-blue: light-dark(#1a6df0, #0057d8);
+  --tile-blue-ink: light-dark(#ffffff, #ffffff);
+  --tile-indigo: light-dark(#a99cf5, #7768bc);
+  --tile-indigo-ink: light-dark(#1f2023, #ffffff);
+  --tile-purple: light-dark(#d68bf0, #9f56b7);
+  --tile-purple-ink: light-dark(#1f2023, #ffffff);
+  --tile-pink: light-dark(#ff86b1, #bf4c79);
+  --tile-pink-ink: light-dark(#1f2023, #ffffff);
+  --tile-red: light-dark(#d62839, #bd0024);
+  --tile-red-ink: light-dark(#ffffff, #ffffff);
+  --tile-orange: light-dark(#ffb74d, #a76400);
+  --tile-orange-ink: light-dark(#1f2023, #ffffff);
+  --tile-yellow: light-dark(#ffd54f, #966e00);
+  --tile-yellow-ink: light-dark(#1f2023, #ffffff);
+  --tile-green: light-dark(#bfebcb, #567e62);
+  --tile-green-ink: light-dark(#1f2023, #ffffff);
+  --tile-mint: light-dark(#4dd0b8, #00846f);
+  --tile-mint-ink: light-dark(#1f2023, #ffffff);
+  --tile-teal: light-dark(#4fc3e8, #007fa2);
+  --tile-teal-ink: light-dark(#1f2023, #ffffff);
+  --tile-coral: light-dark(#ff8a65, #c1522d);
+  --tile-coral-ink: light-dark(#1f2023, #ffffff);
+  --tile-lime: light-dark(#b5de5c, #5d8000);
+  --tile-lime-ink: light-dark(#1f2023, #ffffff);
+  --tile-gray: light-dark(#cbd2dc, #6f757e);
+  --tile-gray-ink: light-dark(#1f2023, #ffffff);
+  --tile-brown: light-dark(#e5c29a, #8f6f49);
+  --tile-brown-ink: light-dark(#1f2023, #ffffff);
   --on-fill-white: #ffffff;
   --on-fill-ink: #1f2023;
 
-  /* Kept money (hatched): stripe base, darker step, text. Debt is hatched --d-red with white text. */
+  /* Kept money is a solid soft green tile; debt is hatched --d-red with white text. The --kept-* tokens are still used by chips. */
   --kept-a: light-dark(#eef1f5, #1d2230);
   --kept-b: light-dark(#e1e5ec, #252b3b);
   --kept-ink: light-dark(#1f2023, #f2f2f7);
@@ -322,8 +355,8 @@ body {
   animation: tile-in 500ms cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
 }
 .mosaic-kept {
-  background: repeating-linear-gradient(135deg, var(--kept-a) 0 8px, var(--kept-b) 8px 10px);
-  color: var(--kept-ink);
+  background: var(--tile-green);
+  color: var(--tile-green-ink);
 }
 .mosaic-owe {
   background: repeating-linear-gradient(135deg, var(--d-red) 0 8px, color-mix(in oklab, var(--d-red) 78%, black) 8px 10px);

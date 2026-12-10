@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import css from "../../web/src/index.css?raw";
-import { contrast, DATA_FILL, type DataColor, INK_HEX, INK_ON, SURFACE_HEX } from "../../web/src/mosaic";
+import { contrast, DATA_FILL, type DataColor, INK_HEX, INK_ON, SURFACE_HEX, TILE_FILL_DARK } from "../../web/src/mosaic";
 
 /**
  * Reads the colour tokens from index.css (written once as light-dark(light, dark)) and checks the pairs the design system
@@ -117,6 +117,16 @@ describe("the Daylight tokens", () => {
         // The same in dark: data colours do not change with the theme.
         expect(colorOf(`d-${color}`, "dark")).toEqual(fill);
         expect(colorOf(`d-${color}-ink`, "dark")).toEqual(ink);
+      });
+    }
+
+    for (const color of Object.keys(DATA_FILL) as DataColor[]) {
+      it(`${color} tile: the text reads on it at 4.5 to 1 in light and in dark`, () => {
+        for (const theme of ["light", "dark"] as const) {
+          expect(contrast(colorOf(`tile-${color}-ink`, theme), colorOf(`tile-${color}`, theme)), `${color} tile, ${theme}`).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(colorOf(`tile-${color}`, "light")).toEqual(parseColor(DATA_FILL[color]));
+        expect(colorOf(`tile-${color}`, "dark"), `${color} dark tile`).toEqual(parseColor(TILE_FILL_DARK[color]));
       });
     }
 

@@ -332,7 +332,9 @@ export interface BriefingLine {
   key: string;
   text: string;
   to?: string;
-  section: "needs" | "position" | "progress" | "coming" | "trends";
+  /** The label of a button that goes to `to`. */
+  action?: string;
+  section: "needs" | "position" | "month" | "cushion" | "coming" | "watch" | "progress" | "trends";
   importance: number;
   soon?: boolean;
 }
@@ -349,6 +351,8 @@ export interface Briefing {
   subline: string;
   lines: BriefingLine[];
   sections: BriefingSection[];
+  /** Opening, the day's mood line and closing. */
+  frame?: { mood: "good" | "steady" | "heavy"; opening: string; moodLine: string; closing: string };
   source: "template" | "ai";
   generatedAt: string;
   footer: string;

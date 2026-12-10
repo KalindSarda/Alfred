@@ -67,6 +67,21 @@ export function formatRupeesCompact(paise: number, options: { symbol?: boolean }
 }
 
 /**
+ * An amount as a person says it: whole rupees under ₹10,000 (₹5,331), then thousands (₹45.8K), lakhs (₹1.2L) and crores
+ * (₹1.2Cr) to one decimal with a trailing .0 dropped. For sentences, where "₹73,745.14" reads like a receipt.
+ */
+export function formatRupeesBrief(paise: number): string {
+  if (!isPaise(paise)) throw new RangeError("formatRupeesBrief expects integer paise");
+  const abs = Math.abs(paise);
+  const sign = paise < 0 ? "-" : "";
+  const one = (value: number) => String(Math.round(value * 10) / 10).replace(/\.0$/, "");
+  if (abs < 10_000 * 100) return `${sign}₹${groupIndian(String(Math.round(abs / 100)))}`;
+  if (abs < 100_000 * 100) return `${sign}₹${one(abs / 100_000)}K`;
+  if (abs < 10_000_000 * 100) return `${sign}₹${one(abs / 10_000_000)}L`;
+  return `${sign}₹${one(abs / 1_000_000_000)}Cr`;
+}
+
+/**
  * Text typed into an amount box, tidied as it is typed: only digits, one decimal point (up to two places) and, where
  * allowed, a leading minus; the whole part grouped the Indian way ("1234567" becomes "12,34,567"). A trailing point is kept so
  * "1,200." can go on to "1,200.5".

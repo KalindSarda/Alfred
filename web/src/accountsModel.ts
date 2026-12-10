@@ -1,6 +1,7 @@
 import type { BankAccount, CardAccount } from "./api";
 import { rupeesCompact } from "./format";
 import type { DataColor, MosaicItem } from "./mosaic";
+import { CATEGORY_SET, spreadColors } from "./homeModel";
 
 export type AccountColorKey =
   | "blue"
@@ -69,13 +70,19 @@ export interface AccountsMosaicItem extends MosaicItem {
   accountKind: "bank" | "card";
 }
 
+/** An account's usual tile colour: one of the category colours, picked from its name so it stays the same each time. */
+function accountColor(name: string): DataColor {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  return CATEGORY_SET[hash % CATEGORY_SET.length]!;
+}
+
 /** Builds Money > Accounts mosaic items: positive bank balances + hatched red card debt (design system §5.2). */
 export function buildAccountsMosaic(banks: readonly BankAccount[], cards: readonly CardAccount[]): AccountsMosaicItem[] {
   const items: AccountsMosaicItem[] = [];
   for (const b of banks) {
     if (b.archived || b.balancePaise <= 0) continue;
-    const sw = swatchFor(b.color, b.isEmergency ? "green" : b.countsTowardSafeToSpend ? "blue" : "graphite");
-    const sub = b.isEmergency
+        const sub = b.isEmergency
       ? "emergency fund"
       : b.blockedPaise > 0
         ? `${rupeesCompact(b.balancePaise - b.blockedPaise)} free · ${rupeesCompact(b.blockedPaise)} blocked`
@@ -86,7 +93,7 @@ export function buildAccountsMosaic(banks: readonly BankAccount[], cards: readon
       key: `bank:${b.id}`,
       label: b.name,
       paise: b.balancePaise,
-      color: sw.mosaicColor,
+      color: accountColor(b.name),
       sub,
       accountId: b.id,
       accountKind: "bank",
@@ -105,7 +112,7 @@ export function buildAccountsMosaic(banks: readonly BankAccount[], cards: readon
       accountKind: "card",
     });
   }
-  return items;
+  return spreadColors(items);
 }
 
 /** Card utilisation % including EMIs to come (design system §5.3). */

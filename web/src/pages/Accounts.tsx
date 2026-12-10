@@ -117,7 +117,6 @@ export function Accounts() {
   const [editing, setEditing] = useState<Account | "new-bank" | "new-card" | null>(null);
   const [checking, setChecking] = useState(false);
   const [checkingStatement, setCheckingStatement] = useState(false);
-  const [cardsSpread, setCardsSpread] = useState(false);
 
   const banks = (accounts.data ?? []).filter((a) => a.kind === "bank");
   const cards = (accounts.data ?? []).filter((a): a is CardAccount => a.kind === "card");
@@ -223,10 +222,11 @@ export function Accounts() {
         ) : view === "commitments" ? (
           <CommitmentsTab />
         ) : (
-        <div className="grid items-start gap-6 md:grid-cols-2">
-          <div className="min-w-0 space-y-6">
+        // On a phone the two columns melt into one list in reading order (money, cards, which card, spent, checks); on a wide screen they stay columns.
+        <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start">
+          <div className="contents md:block md:min-w-0 md:space-y-6">
             {overview.data && (
-              <section className="space-y-3">
+              <section className="order-1 space-y-3 md:order-none">
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="font-display text-lg font-extrabold">Where your money sits</h2>
                   <button type="button" onClick={() => setEditing("new-bank")} className="min-h-11 text-xs font-bold text-accent hover:underline">
@@ -252,7 +252,8 @@ export function Accounts() {
                           const found = bankList.find((b) => b.id === item.accountId);
                           if (found) setEditing(found);
                         } else {
-                          setCardsSpread(true);
+                          const card = cards.find((c) => c.id === item.accountId);
+                          if (card) setEditing(card);
                         }
                       }}
                     />
@@ -267,9 +268,13 @@ export function Accounts() {
               </section>
             )}
 
-            {cards.some((c) => !c.archived) && <BestCard />}
+            {cards.some((c) => !c.archived) && (
+              <div className="order-3 md:order-none">
+                <BestCard />
+              </div>
+            )}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="order-5 grid grid-cols-1 gap-3 sm:grid-cols-2 md:order-none">
               {cards.some((c) => !c.archived) && (
                 <button
                   type="button"
@@ -293,7 +298,7 @@ export function Accounts() {
             </div>
 
             {showArchived && (banks.some((b) => b.archived) || cards.some((c) => c.archived)) && (
-              <Card pad="p-0">
+              <Card pad="p-0" className="order-6 md:order-none">
                 <div className="border-b border-line px-4 py-2.5">
                   <h2 className="font-display text-sm font-extrabold text-soft">Archived accounts</h2>
                 </div>
@@ -313,17 +318,12 @@ export function Accounts() {
             )}
           </div>
 
-          <div className="min-w-0 space-y-6">
+          <div className="contents md:block md:min-w-0 md:space-y-6">
             {(
-              <section className="space-y-3">
+              <section className="order-2 space-y-3 md:order-none">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="font-display text-lg font-extrabold">Cards</h2>
                   <div className="flex items-center gap-3">
-                    {cards.length > 1 && (
-                      <button type="button" onClick={() => setCardsSpread((s) => !s)} className="min-h-11 text-xs font-bold text-accent hover:underline">
-                        {cardsSpread ? "Stack up" : "Spread out"}
-                      </button>
-                    )}
                     <button type="button" onClick={() => setEditing("new-card")} className="min-h-11 text-xs font-bold text-accent hover:underline">
                       + Add card
                     </button>
@@ -332,12 +332,14 @@ export function Accounts() {
                 {cards.length === 0 ? (
                   <p className="text-sm text-soft">No cards yet. Add one to see what is owed and which to use today.</p>
                 ) : (
-                  <CardStack cards={cards} spread={cardsSpread} onToggleSpread={setCardsSpread} onEdit={(c) => setEditing(c)} />
+                  <CardStack cards={cards} onEdit={(c) => setEditing(c)} />
                 )}
               </section>
             )}
 
-            <SpendByAccount />
+            <div className="order-4 md:order-none">
+              <SpendByAccount />
+            </div>
           </div>
         </div>
         )
@@ -351,7 +353,7 @@ export function Accounts() {
       {checking && <BalanceCheckSheet banks={banks.filter((b): b is BankAccount => b.kind === "bank" && !b.archived)} onClose={() => setChecking(false)} />}
 
       {editing && (
-        <Sheet title={editing === "new-bank" ? "Add account" : editing === "new-card" ? "Add card" : `Edit ${editing.name}`} onClose={() => setEditing(null)}>
+        <Sheet blur title={editing === "new-bank" ? "Add account" : editing === "new-card" ? "Add card" : `Edit ${editing.name}`} onClose={() => setEditing(null)}>
           <AccountForm {...(editing === "new-bank" ? { kind: "bank" as const } : editing === "new-card" ? { kind: "card" as const } : { initial: editing })} onDone={() => setEditing(null)} />
         </Sheet>
       )}

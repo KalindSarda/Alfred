@@ -45,11 +45,11 @@ export function Mosaic({
 
   // The items on show: the top level, or the children of the tile drilled into.
   const here = path.length > 0 ? ((path[path.length - 1] as MosaicItem).children ?? []) : items;
-  // A drill-in colours its tiles as steps of the parent's colour, lighter as they get smaller.
   const shown = useMemo<MosaicItem[]>(() => {
     if (path.length === 0) return [...here];
     const parent = path[path.length - 1] as MosaicItem;
-    return [...here].sort((a, b) => b.paise - a.paise).map((c, i) => ({ ...c, color: parent.color, shade: Math.min(i, 4) }));
+    // Tiles inside a tile keep their own colours.
+    return [...here].sort((a, b) => b.paise - a.paise);
   }, [here, path]);
   const tiles = useMemo(() => layoutMosaic(shown, width, height, { surfaceHex: dark ? SURFACE_HEX.dark : SURFACE_HEX.light, groupTail: path.length === 0 }), [shown, width, height, dark, path.length]);
 
@@ -115,7 +115,7 @@ export function Mosaic({
             width: t.rect.w,
             height: t.rect.h,
             animationDelay: `${i * 45}ms`,
-            ...(t.item.variant === "plain" || !t.item.variant ? { background: t.css, color: t.ink === "white" ? "var(--on-fill-white)" : "var(--on-fill-ink)" } : {}),
+            ...(t.item.variant === "plain" || !t.item.variant ? { background: t.css, color: (t.item.shade ?? 0) === 0 ? `var(--tile-${t.item.color}-ink)` : t.ink === "white" ? "var(--on-fill-white)" : "var(--on-fill-ink)" } : {}),
           };
           const klass = `mosaic-tile absolute overflow-hidden rounded-[18px] text-left ${t.item.variant === "kept" ? "mosaic-kept" : t.item.variant === "owe" ? "mosaic-owe" : ""}`;
           const body = (

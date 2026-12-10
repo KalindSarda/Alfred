@@ -100,6 +100,10 @@ export const useDrafts = () =>
 export const useBriefing = () =>
   useQuery({ queryKey: ["briefing"], queryFn: () => api.get<Briefing>("/api/alfred/briefing"), staleTime: 60_000 });
 
+/** Everything Alfred can say, including the worked-out lines: fetched only when "Full brief" is opened. */
+export const useFullBrief = (enabled: boolean) =>
+  useQuery({ queryKey: ["brief"], queryFn: () => api.get<Briefing>("/api/alfred/brief"), enabled, staleTime: 60_000 });
+
 export const useBudgets = () => useQuery({ queryKey: ["budgets"], queryFn: () => api.get<Budgets>("/api/budgets") });
 
 /** Recurring rules, running ones first. */

@@ -93,9 +93,9 @@ describe("long tail", () => {
 });
 
 describe("ink rule: the text colour on each fill", () => {
-  it("is white on the five deep colours and ink on the seven light ones", () => {
-    const white: DataColor[] = ["blue", "indigo", "purple", "pink", "red"];
-    const ink: DataColor[] = ["orange", "yellow", "green", "mint", "teal", "gray", "brown"];
+  it("is white on the two meaning colours and ink on every category colour", () => {
+    const white: DataColor[] = ["blue", "red"];
+    const ink: DataColor[] = ["indigo", "purple", "pink", "orange", "yellow", "green", "mint", "teal", "coral", "lime", "gray", "brown"];
     for (const c of white) expect(inkFor(c), c).toBe("white");
     for (const c of ink) expect(inkFor(c), c).toBe("ink");
     expect(Object.keys(INK_ON).sort()).toEqual(Object.keys(DATA_FILL).sort());
@@ -124,7 +124,7 @@ describe("ink rule: the text colour on each fill", () => {
   it("steps by 15% of the parent colour, never below 25%", () => {
     expect(shadeOf("green", 1, "#ffffff").css).toBe("color-mix(in oklab, var(--d-green) 85%, var(--surface))");
     expect(shadeOf("green", 9, "#ffffff").css).toBe("color-mix(in oklab, var(--d-green) 25%, var(--surface))");
-    expect(shadeOf("green", 0, "#ffffff").css).toBe("var(--d-green)");
+    expect(shadeOf("green", 0, "#ffffff").css).toBe("var(--tile-green)");
   });
 });
 

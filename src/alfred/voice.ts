@@ -1,4 +1,5 @@
 import { formatRupees } from "../domain/money";
+import type { BriefFrame } from "./briefVoice";
 
 /**
  * Alfred's voice. This is the one place that decides how recorded facts are worded, so the web panel and the
@@ -11,7 +12,7 @@ import { formatRupees } from "../domain/money";
 
 const IST_OFFSET_MS = 330 * 60_000;
 
-function istParts(now: Date): { hour: number; day: number; dayOfYear: number } {
+export function istParts(now: Date): { hour: number; day: number; dayOfYear: number } {
   const shifted = new Date(now.getTime() + IST_OFFSET_MS);
   const start = Date.UTC(shifted.getUTCFullYear(), 0, 0);
   return {
@@ -183,23 +184,28 @@ export interface BriefingFacts {
 }
 
 /** Where a line sits in the briefing, in the order they are shown. */
-export type BriefingSection = "needs" | "position" | "progress" | "coming" | "trends";
+export type BriefingSection = "needs" | "position" | "month" | "cushion" | "coming" | "watch" | "progress" | "trends";
 
 export const SECTION_TITLES: Record<BriefingSection, string> = {
   needs: "Needs you",
   position: "Where you stand",
-  progress: "Progress",
+  month: "How this month is going",
+  cushion: "Your cushion",
   coming: "Coming up",
+  watch: "Worth a look",
+  progress: "Progress",
   trends: "Trends",
 };
 
-export const SECTION_ORDER: readonly BriefingSection[] = ["needs", "position", "progress", "coming", "trends"];
+export const SECTION_ORDER: readonly BriefingSection[] = ["needs", "position", "month", "cushion", "coming", "watch", "progress", "trends"];
 
 export interface BriefingLine {
   key: string;
   text: string;
   /** Where tapping the line goes in the web app, when somewhere useful exists. */
   to?: string;
+  /** The label of a button that goes to `to`, when the line suggests something to do ("Review drafts"). */
+  action?: string;
   section: BriefingSection;
   /** How much it matters, 0 to 100: when there is more to say than fits, the highest are kept. */
   importance: number;
@@ -393,7 +399,30 @@ export function buildBriefingLines(facts: BriefingFacts, formatDate: (date: stri
     add({ key: "uncategorized", text: `${n} ${n === 1 ? "entry needs" : "entries need"} a category.`, to: "/transactions?category=none", section: "trends", importance: 20 });
   }
 
-  return lines;
+  return lines.map((l) => withAction(l));
+}
+
+/**
+ * The few lines that ask something of you get a button; the rest are information and have none. A card bill and blocked money
+ * only ask once they are close or overdue, which is when they sit under "Needs you".
+ */
+const ACTIONS: Record<string, { label: string; onlyWhenNeeded?: boolean }> = {
+  shortfall: { label: "See what is due" },
+  due: { label: "See cards", onlyWhenNeeded: true },
+  insurance: { label: "See cover" },
+  debts: { label: "See loans" },
+  blocked: { label: "Update outcome", onlyWhenNeeded: true },
+  habit: { label: "Add entries" },
+  drafts: { label: "Review drafts" },
+  budget: { label: "See budgets" },
+  investments: { label: "Update values" },
+  uncategorized: { label: "Categorise" },
+};
+
+function withAction(line: BriefingLine): BriefingLine {
+  const a = ACTIONS[line.key];
+  if (!a || line.action || (a.onlyWhenNeeded && line.section !== "needs")) return line;
+  return { ...line, action: a.label };
 }
 
 /** How many lines the home briefing shows at most. */
@@ -431,13 +460,15 @@ export interface Briefing {
   lines: BriefingLine[];
   /** The same lines grouped as they are shown: needs you, where you stand, progress, coming up, trends. */
   sections: BriefingSectionView[];
+  /** The opening, the day's mood line and the closing, in the voice spec; the greeting above stays for places that want only a hello. */
+  frame?: BriefFrame;
   /** "template" today; "ai" once Alfred phrases the briefing himself. */
   source: "template" | "ai";
   generatedAt: string;
   footer: string;
 }
 
-export const BRIEFING_FOOTER = "Everything here comes from your recorded transactions. I don't make estimates yet.";
+export const BRIEFING_FOOTER = "Worked out from what you have recorded. Where I am guessing, I say so.";
 
 /** Shown when nothing is recorded yet. */
 export function emptyBriefingLines(): BriefingLine[] {

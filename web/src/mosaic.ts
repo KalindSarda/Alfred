@@ -7,39 +7,43 @@ import { formatRupees } from "../../src/domain/money";
 import { glance } from "./format";
 
 /** The twelve data colours (index.css, `--d-*`). Each fill has one text colour that is readable on it. */
-export type DataColor = "blue" | "indigo" | "purple" | "pink" | "red" | "orange" | "yellow" | "green" | "mint" | "teal" | "gray" | "brown";
+export type DataColor = "blue" | "indigo" | "purple" | "pink" | "red" | "orange" | "yellow" | "green" | "mint" | "teal" | "coral" | "lime" | "gray" | "brown";
 
 /** The fills as written in the design system (section 2.2). The same in light and dark. */
 export const DATA_FILL: Record<DataColor, string> = {
-  blue: "#006ae6",
-  indigo: "#5856d6",
-  purple: "#9a44c9",
-  pink: "#d9264a",
-  red: "#e0312a",
-  orange: "#ff9500",
-  yellow: "#ffcc00",
-  green: "#34c759",
-  mint: "#00c7be",
-  teal: "#30b0c7",
-  gray: "#8e8e93",
-  brown: "#a2845e",
+  blue: "#1a6df0",
+  indigo: "#a99cf5",
+  purple: "#d68bf0",
+  pink: "#ff86b1",
+  red: "#d62839",
+  orange: "#ffb74d",
+  yellow: "#ffd54f",
+  green: "#bfebcb",
+  mint: "#4dd0b8",
+  teal: "#4fc3e8",
+  coral: "#ff8a65",
+  lime: "#b5de5c",
+  gray: "#cbd2dc",
+  brown: "#e5c29a",
 };
 
 /**
- * The text colour required on each fill (design system 2.2): most Apple system colours fail with white text, so the five
- * deep colours take white and the seven light ones take ink.
+ * The text colour required on each fill: the two meaning colours blue (money in) and red (over, owed) take white, every category colour takes ink.
+ * Each pairing is checked to reach 4.5:1 in test/web/contrast.test.ts.
  */
 export const INK_ON: Record<DataColor, "white" | "ink"> = {
   blue: "white",
-  indigo: "white",
-  purple: "white",
-  pink: "white",
+  indigo: "ink",
+  purple: "ink",
+  pink: "ink",
   red: "white",
   orange: "ink",
   yellow: "ink",
   green: "ink",
   mint: "ink",
   teal: "ink",
+  coral: "ink",
+  lime: "ink",
   gray: "ink",
   brown: "ink",
 };
@@ -112,6 +116,29 @@ export const shadeShare = (step: number): number => Math.max(0.25, 1 - step * 0.
 /** The surface a mosaic sits on (`--surface` in index.css; a test checks they match). */
 export const SURFACE_HEX = { light: "#ffffff", dark: "#1c1c1e" } as const;
 
+/**
+ * The fills the mosaic tiles take in the dark theme. A big pastel slab glares on a dark page, so each colour is made darker
+ * (same hue and colour strength) only as far as it takes for white text to read on it (4.6 to 1). Blue and red are
+ * deep already and only come down a little. The stylesheet carries these as `--tile-*` (a test keeps the two in step).
+ */
+export const TILE_FILL_DARK: Record<DataColor, string> = (() => {
+  const out = {} as Record<DataColor, string>;
+  for (const color of Object.keys(DATA_FILL) as DataColor[]) {
+    const parent = hexToRgb(DATA_FILL[color]);
+    const [l, a, b] = toOklab(parent);
+    // Blue (money in) and red (owed) are deep already, but a little softer reads calmer on a dark page.
+    let lightness = color === "blue" || color === "red" ? Math.min(l, 0.5) : l;
+    let rgb = lightness === l ? parent : fromOklab([lightness, a, b]);
+    // Darker at the same hue and colour strength, so it stays rich instead of going grey.
+    while (lightness > 0.3 && contrast(rgb, [255, 255, 255]) < 4.6) {
+      lightness = Math.round((lightness - 0.005) * 1000) / 1000;
+      rgb = fromOklab([lightness, a, b]);
+    }
+    out[color] = `#${rgb.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+  }
+  return out;
+})();
+
 export interface Shade {
   /** A CSS colour for the tile. */
   css: string;
@@ -124,7 +151,7 @@ export interface Shade {
 /** The shade of a data colour at a step (0 is the parent itself), over a surface colour, with the text colour computed. */
 export function shadeOf(color: DataColor, step: number, surfaceHex: string): Shade {
   const parent = hexToRgb(DATA_FILL[color]);
-  if (step === 0) return { css: `var(--d-${color})`, ink: INK_ON[color], rgb: parent };
+  if (step === 0) return { css: `var(--tile-${color})`, ink: INK_ON[color], rgb: parent };
   const surface = hexToRgb(surfaceHex);
   const inkRgb = hexToRgb(INK_HEX.ink);
   const reads = (rgb: Rgb) => Math.max(contrast(rgb, [255, 255, 255]), contrast(rgb, inkRgb)) >= 4.5;
@@ -160,7 +187,7 @@ export interface MosaicItem {
   sub?: string;
   /** "over" draws the caption as a dark pill (a budget that is exceeded). */
   subTone?: "over";
-  /** How a tile is filled: plain colour, hatched grey-blue for money kept, hatched red for debt. */
+  /** How a tile is filled: plain colour, solid soft green for money left to spend, hatched red for debt. */
   variant?: "plain" | "kept" | "owe";
   /** Opens one level down (holdings in a broker). Without children a tap opens the details instead. */
   children?: MosaicItem[];
@@ -332,7 +359,7 @@ export function layoutMosaic(items: readonly MosaicItem[], width: number, height
       rect,
       ...fitTile(rect.w, rect.h, text.length),
       text,
-      // Debt is hatched red with white text; kept money is hatched grey-blue with ink.
+      // Debt is hatched red with white text; kept money is solid soft green with ink.
       ink: variant === "owe" ? "white" : variant === "kept" ? "ink" : shade.ink,
       css: shade.css,
     };

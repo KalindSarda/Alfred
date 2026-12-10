@@ -60,8 +60,16 @@ describe("accountsModel", () => {
       [card({ id: "c1", name: "Millennia", outstandingPaise: 18_000_00 }), card({ id: "c2", outstandingPaise: 0 })],
     );
     expect(items).toHaveLength(2);
-    expect(items[0]).toMatchObject({ key: "bank:b1", color: "indigo", accountKind: "bank" });
+    expect(items[0]).toMatchObject({ key: "bank:b1", accountKind: "bank" });
+    expect(["blue", "red", "green"]).not.toContain(items[0]?.color);
     expect(items[1]).toMatchObject({ key: "card:c1", label: "Millennia owes", variant: "owe", color: "red", accountKind: "card" });
+  });
+
+  it("gives each bank tile its own category colour, never blue, red or green", () => {
+    const items = buildAccountsMosaic([1, 2, 3, 4, 5, 6].map((n) => bank({ id: `b${n}`, name: `Bank ${n}`, balancePaise: n * 10_000_00 })), []);
+    const colours = items.map((i) => i.color);
+    expect(new Set(colours).size).toBe(colours.length);
+    for (const c of colours) expect(["blue", "red", "green"]).not.toContain(c);
   });
 
   it("calculates card utilisation including EMIs to come", () => {
