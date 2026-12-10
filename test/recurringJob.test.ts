@@ -66,7 +66,7 @@ describe("runRecurring", () => {
     expect(await run("2026-11-01")).toEqual({ added: 0, sent: 0 }); // four days ahead
     expect(await run("2026-11-02")).toEqual({ added: 0, sent: 1 }); // three days ahead
     expect(tg.last.chatId).toBe(chat);
-    expect(tg.last.text).toBe("A word ahead of time: Rent, ₹22,000 on HDFC Bank, comes up on 5 Nov, in 3 days.");
+    expect(tg.last.text).toBe("Rent, ₹22,000 on HDFC Bank, comes up on 5 Nov, in 3 days.");
     expect(await run("2026-11-02")).toEqual({ added: 0, sent: 0 });
     expect(tg.messages).toHaveLength(1);
     // The next month is reminded about again.

@@ -72,7 +72,7 @@ describe("asking whether an instalment agrees with the bank", () => {
     await run(w, "2026-11-05");
     const m = mine(w)[0]!;
     await w.press(w.button(m, "Yes, it agrees"), m.id);
-    expect(m.text).toBe("Splendid. That matches your bank.");
+    expect(m.text).toBe("That matches your bank.");
   });
 
   it("Different amount waits for the figure, then corrects the instalment and says what is owed", async () => {

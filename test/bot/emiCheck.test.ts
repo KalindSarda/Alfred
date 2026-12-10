@@ -40,7 +40,7 @@ describe("asking whether an instalment agrees with the statement", () => {
     await run(w, "2026-11-23");
     const m = mine(w)[0]!;
     await w.press(w.button(m, "Yes, it agrees"), m.id);
-    expect(m.text).toBe("Splendid. It matches your statement.");
+    expect(m.text).toBe("It matches your statement.");
   });
 
   it("Different amount waits for the figure, then corrects the entry and the schedule", async () => {

@@ -38,7 +38,7 @@ describe("runNudges", () => {
     expect(tg.messages).toHaveLength(1);
     expect(tg.last.chatId).toBe(chat);
     expect(tg.last.text).toBe(
-      "A quick reminder: HDFC Millennia has ₹4,500 due on 12 Nov, in 3 days. Your tracked balances cover it, assuming nothing else is pending.",
+      "HDFC Millennia has ₹4,500 due on 12 Nov, in 3 days. Your tracked balances cover it, assuming nothing else is pending.",
     );
   });
 
@@ -119,7 +119,7 @@ describe("runNudges", () => {
     const tg = new FakeTelegram();
     const result = await runNudges({ db, telegram: tg, now: at("2026-11-10") });
     expect(result).toEqual({ sent: 1, announced: 2 });
-    expect(tg.last.text).toContain("several card payments");
+    expect(tg.last.text).toContain("Several card payments");
     expect(tg.last.text).toContain("Together that is ₹7,000.");
   });
 
@@ -197,7 +197,7 @@ describe("cardReminder wording", () => {
     for (const text of [cardReminder([card], 1_00_000_00), cardReminder([card], 0), cardReminder([card, { ...card, name: "OneCard", daysAway: 2 }], 5_000_00)]) {
       expect(text).not.toContain("!");
       expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
-      expect(text.startsWith("A quick reminder:")).toBe(true);
+      expect(text).toMatch(/^(HDFC Millennia has|Several card payments are coming up\.)/);
     }
   });
 

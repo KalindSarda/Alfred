@@ -150,7 +150,7 @@ describe("answering a follow-up", () => {
     const w = await world();
     const { m, id } = await followUp(w);
     await w.press(w.button(m, "Later"), m.id);
-    expect(m.text).toBe("Very well. I will ask again in a couple of weeks.");
+    expect(m.text).toBe("I will ask again in a couple of weeks.");
 
     const w2 = await world();
     const second = await followUp(w2);

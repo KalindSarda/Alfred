@@ -141,7 +141,7 @@ describe("asking about a statement the day after", () => {
   it("Yes just thanks", async () => {
     const { w, ask } = await asked();
     await w.press(w.button(ask, "Yes, it matches"), ask.id);
-    expect(ask.text).toBe("Splendid. That matches the statement.");
+    expect(ask.text).toBe("That matches the statement.");
   });
 
   it("Different waits for the total, names the gap and books it when asked", async () => {
@@ -165,12 +165,12 @@ describe("asking about a statement the day after", () => {
     await w.say("20111");
     const gap = w.tg.last;
     await w.press(w.button(gap, "Leave it"), gap.id);
-    expect(gap.text).toBe("Very well. I have left it as it is.");
+    expect(gap.text).toBe("Left as it is.");
     expect(await owed(w)).toBe(20_000_00);
     const second = await asked();
     await second.w.press(second.w.button(second.ask, "Different"), second.ask.id);
     await second.w.say("20000");
-    expect(second.w.tg.last.text).toBe("Splendid. That matches the statement.");
+    expect(second.w.tg.last.text).toBe("That matches the statement.");
   });
 
   it("a message that is not an amount carries on as a normal entry, and a forged or stale button changes nothing", async () => {
