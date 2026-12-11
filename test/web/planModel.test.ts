@@ -143,3 +143,13 @@ describe("spreadTileColors", () => {
     expect(out.map((t) => t.color)).toEqual(["blue", "red", "orange", "green"]);
   });
 });
+
+describe("budgetTileInk", () => {
+  it("keeps unfilled-band labels on var(--ink) until the liquid safely covers them", async () => {
+    const { BUDGET_INK_AT, budgetTileInk } = await import("../../web/src/planModel");
+    expect(budgetTileInk(89, BUDGET_INK_AT.top, "blue")).toBe("var(--ink)");
+    expect(budgetTileInk(96, BUDGET_INK_AT.top, "blue")).toBe("var(--d-blue-ink)");
+    expect(budgetTileInk(25, BUDGET_INK_AT.bottom, "orange")).toBe("var(--ink)");
+    expect(budgetTileInk(40, BUDGET_INK_AT.bottom, "orange")).toBe("var(--d-orange-ink)");
+  });
+});

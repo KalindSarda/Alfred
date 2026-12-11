@@ -127,6 +127,7 @@ describe("the Daylight tokens", () => {
         }
         expect(colorOf(`tile-${color}`, "light")).toEqual(parseColor(DATA_FILL[color]));
         expect(colorOf(`tile-${color}`, "dark"), `${color} dark tile`).toEqual(parseColor(TILE_FILL_DARK[color]));
+        if (color === "mint") expect(contrast(colorOf("tile-mint-ink", "dark"), colorOf("tile-mint", "dark"))).toBeGreaterThanOrEqual(5.2);
       });
     }
 

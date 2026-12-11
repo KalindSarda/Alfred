@@ -130,7 +130,8 @@ export const TILE_FILL_DARK: Record<DataColor, string> = (() => {
     let lightness = color === "blue" || color === "red" ? Math.min(l, 0.5) : l;
     let rgb = lightness === l ? parent : fromOklab([lightness, a, b]);
     // Darker at the same hue and colour strength, so it stays rich instead of going grey.
-    while (lightness > 0.3 && contrast(rgb, [255, 255, 255]) < 4.6) {
+    const minContrast = color === "mint" ? 5.2 : 4.6;
+    while (lightness > 0.3 && contrast(rgb, [255, 255, 255]) < minContrast) {
       lightness = Math.round((lightness - 0.005) * 1000) / 1000;
       rgb = fromOklab([lightness, a, b]);
     }
