@@ -1,3 +1,4 @@
+import { withReadCache } from "../db/readCache";
 import { and, eq, isNull } from "drizzle-orm";
 import { briefFrame } from "../alfred/briefVoice";
 import {
@@ -48,7 +49,14 @@ function shortDate(date: IstDate): string {
  * Alfred's briefing for the Home screen. Facts come from the ledger; the wording comes from his voice module.
  * The response shape is what an AI-written briefing will return later, with `source` switching to "ai".
  */
-export async function getBriefing(db: Db, userId: string, today: IstDate, now: Date, options: { compact?: boolean; cap?: number; extra?: BriefingLine[]; money?: (paise: number) => string } = {}): Promise<Briefing> {
+export async function getBriefing(db: Db, userId: string, today: IstDate, now: Date, options: BriefingOptions = {}): Promise<Briefing> {
+  // Reads only: one scope so the same accounts, ledger and holds are fetched once, not once per service (Workers Free: 50 queries).
+  return withReadCache(db, () => buildBriefing(db, userId, today, now, options));
+}
+
+type BriefingOptions = { compact?: boolean; cap?: number; extra?: BriefingLine[]; money?: (paise: number) => string };
+
+async function buildBriefing(db: Db, userId: string, today: IstDate, now: Date, options: BriefingOptions): Promise<Briefing> {
   const [me, [anyAccount]] = await Promise.all([
     getMe(db, userId),
     db.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.userId, userId), isNull(accounts.archivedAt))).limit(1),
@@ -154,6 +162,8 @@ export async function getBriefing(db: Db, userId: string, today: IstDate, now: D
  * month is going, your cushion, what is coming, what is worth a look, progress), with nothing cut for length.
  */
 export async function getFullBrief(db: Db, userId: string, today: IstDate, now: Date): Promise<Briefing> {
-  const extra = await getInsightLines(db, userId, today, formatRupeesBrief);
-  return getBriefing(db, userId, today, now, { cap: Number.POSITIVE_INFINITY, extra, money: formatRupeesBrief });
+  return withReadCache(db, async () => {
+    const extra = await getInsightLines(db, userId, today, formatRupeesBrief);
+    return getBriefing(db, userId, today, now, { cap: Number.POSITIVE_INFINITY, extra, money: formatRupeesBrief });
+  });
 }
