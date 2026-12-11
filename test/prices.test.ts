@@ -437,16 +437,19 @@ describe("the price routes", () => {
     expect(b.length).toBeGreaterThan(0);
     expect(calls).toBe(1);
 
-    // Measure JSON.parse cost of a 16,000-scheme cached AMFI payload for Workers Free CPU budget visibility.
-    const sample16k = JSON.stringify(
-      Array.from({ length: 16_000 }, (_, i) => ({ code: String(100000 + i), isin: "INF000000001", name: `Sample Direct Growth Fund ${i}`, paise: 12345, date: TODAY })),
-    );
-    const t0 = performance.now();
-    JSON.parse(sample16k);
-    const parseMs = performance.now() - t0;
-    console.log(`AMFI_16K_JSON_PARSE_MS=${parseMs.toFixed(2)}`);
+    // Within 6 hours, amfiSchemes hits the in-isolate memo; after 6 hours on the same day, it refreshes.
+    const t0 = Date.parse(`${TODAY}T04:00:00Z`);
+    clearAmfiCache();
+    if (typeof caches !== "undefined") await caches.default.delete(`https://amfi-cache.internal/v1/schemes?day=${TODAY}`);
+    await amfiSchemes(fetchA, TODAY, t0);
+    await amfiSchemes(fetchB, TODAY, t0 + 5 * 3600 * 1000);
+    expect(calls).toBe(2);
+
+    if (typeof caches !== "undefined") await caches.default.delete(`https://amfi-cache.internal/v1/schemes?day=${TODAY}`);
+    await amfiSchemes(fetchB, TODAY, t0 + 6 * 3600 * 1000);
+    expect(calls).toBe(3);
 
     await suggestMatches(fetchB, "fund", "parag", "2026-11-27");
-    expect(calls).toBe(2);
+    expect(calls).toBe(4);
   });
 });
