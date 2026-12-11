@@ -1,29 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { PROVERBS, pickProverb } from "../src/domain/alfredVoice/proverbs";
+import { dayNumber, PROVERBS, pickProverb } from "../src/domain/alfredVoice/proverbs";
 
-const base = { eventTags: ["streak"], badNews: false, lastUsed: {}, today: "2026-12-04", seed: 0 };
+const base = { eventTags: ["streak"], badNews: false, seed: dayNumber("2026-12-04") };
 
 describe("proverb picker", () => {
-  it("has the spec's eighteen, each with a meaning and a tag", () => {
-    expect(PROVERBS).toHaveLength(18);
-    expect(new Set(PROVERBS.map((p) => p.id)).size).toBe(18);
+  it("has fourteen, each with a meaning and a tag, and none of the cut ones", () => {
+    expect(PROVERBS).toHaveLength(14);
+    expect(new Set(PROVERBS.map((p) => p.id)).size).toBe(14);
     for (const p of PROVERBS) expect(p.meaning && p.tags.length > 0).toBeTruthy();
+    for (const id of ["anaar", "murgi", "eggs", "jaan"]) expect(PROVERBS.some((p) => p.id === id)).toBe(false);
   });
   it("matches on the day's top event tag", () => {
     expect(pickProverb({ ...base, eventTags: ["cashback"] })?.id).toBe("aam");
     expect(pickProverb({ ...base, eventTags: ["no-such-tag"] })).toBeNull();
   });
-  it("rotates between equal matches", () => {
-    const ids = [0, 1].map((seed) => pickProverb({ ...base, seed })?.id);
-    expect(new Set(ids).size).toBe(2);
+  it("gives the same proverb all day, and rotates between days", () => {
+    const day = (d: string) => pickProverb({ ...base, seed: dayNumber(d) })?.id;
+    expect(day("2026-12-04")).toBe(day("2026-12-04"));
+    const week = ["2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"].map(day);
+    expect(new Set(week).size).toBe(2);
   });
-  it("does not repeat within 30 days, and may on the 30th", () => {
-    const all = { boond: "2026-11-20", steady: "2026-11-20" };
-    expect(pickProverb({ ...base, lastUsed: all })).toBeNull();
-    expect(pickProverb({ ...base, lastUsed: { boond: "2026-11-04", steady: "2026-11-04" } })).not.toBeNull();
-  });
-  it("falls through to the next tag when the first has nothing fresh", () => {
-    expect(pickProverb({ ...base, eventTags: ["cashback", "bonus"], lastUsed: { aam: "2026-12-01" } })?.id).toBe("hay");
+  it("falls through to the next tag when the first has no proverb", () => {
+    expect(pickProverb({ ...base, eventTags: ["no-such-tag", "bonus"] })?.id).toBe("hay");
   });
   it("says nothing on bad news or when one has gone today", () => {
     expect(pickProverb({ ...base, badNews: true })).toBeNull();
