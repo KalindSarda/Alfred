@@ -87,6 +87,12 @@ export function daysLeftIn(to: string, today: string): number {
   return daysInclusive(today, to);
 }
 
+export const BUDGET_INK_AT = { top: 95, mid: 55, bottom: 28 } as const;
+
+/** Picks the budget tile text colour: the category's ink only once the liquid safely covers that band. */
+export const budgetTileInk = (fillPct: number, coveredFrom: number, color: DataColor): string =>
+  fillPct >= coveredFrom ? `var(--d-${color}-ink)` : "var(--ink)";
+
 export function budgetTile(item: BudgetItem, period: { from: string; to: string }, today: string): BudgetTile {
   const over = item.spentPaise > item.limitPaise;
   const limit = item.limitPaise > 0 ? item.limitPaise : 1;

@@ -6,7 +6,7 @@ import { Amount, AmountInput, Button, Empty, ErrorText, Field, Sheet, Spinner, i
 import { useToast } from "../components/toast";
 import { rupeesToPaise, transactionsLink } from "../filters";
 import { paiseToInput, today } from "../format";
-import { type BudgetTile, budgetTile, daysLeftIn, spreadTileColors } from "../planModel";
+import { BUDGET_INK_AT, type BudgetTile, budgetTile, budgetTileInk, daysLeftIn, spreadTileColors } from "../planModel";
 import { useBudgets, useCategories, useRefreshMoney } from "../queries";
 import { Link } from "../router";
 
@@ -16,7 +16,7 @@ const WAVE = "M0 10 Q25 0 50 10 T100 10 T150 10 T200 10 V20 H0Z";
 
 /** One budget as a tile that fills from the bottom to spent / limit, with a dashed line where an even pace would be today. */
 function BudgetTileButton({ tile, index, onOpen }: { tile: BudgetTile; index: number; onOpen: () => void }) {
-  const inkOf = (coveredFrom: number) => (tile.fillPct >= coveredFrom ? `var(--d-${tile.color}-ink)` : "var(--ink)");
+  const inkOf = (coveredFrom: number) => budgetTileInk(tile.fillPct, coveredFrom, tile.color);
   const style = {
     "--c": `var(--d-${tile.color})`,
     "--p": `${tile.fillPct}%`,
@@ -39,13 +39,13 @@ function BudgetTileButton({ tile, index, onOpen }: { tile: BudgetTile; index: nu
         </svg>
       </span>
       <span className="budget-pace" aria-hidden="true" style={{ bottom: `${tile.pacePct}%` }} />
-      <span className="relative z-[1] truncate text-[13px] font-extrabold" style={{ color: inkOf(85) }}>
+      <span className="relative z-[1] truncate text-[13px] font-extrabold" style={{ color: inkOf(BUDGET_INK_AT.top) }}>
         {tile.name}
       </span>
-      <span className="font-display amt relative z-[1] text-[22px] font-extrabold tracking-tight" style={{ color: inkOf(50) }}>
+      <span className="font-display amt relative z-[1] text-[22px] font-extrabold tracking-tight" style={{ color: inkOf(BUDGET_INK_AT.mid) }}>
         {tile.value}
       </span>
-      <span className="relative z-[1] text-[11.5px] font-bold" style={{ color: inkOf(22) }}>
+      <span className="relative z-[1] text-[11.5px] font-bold" style={{ color: inkOf(BUDGET_INK_AT.bottom) }}>
         {tile.overText ? (
           <>
             <b className="mr-1 rounded-md bg-[var(--on-fill-white)] px-1.5 py-0.5 text-[var(--on-fill-ink)]">{tile.overText}</b>
