@@ -18,7 +18,7 @@ const WAVE = "M0 10 Q25 0 50 10 T100 10 T150 10 T200 10 V20 H0Z";
 function BudgetTileButton({ tile, index, onOpen }: { tile: BudgetTile; index: number; onOpen: () => void }) {
   const inkOf = (coveredFrom: number) => budgetTileInk(tile.fillPct, coveredFrom, tile.color);
   const style = {
-    "--c": `var(--d-${tile.color})`,
+    "--c": `var(--tile-${tile.color})`,
     "--p": `${tile.fillPct}%`,
     "--d": `${index * 0.4}s`,
   } as CSSProperties;

@@ -255,7 +255,7 @@ function GoalRingsGraphic({ goals }: { goals: Goal[] }) {
       {rings.map((r) => {
         const c = 2 * Math.PI * r.r;
         return (
-          <g key={r.id} style={{ "--c": `var(--d-${r.color})` } as CSSProperties} transform="rotate(-90 100 100)">
+          <g key={r.id} style={{ "--c": `var(--tile-${r.color})` } as CSSProperties} transform="rotate(-90 100 100)">
             <circle cx="100" cy="100" r={r.r} fill="none" strokeWidth="12" style={{ stroke: RING_TRACK }} />
             <circle cx="100" cy="100" r={r.r} fill="none" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${(c * r.pct) / 100} ${c}`} style={{ stroke: "var(--c)" }} />
           </g>
@@ -270,7 +270,7 @@ function GoalLegendRow({ goal, color, onOpen }: { goal: Goal; color: string; onO
   return (
     <li>
       <button type="button" onClick={onOpen} className={`flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-field ${reached ? "opacity-60" : ""}`}>
-        <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: reached ? "var(--d-gray)" : color }} />
+        <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: reached ? "var(--tile-gray)" : color }} />
         <span className="min-w-0">
           <span className="block truncate text-sm font-bold text-ink">{goal.name}</span>
           <span className="block truncate text-xs text-soft">
@@ -322,7 +322,7 @@ export function Goals() {
           <GoalRingsGraphic goals={active} />
           <ul className="-mx-4 divide-y divide-line border-t border-line">
             {active.map((g, i) => (
-              <GoalLegendRow key={g.id} goal={g} color={`var(--d-${GOAL_RING_COLORS[i] ?? "gray"})`} onOpen={() => setDetail(g.id)} />
+              <GoalLegendRow key={g.id} goal={g} color={`var(--tile-${GOAL_RING_COLORS[i] ?? "gray"})`} onOpen={() => setDetail(g.id)} />
             ))}
           </ul>
         </Card>
@@ -334,7 +334,7 @@ export function Goals() {
           <Card pad="p-0">
             <ul className="divide-y divide-line">
               {closed.map((g) => (
-                <GoalLegendRow key={g.id} goal={g} color="var(--d-gray)" onOpen={() => setDetail(g.id)} />
+                <GoalLegendRow key={g.id} goal={g} color="var(--tile-gray)" onOpen={() => setDetail(g.id)} />
               ))}
             </ul>
           </Card>

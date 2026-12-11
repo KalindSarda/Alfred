@@ -100,6 +100,7 @@ describe("goal rings", () => {
     expect(rings.map((r) => r.pct)).toEqual([62, 100, 0, 10]);
     expect(rings.map((r) => r.r)).toEqual([84, 66, 48, 30]);
     expect(new Set(rings.map((r) => r.color)).size).toBe(4);
+    expect(rings.some((r) => r.color === "blue" || r.color === "green")).toBe(false);
   });
   it("is empty without goals", () => {
     expect(goalRings([])).toEqual([]);
@@ -137,10 +138,24 @@ describe("freedom projection", () => {
 });
 
 describe("spreadTileColors", () => {
-  it("gives neighbours different colours and keeps red for over-budget tiles", async () => {
-    const { spreadTileColors } = await import("../../web/src/planModel");
-    const out = spreadTileColors([{ color: "orange" as const }, { color: "red" as const }, { color: "green" as const }, { color: "yellow" as const }]);
-    expect(out.map((t) => t.color)).toEqual(["blue", "red", "orange", "green"]);
+  it("keeps category colours without repeating in one view, never assigns blue or green, and keeps red only for over-budget tiles", async () => {
+    const { spreadTileColors, budgetTile } = await import("../../web/src/planModel");
+    const period = { from: "2026-12-01", to: "2026-12-31" };
+    const tiles = [
+      budgetTile(item(1_000_00, 5_000_00, "Food & Dining"), period, "2026-12-10"),
+      budgetTile(item(1_000_00, 5_000_00, "Entertainment"), period, "2026-12-10"),
+      budgetTile(item(1_000_00, 5_000_00, "Other"), period, "2026-12-10"), // also mint by default -> reassigned
+      budgetTile(item(7_000_00, 5_000_00, "Shopping"), period, "2026-12-10"), // over -> stays red
+      budgetTile(item(1_000_00, 5_000_00, "Salary"), period, "2026-12-10"), // blue in map -> never blue
+    ];
+    const out = spreadTileColors(tiles);
+    expect(out[0]!.color).toBe("orange");
+    expect(out[1]!.color).toBe("mint");
+    expect(out[2]!.color).not.toBe("mint");
+    expect(out[3]!.color).toBe("red");
+    const nonRed = out.filter((t) => t.color !== "red").map((t) => t.color);
+    expect(new Set(nonRed).size).toBe(nonRed.length);
+    expect(nonRed.some((c) => c === "blue" || c === "green" || c === "red")).toBe(false);
   });
 });
 
@@ -148,8 +163,8 @@ describe("budgetTileInk", () => {
   it("keeps unfilled-band labels on var(--ink) until the liquid safely covers them", async () => {
     const { BUDGET_INK_AT, budgetTileInk } = await import("../../web/src/planModel");
     expect(budgetTileInk(89, BUDGET_INK_AT.top, "blue")).toBe("var(--ink)");
-    expect(budgetTileInk(96, BUDGET_INK_AT.top, "blue")).toBe("var(--d-blue-ink)");
+    expect(budgetTileInk(96, BUDGET_INK_AT.top, "blue")).toBe("var(--tile-blue-ink)");
     expect(budgetTileInk(25, BUDGET_INK_AT.bottom, "orange")).toBe("var(--ink)");
-    expect(budgetTileInk(40, BUDGET_INK_AT.bottom, "orange")).toBe("var(--d-orange-ink)");
+    expect(budgetTileInk(40, BUDGET_INK_AT.bottom, "orange")).toBe("var(--tile-orange-ink)");
   });
 });

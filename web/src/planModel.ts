@@ -2,7 +2,7 @@ import { addDays, parseIstDate, shiftMonth } from "../../src/domain/dates";
 import { coastNumber, fireNumber, monthsToFire, progressPct, requiredSaving } from "../../src/domain/fire";
 import type { BudgetItem, FoundationRow, Goal, RecurringRule } from "./api";
 import { glance, rupees } from "./format";
-import { categoryColor } from "./homeModel";
+import { CATEGORY_SET, categoryColor } from "./homeModel";
 import type { DataColor } from "./mosaic";
 
 export interface BandSegment {
@@ -91,7 +91,7 @@ export const BUDGET_INK_AT = { top: 95, mid: 55, bottom: 28 } as const;
 
 /** Picks the budget tile text colour: the category's ink only once the liquid safely covers that band. */
 export const budgetTileInk = (fillPct: number, coveredFrom: number, color: DataColor): string =>
-  fillPct >= coveredFrom ? `var(--d-${color}-ink)` : "var(--ink)";
+  fillPct >= coveredFrom ? `var(--tile-${color}-ink)` : "var(--ink)";
 
 export function budgetTile(item: BudgetItem, period: { from: string; to: string }, today: string): BudgetTile {
   const over = item.spentPaise > item.limitPaise;
@@ -152,7 +152,7 @@ export function monthsFromNow(today: string, months: number): string {
   return t.year === year ? name : `${name} ${t.year}`;
 }
 
-export const GOAL_RING_COLORS: readonly DataColor[] = ["blue", "green", "orange", "purple"];
+export const GOAL_RING_COLORS: readonly DataColor[] = ["teal", "orange", "purple", "coral"];
 const RING_START = 84;
 const RING_STEP = 18;
 
@@ -232,9 +232,23 @@ export function freedomProjection(i: FreedomInput, today: string): FreedomResult
   };
 }
 
-/** Tiles take colours in turn so neighbours differ; an over-budget tile stays red. */
-export const TILE_COLORS: readonly DataColor[] = ["blue", "orange", "green", "purple", "pink", "teal", "indigo", "yellow"];
+/** Gives each budget tile its own category colour without repeating in one view; an over-budget tile stays red. */
 export function spreadTileColors<T extends { color: DataColor }>(tiles: readonly T[]): T[] {
-  let n = 0;
-  return tiles.map((t) => (t.color === "red" ? t : { ...t, color: TILE_COLORS[n++ % TILE_COLORS.length]! }));
+  const used = new Set<DataColor>();
+  return tiles.map((t) => {
+    if (t.color === "red") return t;
+    let color = CATEGORY_SET.includes(t.color) ? t.color : CATEGORY_SET[0]!;
+    if (used.has(color)) {
+      const start = CATEGORY_SET.indexOf(color);
+      for (let step = 1; step < CATEGORY_SET.length; step++) {
+        const next = CATEGORY_SET[(start + step) % CATEGORY_SET.length]!;
+        if (!used.has(next)) {
+          color = next;
+          break;
+        }
+      }
+    }
+    used.add(color);
+    return color === t.color ? t : { ...t, color };
+  });
 }
