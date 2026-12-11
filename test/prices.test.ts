@@ -4,7 +4,7 @@ import { appSettings, checkinLog, holdingKinds, priceLinks } from "../src/db/sch
 import { closeHolding, createHolding, getHolding, setRate } from "../src/services/holdings";
 import { listKinds, updateKind } from "../src/services/holdingKinds";
 import { runPriceRefresh } from "../src/services/priceJob";
-import { type FetchFn, FeedError, amfiSchemes, kindRatePaise, parseAmfi, parseIbja, parseYahooChart, parseYahooSearch, searchAmfi } from "../src/services/prices/feeds";
+import { type FetchFn, FeedError, amfiSchemes, clearAmfiCache, kindRatePaise, parseAmfi, parseIbja, parseYahooChart, parseYahooSearch, searchAmfi } from "../src/services/prices/feeds";
 import { linkPrice, previewKindFeed, refreshPrices, suggestMatches, unlinkPrice } from "../src/services/prices/refresh";
 import { FakeTelegram, linkTelegram, login, makeApp, registeredUser } from "./api-helpers";
 import { AMFI_TEXT, IBJA_HTML, IBJA_HTML_AM_ONLY, YAHOO_SEARCH, yahooChart } from "./fixtures/prices";
@@ -416,23 +416,37 @@ describe("the price routes", () => {
     expect(JSON.stringify(body.priceLinks)).not.toContain("userId");
   });
 
-  it("fetches and parses the AMFI NAV file at most once per IST day across repeated fund searches", async () => {
+  it("fetches and parses the AMFI NAV file at most once per IST day across two different fetch functions", async () => {
+    clearAmfiCache();
+    if (typeof caches !== "undefined") await caches.default.delete(`https://amfi-cache.internal/v1/schemes?day=${TODAY}`);
+
     let calls = 0;
     const baseFetch = fakeFetch({ NAVAll: AMFI_TEXT });
-    const spyFetch: FetchFn = async (input, init) => {
+    const fetchA: FetchFn = async (input, init) => {
+      calls += 1;
+      return baseFetch(input, init);
+    };
+    const fetchB: FetchFn = async (input, init) => {
       calls += 1;
       return baseFetch(input, init);
     };
 
-    const a = await suggestMatches(spyFetch, "fund", "parag parikh", TODAY);
-    const b = await suggestMatches(spyFetch, "fund", "flexi", TODAY);
-    const c = await suggestMatches(spyFetch, "fund", "direct", TODAY);
+    const a = await suggestMatches(fetchA, "fund", "parag parikh", TODAY);
+    const b = await suggestMatches(fetchB, "fund", "flexi", TODAY);
     expect(a.length).toBeGreaterThan(0);
     expect(b.length).toBeGreaterThan(0);
-    expect(c.length).toBeGreaterThan(0);
     expect(calls).toBe(1);
 
-    await suggestMatches(spyFetch, "fund", "parag", "2026-11-27");
+    // Measure JSON.parse cost of a 16,000-scheme cached AMFI payload for Workers Free CPU budget visibility.
+    const sample16k = JSON.stringify(
+      Array.from({ length: 16_000 }, (_, i) => ({ code: String(100000 + i), isin: "INF000000001", name: `Sample Direct Growth Fund ${i}`, paise: 12345, date: TODAY })),
+    );
+    const t0 = performance.now();
+    JSON.parse(sample16k);
+    const parseMs = performance.now() - t0;
+    console.log(`AMFI_16K_JSON_PARSE_MS=${parseMs.toFixed(2)}`);
+
+    await suggestMatches(fetchB, "fund", "parag", "2026-11-27");
     expect(calls).toBe(2);
   });
 });

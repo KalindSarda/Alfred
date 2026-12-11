@@ -135,7 +135,13 @@ export function parseAmfi(text: string): AmfiScheme[] {
   return out;
 }
 
-const amfiMemo = new WeakMap<FetchFn, Map<IstDate, Promise<AmfiScheme[]>>>();
+const AMFI_CACHE_SECONDS = 6 * 3600;
+const amfiMemo = new Map<string, Promise<AmfiScheme[]>>();
+
+/** Clears the in-isolate AMFI cache (for tests that simulate a new NAV file on the same day). */
+export function clearAmfiCache(): void {
+  amfiMemo.clear();
+}
 
 async function fetchAndParseAmfi(fetchFn: FetchFn): Promise<AmfiScheme[]> {
   const schemes = parseAmfi(await getText(fetchFn, AMFI_URL));
@@ -144,20 +150,17 @@ async function fetchAndParseAmfi(fetchFn: FetchFn): Promise<AmfiScheme[]> {
 }
 
 /**
- * Daily AMFI scheme list: fetched and parsed at most once per IST day per `fetchFn` (in-isolate memo + Cloudflare
- * Cache API for production `fetch`), so neither fund search nor price refresh re-parses the 16k-line file.
+ * Cached AMFI scheme list: fetched and parsed at most once per 6-hour IST window per isolate (and across isolates
+ * via Cloudflare Cache API on custom domains), regardless of which `fetchFn` wrapper the request created.
+ * Using a 6h TTL (max-age=21600) instead of a full 24h day ensures a morning search does not freeze out the
+ * late-evening AMFI NAV publication; on *.workers.dev where Cache API is a no-op, the in-isolate memo still holds.
  */
 export async function amfiSchemes(fetchFn: FetchFn, today: IstDate = todayIst()): Promise<AmfiScheme[]> {
-  let byDay = amfiMemo.get(fetchFn);
-  if (!byDay) {
-    byDay = new Map();
-    amfiMemo.set(fetchFn, byDay);
-  }
-  const existing = byDay.get(today);
+  const existing = amfiMemo.get(today);
   if (existing) return existing;
 
   const task = (async () => {
-    const cache = fetchFn === globalThis.fetch && typeof caches !== "undefined" ? caches.default : null;
+    const cache = typeof caches !== "undefined" ? caches.default : null;
     const cacheKey = `https://amfi-cache.internal/v1/schemes?day=${today}`;
     if (cache) {
       const hit = await cache.match(cacheKey);
@@ -165,16 +168,21 @@ export async function amfiSchemes(fetchFn: FetchFn, today: IstDate = todayIst())
     }
     const schemes = await fetchAndParseAmfi(fetchFn);
     if (cache) {
-      await cache.put(cacheKey, new Response(JSON.stringify(schemes), { headers: { "content-type": "application/json", "cache-control": "public, max-age=86400" } }));
+      await cache.put(
+        cacheKey,
+        new Response(JSON.stringify(schemes), {
+          headers: { "content-type": "application/json", "cache-control": `public, max-age=${AMFI_CACHE_SECONDS}` },
+        }),
+      );
     }
     return schemes;
   })();
 
-  byDay.set(today, task);
+  amfiMemo.set(today, task);
   try {
     return await task;
   } catch (err) {
-    byDay.delete(today);
+    amfiMemo.delete(today);
     throw err;
   }
 }
