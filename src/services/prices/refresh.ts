@@ -96,7 +96,7 @@ export async function refreshPrices(db: Db, userId: string, today: IstDate, fetc
   let amfi: Map<string, AmfiScheme> | FeedError | null = null;
   if (targets.some((t) => t.link?.feed === "amfi")) {
     try {
-      amfi = new Map((await amfiSchemes(fetchFn)).map((s) => [s.code, s]));
+      amfi = new Map((await amfiSchemes(fetchFn, today)).map((s) => [s.code, s]));
     } catch (e) {
       amfi = asFeedError(e);
     }
@@ -193,10 +193,10 @@ export async function refreshPrices(db: Db, userId: string, today: IstDate, fetc
 }
 
 /** Matches for a name to confirm: stocks and ETFs from Yahoo (with today's price for the first few), funds from AMFI's file. */
-export async function suggestMatches(fetchFn: FetchFn, kind: "stock" | "fund", query: string): Promise<Candidate[]> {
+export async function suggestMatches(fetchFn: FetchFn, kind: "stock" | "fund", query: string, today?: IstDate): Promise<Candidate[]> {
   const q = query.trim();
   if (q.length < 2) return [];
-  if (kind === "fund") return searchAmfi(await amfiSchemes(fetchFn), q);
+  if (kind === "fund") return searchAmfi(await amfiSchemes(fetchFn, today), q);
   const found = await yahooSearch(fetchFn, q);
   return Promise.all(
     found.map(async (c, i) => {
@@ -231,7 +231,7 @@ export async function linkPrice(db: Db, userId: string, holdingId: string, input
 
   let quote: Quote;
   if (input.feed === "amfi") {
-    const scheme = (await amfiSchemes(fetchFn)).find((s) => s.code === input.code);
+    const scheme = (await amfiSchemes(fetchFn, today)).find((s) => s.code === input.code);
     if (!scheme) throw invalid("code", `AMFI has no fund with code ${input.code}`);
     quote = { paise: scheme.paise, date: scheme.date };
   } else {

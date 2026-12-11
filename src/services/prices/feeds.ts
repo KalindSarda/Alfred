@@ -1,4 +1,4 @@
-import { type IstDate, toIstDate } from "../../domain/dates";
+import { type IstDate, toIstDate, todayIst } from "../../domain/dates";
 
 /**
  * The places prices come from, one small adapter each, so a source that changes or goes away is swapped in one place:
@@ -135,10 +135,58 @@ export function parseAmfi(text: string): AmfiScheme[] {
   return out;
 }
 
-export async function amfiSchemes(fetchFn: FetchFn): Promise<AmfiScheme[]> {
+const AMFI_CACHE_SECONDS = 6 * 3600;
+const AMFI_CACHE_MS = AMFI_CACHE_SECONDS * 1000;
+const amfiMemo = new Map<string, { fetchedAt: number; promise: Promise<AmfiScheme[]> }>();
+
+/** Clears the in-isolate AMFI cache (for tests that simulate a new NAV file on the same day). */
+export function clearAmfiCache(): void {
+  amfiMemo.clear();
+}
+
+async function fetchAndParseAmfi(fetchFn: FetchFn): Promise<AmfiScheme[]> {
   const schemes = parseAmfi(await getText(fetchFn, AMFI_URL));
   if (schemes.length < 100) throw new FeedError("AMFI's file looked wrong, so none of it was used");
   return schemes;
+}
+
+/**
+ * Cached AMFI scheme list: fetched and parsed at most once per 6-hour window per IST day per isolate (and across
+ * isolates via Cloudflare Cache API on custom domains), regardless of which `fetchFn` wrapper the request created.
+ * Both the in-isolate memo and Cache API expire after 6h so a morning search does not freeze out the late-evening
+ * AMFI NAV publication; on *.workers.dev where Cache API is a no-op, the in-isolate memo still holds for 6h.
+ */
+export async function amfiSchemes(fetchFn: FetchFn, today: IstDate = todayIst(), now: number = Date.now()): Promise<AmfiScheme[]> {
+  const existing = amfiMemo.get(today);
+  if (existing && now - existing.fetchedAt < AMFI_CACHE_MS) return existing.promise;
+  if (existing) amfiMemo.delete(today);
+
+  const promise = (async () => {
+    const cache = typeof caches !== "undefined" ? caches.default : null;
+    const cacheKey = `https://amfi-cache.internal/v1/schemes?day=${today}`;
+    if (cache) {
+      const hit = await cache.match(cacheKey);
+      if (hit) return (await hit.json()) as AmfiScheme[];
+    }
+    const schemes = await fetchAndParseAmfi(fetchFn);
+    if (cache) {
+      await cache.put(
+        cacheKey,
+        new Response(JSON.stringify(schemes), {
+          headers: { "content-type": "application/json", "cache-control": `public, max-age=${AMFI_CACHE_SECONDS}` },
+        }),
+      );
+    }
+    return schemes;
+  })();
+
+  amfiMemo.set(today, { fetchedAt: now, promise });
+  try {
+    return await promise;
+  } catch (err) {
+    amfiMemo.delete(today);
+    throw err;
+  }
 }
 
 /** Schemes whose names hold every word asked for, the Direct Growth plan first (what most people hold), then the shortest name. */

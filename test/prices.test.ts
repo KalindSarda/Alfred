@@ -4,7 +4,7 @@ import { appSettings, checkinLog, holdingKinds, priceLinks } from "../src/db/sch
 import { closeHolding, createHolding, getHolding, setRate } from "../src/services/holdings";
 import { listKinds, updateKind } from "../src/services/holdingKinds";
 import { runPriceRefresh } from "../src/services/priceJob";
-import { type FetchFn, FeedError, amfiSchemes, kindRatePaise, parseAmfi, parseIbja, parseYahooChart, parseYahooSearch, searchAmfi } from "../src/services/prices/feeds";
+import { type FetchFn, FeedError, amfiSchemes, clearAmfiCache, kindRatePaise, parseAmfi, parseIbja, parseYahooChart, parseYahooSearch, searchAmfi } from "../src/services/prices/feeds";
 import { linkPrice, previewKindFeed, refreshPrices, suggestMatches, unlinkPrice } from "../src/services/prices/refresh";
 import { FakeTelegram, linkTelegram, login, makeApp, registeredUser } from "./api-helpers";
 import { AMFI_TEXT, IBJA_HTML, IBJA_HTML_AM_ONLY, YAHOO_SEARCH, yahooChart } from "./fixtures/prices";
@@ -414,5 +414,42 @@ describe("the price routes", () => {
     const body = (await (await app.call("GET", "/api/export/json", { cookie })).json()) as { priceLinks: { code: string }[] };
     expect(body.priceLinks).toEqual([expect.objectContaining({ code: "TATAPOWER.NS" })]);
     expect(JSON.stringify(body.priceLinks)).not.toContain("userId");
+  });
+
+  it("fetches and parses the AMFI NAV file at most once per IST day across two different fetch functions", async () => {
+    clearAmfiCache();
+    if (typeof caches !== "undefined") await caches.default.delete(`https://amfi-cache.internal/v1/schemes?day=${TODAY}`);
+
+    let calls = 0;
+    const baseFetch = fakeFetch({ NAVAll: AMFI_TEXT });
+    const fetchA: FetchFn = async (input, init) => {
+      calls += 1;
+      return baseFetch(input, init);
+    };
+    const fetchB: FetchFn = async (input, init) => {
+      calls += 1;
+      return baseFetch(input, init);
+    };
+
+    const a = await suggestMatches(fetchA, "fund", "parag parikh", TODAY);
+    const b = await suggestMatches(fetchB, "fund", "flexi", TODAY);
+    expect(a.length).toBeGreaterThan(0);
+    expect(b.length).toBeGreaterThan(0);
+    expect(calls).toBe(1);
+
+    // Within 6 hours, amfiSchemes hits the in-isolate memo; after 6 hours on the same day, it refreshes.
+    const t0 = Date.parse(`${TODAY}T04:00:00Z`);
+    clearAmfiCache();
+    if (typeof caches !== "undefined") await caches.default.delete(`https://amfi-cache.internal/v1/schemes?day=${TODAY}`);
+    await amfiSchemes(fetchA, TODAY, t0);
+    await amfiSchemes(fetchB, TODAY, t0 + 5 * 3600 * 1000);
+    expect(calls).toBe(2);
+
+    if (typeof caches !== "undefined") await caches.default.delete(`https://amfi-cache.internal/v1/schemes?day=${TODAY}`);
+    await amfiSchemes(fetchB, TODAY, t0 + 6 * 3600 * 1000);
+    expect(calls).toBe(3);
+
+    await suggestMatches(fetchB, "fund", "parag", "2026-11-27");
+    expect(calls).toBe(4);
   });
 });
