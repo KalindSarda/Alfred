@@ -208,7 +208,7 @@ describe("the weekly balance check", () => {
     const { w, ask } = await sunday();
     expect(buttonNames(ask)).toEqual(["Yes, it matches", "Different"]);
     await w.press(w.button(ask, "Yes, it matches"), ask.id);
-    expect(ask.text).toBe("Splendid. That matches your bank.");
+    expect(ask.text).toBe("That matches your bank.");
   });
 
   it("books a lower balance as unlogged spending, and leaves the account at what the bank says", async () => {
@@ -243,13 +243,13 @@ describe("the weekly balance check", () => {
     const { w, ask } = await sunday();
     await w.press(w.button(ask, "Different"), ask.id);
     await w.say("99950");
-    expect(w.tg.last.text).toBe("Splendid. That matches your bank.");
+    expect(w.tg.last.text).toBe("That matches your bank.");
     const { w: w2, ask: ask2 } = await sunday();
     await w2.press(w2.button(ask2, "Different"), ask2.id);
     await w2.say("99000");
     const p = w2.tg.last;
     await w2.press(w2.button(p, "Leave it"), p.id);
-    expect(p.text).toBe("Very well. I have left it as it is.");
+    expect(p.text).toBe("Left as it is.");
     expect(await balanceOf(w2, w2.hdfc.id)).toBe(99_950_00);
   });
 

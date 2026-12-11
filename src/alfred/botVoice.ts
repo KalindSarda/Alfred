@@ -72,10 +72,10 @@ export function cardReminder(cards: ReminderCard[], countedBalancePaise: number)
 
   const only = cards[0];
   if (cards.length === 1 && only) {
-    return `A quick reminder: ${only.name} has ${rupees(only.amountPaise)} due on ${shortDate(only.dueDate)}, ${inDays(only.daysAway)}. ${coverage}`;
+    return `${only.name} has ${rupees(only.amountPaise)} due on ${shortDate(only.dueDate)}, ${inDays(only.daysAway)}. ${coverage}`;
   }
   const lines = cards.map((c) => `${c.name}: ${rupees(c.amountPaise)} on ${shortDate(c.dueDate)} (${inDays(c.daysAway)})`);
-  return ["A quick reminder: several card payments are coming up.", ...lines, "", `Together that is ${rupees(total)}. ${coverage}`].join("\n");
+  return ["Several card payments are coming up.", ...lines, "", `Together that is ${rupees(total)}. ${coverage}`].join("\n");
 }
 
 /** After logging a spend in a budgeted category: what is left, said plainly and without scolding. */
@@ -619,19 +619,19 @@ export const botVoice = {
   swipeNoCards: "You have no credit cards on record.",
   statementAsk: (name: string, statementDate: string, expectedPaise: number) =>
     `${name}: your statement of ${shortDate(statementDate)} should be out. I make the total ${rupees(expectedPaise)}. What does it say?`,
-  statementMatches: "Splendid. That matches the statement.",
+  statementMatches: "That matches the statement.",
   statementAskAmount: (name: string) => `What is the total amount due on the ${name} statement? Send the amount, such as 20988.76.`,
   statementGap: (name: string, expectedPaise: number, billedPaise: number, reason: string) => `${name}: I made the statement ${rupees(expectedPaise)} and it says ${rupees(billedPaise)}. ${reason}`,
   statementBooked: (kind: "fee" | "spending" | "credit", paise: number, name: string) =>
     `Booked ${rupees(paise)} as ${kind === "fee" ? "a fee" : kind === "spending" ? "unlogged spending" : "a credit"} on ${name}, dated its statement. We agree now.`,
-  statementLeft: "Very well. I have left it as it is.",
+  statementLeft: "Left as it is.",
   statementGone: "That statement has been superseded or the question has expired. Use Check statement in the app if you still want to compare it.",
   eveningNone: "Anything to log from today? A plain 'nothing' counts too.",
   eveningSilent: (days: number, lastDate: string) => `Good evening. ${days} days have passed since your last entry, on ${shortDate(lastDate)}. A moment now keeps the books honest. What went out today?`,
   noneToday: "Understood. A quiet day, noted. I shall not ask again tonight.",
-  logPaused: (until: string) => `Very well. I shall keep quiet until ${shortDate(until)}.`,
+  logPaused: (until: string) => `I shall keep quiet until ${shortDate(until)}.`,
   balanceAsk: (name: string, paise: number) => `Weekly check. I have ${name} at ${rupees(paise)}. Does your bank say the same?`,
-  balanceMatches: "Splendid. That matches your bank.",
+  balanceMatches: "That matches your bank.",
   balanceAskAmount: (name: string) => `What does your bank show for ${name}? Send the balance, such as 100284.52.`,
   balanceLower: (name: string, alfredPaise: number, typedPaise: number, diffPaise: number) =>
     `${name}: I have ${rupees(alfredPaise)} and your bank shows ${rupees(typedPaise)}. That is ${rupees(diffPaise)} less than I know of, so some spending was not logged.`,
@@ -639,13 +639,13 @@ export const botVoice = {
     `${name}: I have ${rupees(alfredPaise)} and your bank shows ${rupees(typedPaise)}. That is ${rupees(diffPaise)} more than I know of, so some money was not recorded.`,
   balanceBooked: (kind: "spending" | "income", paise: number, name: string, balancePaise: number) =>
     `Booked ${rupees(paise)} as ${kind === "spending" ? "unlogged spending" : "unrecorded income"}. ${name} now stands at ${rupees(balancePaise)}, as your bank says.`,
-  balanceLeft: "Very well. I have left it as it is.",
+  balanceLeft: "Left as it is.",
   balanceGone: "That check has expired. Ask me again next Sunday, or use Check balance in the app.",
   mandateShort: (title: string, amountPaise: number, accountName: string, whenText: string, balancePaise: number, shortByPaise: number) =>
     `${title}: ${rupees(amountPaise)} is due to leave ${accountName} ${whenText}, and it holds ${rupees(Math.max(0, balancePaise))}. It is ${rupees(shortByPaise)} short. A transfer in beforehand would spare you a failed debit.`,
   loanCheck: (name: string, totalPaise: number, interestPaise: number, principalPaise: number, accountName: string) =>
     `${name}: ${rupees(totalPaise)} was taken from ${accountName} (interest ${rupees(interestPaise)}, principal ${rupees(principalPaise)}). Does that agree with your bank?`,
-  loanAgrees: "Splendid. That matches your bank.",
+  loanAgrees: "That matches your bank.",
   unitsAsk: (holding: string, amountPaise: number, word: string) => `${rupees(amountPaise)} went into ${holding}. How many ${word} did that buy?`,
   unitsAskNumber: (word: string) => `Send how many ${word}, such as ${word === "grams" ? "0.5" : "10"}.`,
   unitsSet: (holding: string, quantity: string, heldText: string) => `Noted: ${quantity} added to ${holding}. You now hold ${heldText}.`,
@@ -661,7 +661,7 @@ export const botVoice = {
   valueClosed: "That investment is closed, so I have left it alone.",
   emiCheck: (title: string, n: number, months: number, amountPaise: number, cardName: string) =>
     `${title}, instalment ${n} of ${months}: ${rupees(amountPaise)} has been added to ${cardName}. Does your statement agree?`,
-  emiAgrees: "Splendid. It matches your statement.",
+  emiAgrees: "It matches your statement.",
   emiAskAmount: (title: string, n: number) => `What does the statement show for ${title}, instalment ${n}? Just send the amount, such as 20100.`,
   emiFixed: (title: string, n: number, amountPaise: number, toComePaise: number) =>
     `Corrected. ${title}, instalment ${n}, is now ${rupees(amountPaise)}.${toComePaise > 0 ? ` ${rupees(toComePaise)} is still to come.` : ""}`,
@@ -680,11 +680,9 @@ export const botVoice = {
     return [
       `${greeting(name, now)} Alfred here.`,
       "",
-      "I will help keep your finances organised, track your spending, monitor upcoming payments, and make sure nothing important slips through the cracks.",
+      "I keep your accounts in order, log what you spend and tell you what is coming up.",
       "",
       "You can write to me plainly: \"450 food swiggy\" will do. Or use /help to see what I can do.",
-      "",
-      "I will take care of the details.",
     ].join("\n");
   },
 
@@ -749,7 +747,7 @@ export const botVoice = {
   recurringDraft: (title: string, amountPaise: number, accountName: string) =>
     `${title} came due. I have added ${rupees(amountPaise)} on ${accountName} as a draft, since that amount can vary. Is it right? If not, correct it in the app.`,
   recurringReminder: (title: string, amountPaise: number, accountName: string, date: string, days: number) =>
-    `A word ahead of time: ${title}, ${rupees(amountPaise)} on ${accountName}, comes up on ${shortDate(date)}, in ${days} ${days === 1 ? "day" : "days"}.`,
+    `${title}, ${rupees(amountPaise)} on ${accountName}, comes up on ${shortDate(date)}, in ${days} ${days === 1 ? "day" : "days"}.`,
   /** A month added to an investment by a contribution rule, with the pension share if there was one. */
   contributionAdded: (holdingName: string, ownPaise: number, employerPaise: number, pensionPaise: number, pensionHoldingName: string | null, pensionLeftOut: boolean) =>
     `Added your ${holdingName} month: ${rupees(ownPaise + employerPaise)}${pensionPaise > 0 ? ` and ${rupees(pensionPaise)} to ${pensionHoldingName ?? "the pension investment"}` : ""}. ${pensionLeftOut ? "The pension share was left out, since its investment is closed. " : ""}Check it against your passbook; if it differs, edit it in Alfred.`,
@@ -780,9 +778,9 @@ export const botVoice = {
   askPaidAccount: (name: string, outstandingPaise: number) => `${name}'s ${rupees(outstandingPaise)} was paid. Which account did it come into? Or say it was cash.`,
   paidInFull: (name: string, amountPaise: number, accountName: string | null) =>
     `Marked as paid: ${name}'s ${rupees(amountPaise)}${accountName ? ` has come into ${accountName}` : ", received in cash"}.`,
-  followUpLater: "Very well. I will ask again in a couple of weeks.",
+  followUpLater: "I will ask again in a couple of weeks.",
   followUpStopped: (name: string) => `Understood. I will not follow up about ${name}'s money again. You can change that in the app.`,
-  repayTomorrow: (name: string, amountPaise: number, dueDate: string) => `A reminder: you owe ${name} ${rupees(amountPaise)}, due tomorrow, ${shortDate(dueDate)}.`,
+  repayTomorrow: (name: string, amountPaise: number, dueDate: string) => `You owe ${name} ${rupees(amountPaise)}, due tomorrow, ${shortDate(dueDate)}.`,
   repayToday: (name: string, amountPaise: number, dueDate: string, late: boolean) =>
     late ? `You owe ${name} ${rupees(amountPaise)}, which was due on ${shortDate(dueDate)}.` : `You owe ${name} ${rupees(amountPaise)}, due today.`,
   accountArchived: (name: string) => `Archived ${name}. It is hidden from lists and new entries, and its history is kept. You can restore it below.`,

@@ -119,7 +119,7 @@ describe("reminding about money you borrowed", () => {
     const { tg, run } = await borrowed();
     expect(await run("2026-11-08")).toEqual({ sent: 0 });
     expect(await run("2026-11-09")).toEqual({ sent: 1 });
-    expect(tg.last.text).toBe("A reminder: you owe Asha ₹8,000, due tomorrow, 10 Nov.");
+    expect(tg.last.text).toBe("You owe Asha ₹8,000, due tomorrow, 10 Nov.");
     expect(await run("2026-11-09")).toEqual({ sent: 0 });
     expect(await run("2026-11-10")).toEqual({ sent: 1 });
     expect(tg.last.text).toBe("You owe Asha ₹8,000, due today.");
