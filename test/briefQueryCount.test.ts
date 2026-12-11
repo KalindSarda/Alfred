@@ -10,11 +10,11 @@ import { countingDb } from "./queryCount";
 const TODAY = "2026-12-01";
 const NOW = new Date("2026-12-01T09:00:00+05:30");
 
-/** Workers Free allows 50 D1 queries per request; record current baseline and fail if it regresses further (see QUERY-COUNT.md). */
+/** Workers Free allows 50 D1 queries per request; keep the brief well under it, with room for auth (see QUERY-COUNT.md). */
 const MEASURED_CEILING = {
-  newUser: 30,
-  demoUser: 90,
-  manyTxns: 95,
+  newUser: 24,
+  demoUser: 40,
+  manyTxns: 40,
 };
 
 function summarizeSql(sql: string[]): string {
