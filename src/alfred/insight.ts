@@ -84,6 +84,7 @@ export function buildInsightLines(facts: InsightFacts, formatDate: (date: string
         text: `By my calculations you are saving ${nowRate}% this month against a usual ${average}%, so ${gap > 0 ? "a better month than most" : "a leaner month than most"}. Income lands in lumps, so give it another month before reading much into it.`,
         section: "month",
         importance: gap < 0 ? 42 : 30,
+        ...(gap > 0 ? { event: "saving" } : {}),
       });
     }
   }
@@ -136,6 +137,7 @@ export function buildInsightLines(facts: InsightFacts, formatDate: (date: string
       ...(short > 0 ? { to: "/plan?view=safety", action: "Top it up" } : {}),
       section: "cushion",
       importance: short <= 0 ? 25 : 50,
+      ...(short <= 0 ? { event: "emergency-fund" } : {}),
     });
   }
 

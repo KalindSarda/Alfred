@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { briefFrame, moodOf, morningMessage } from "../src/alfred/briefVoice";
+import { briefFrame, eventTags, moodOf, morningMessage } from "../src/alfred/briefVoice";
 import type { BriefingLine } from "../src/alfred/voice";
 
 const line = (key: string, section: BriefingLine["section"], importance: number, text = key): BriefingLine => ({ key, section, importance, text });
@@ -27,5 +27,31 @@ describe("briefing mood and frame", () => {
     const text = morningMessage(f, "Safe line.", ["Rent due."], null, "Rent due.").join("\n");
     expect(text.match(/Rent due\./g)).toHaveLength(1);
     expect(text.startsWith("Good ")).toBe(true);
+  });
+});
+
+describe("proverb in the closing", () => {
+  const good = (event: string) => ({ ...line("x", "cushion", 25), event });
+  it("orders events by the approved priority", () => {
+    expect(eventTags([good("saving"), good("emergency-fund")])).toEqual(["emergency-fund", "saving"]);
+    expect(eventTags([line("a", "month", 30)])).toEqual([]);
+  });
+  it("adds one proverb with its meaning on a good day with an event, the same one all day", () => {
+    const a = briefFrame({ name: "Kalind", now: NOW, lines: [good("emergency-fund")], dayOfYear: 20 });
+    const b = briefFrame({ name: "Kalind", now: NOW, lines: [good("emergency-fund")], dayOfYear: 20 });
+    expect(a.mood).toBe("good");
+    expect(a.closing).toBe(b.closing);
+    expect(a.closing).toContain("Rome wasn't built in a day. Big things take time.");
+  });
+  it("adds none without an event, and none on a steady or heavy day", () => {
+    expect(briefFrame({ name: "K", now: NOW, lines: [], dayOfYear: 20 }).closing).not.toMatch(/Rome|Boond|penny|Slow/);
+    for (const needs of [line("rent", "needs", 60), line("bills", "needs", 90)]) {
+      const f = briefFrame({ name: "K", now: NOW, lines: [needs, good("emergency-fund")], dayOfYear: 20 });
+      expect(f.closing).not.toContain("Rome");
+    }
+  });
+  it("carries the proverb into the Telegram message", () => {
+    const f = briefFrame({ name: "K", now: NOW, lines: [good("emergency-fund")], dayOfYear: 20 });
+    expect(morningMessage(f, null, [], null, null).join("\n")).toContain("Rome wasn't built in a day");
   });
 });

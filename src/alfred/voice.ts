@@ -211,6 +211,8 @@ export interface BriefingLine {
   importance: number;
   /** Worth a message of its own in the morning: something to do now or within two days. */
   soon?: boolean;
+  /** A proverb tag when this line is good news worth a saying (see alfredVoice/proverbs.ts); never set on bad news. */
+  event?: string;
 }
 
 const rupees = (paise: number) => formatRupees(paise);
