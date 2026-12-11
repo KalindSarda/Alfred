@@ -66,6 +66,29 @@ export function formatRupeesCompact(paise: number, options: { symbol?: boolean }
   return `${sign}${symbol}${groupIndian(String(whole))}${decimals} ${unit}`;
 }
 
+function trimZeros(text: string): string {
+  return text.includes(".") ? text.replace(/\.?0+$/, "") : text;
+}
+
+/**
+ * An amount for a glance (design system, P2.1): whole rupees under ₹1,000 ("₹649"), then K with one decimal ("₹74.5K",
+ * "₹15K"), then L for lakhs with up to two decimals ("₹1.5L", "₹1.02L"), then Cr ("₹2.1Cr"). A negative gets a real minus
+ * ("−₹24.3K"). It rounds, so it is never the figure to store or to type into a box.
+ */
+export function formatGlance(paise: number): string {
+  if (!isPaise(paise)) throw new RangeError("formatGlance expects integer paise");
+  const abs = Math.abs(paise);
+  const wholeRupees = Math.round(abs / 100);
+  const sign = paise < 0 && wholeRupees > 0 ? "−" : "";
+  if (wholeRupees < 1000) return `${sign}₹${wholeRupees}`;
+  const tenthsOfK = Math.round(abs / 10_000);
+  if (tenthsOfK < 1000) return `${sign}₹${trimZeros((tenthsOfK / 10).toFixed(1))}K`;
+  const hundredthsOfL = Math.round(abs / 100_000);
+  if (hundredthsOfL < 10_000) return `${sign}₹${trimZeros((hundredthsOfL / 100).toFixed(2))}L`;
+  const hundredthsOfCr = Math.round(abs / 10_000_000);
+  return `${sign}₹${trimZeros((hundredthsOfCr / 100).toFixed(2))}Cr`;
+}
+
 /**
  * An amount as a person says it: whole rupees under ₹10,000 (₹5,331), then thousands (₹45.8K), lakhs (₹1.2L) and crores
  * (₹1.2Cr) to one decimal with a trailing .0 dropped. For sentences, where "₹73,745.14" reads like a receipt.

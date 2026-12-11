@@ -15,7 +15,7 @@ import {
 import type { Db } from "../db/client";
 import { accounts } from "../db/schema";
 import { addDays, type IstDate, parseIstDate } from "../domain/dates";
-import { formatRupees, formatRupeesBrief, formatRupeesCompact } from "../domain/money";
+import { formatGlance, formatRupees } from "../domain/money";
 import { balanceOverview } from "./accounts";
 import { listDebts } from "./debts";
 import { listGoals } from "./goals";
@@ -150,7 +150,7 @@ async function buildBriefing(db: Db, userId: string, today: IstDate, now: Date, 
       budgets: budgetOverview.items.map((b) => ({ categoryName: b.categoryName, pct: b.pct, remainingPaise: b.remainingPaise, status: b.status })),
     },
     shortDate,
-    options.money ?? (options.compact === false ? formatRupees : formatRupeesCompact),
+    options.money ?? (options.compact === false ? formatRupees : formatGlance),
   );
   const composed = composeBriefing([...all, ...(options.extra ?? [])], options.cap);
   const frame = briefFrame({ name: me.displayName, now, lines: composed.lines, dayOfYear: istParts(now).dayOfYear });
@@ -163,7 +163,7 @@ async function buildBriefing(db: Db, userId: string, today: IstDate, now: Date, 
  */
 export async function getFullBrief(db: Db, userId: string, today: IstDate, now: Date): Promise<Briefing> {
   return withReadCache(db, async () => {
-    const extra = await getInsightLines(db, userId, today, formatRupeesBrief);
-    return getBriefing(db, userId, today, now, { cap: Number.POSITIVE_INFINITY, extra, money: formatRupeesBrief });
+    const extra = await getInsightLines(db, userId, today, formatGlance);
+    return getBriefing(db, userId, today, now, { cap: Number.POSITIVE_INFINITY, extra, money: formatGlance });
   });
 }

@@ -12,6 +12,8 @@ export interface InsightFacts {
   months: { incomePaise: number; expensePaise: number }[];
   /** The categories that changed most against the same days of last month. */
   moved: { categoryId: string | null; name: string; currentPaise: number; previousPaise: number }[];
+  /** Categories tied to active recurring expense rules, skipped when suggesting what to cut. */
+  fixedCategoryIds?: ReadonlySet<string>;
   /** What must be spent in a month (essentials and instalments) and how long the bank money lasts at that. */
   runway: { months: number | null; burnPaise: number | null; liquidPaise: number; solid: boolean; basedOnDays: number };
   investmentsPaise: number;
@@ -54,6 +56,14 @@ export function monthsText(months: number): string {
   return `${years} ${years === 1 ? "year" : "years"}${rest > 0 ? ` ${rest} ${rest === 1 ? "month" : "months"}` : ""}`;
 }
 
+const FIXED_COST_NAMES = new Set(["rent", "insurance", "emi", "emis", "loan", "loans", "loan payment", "loan payments", "mortgage", "subscriptions"]);
+
+function isFixedCost(r: { categoryId: string | null; name: string }, fixedCategoryIds?: ReadonlySet<string>): boolean {
+  if (r.categoryId && fixedCategoryIds?.has(r.categoryId)) return true;
+  const key = r.name.trim().toLowerCase();
+  return FIXED_COST_NAMES.has(key) || /\b(emi|loan|rent|insurance)\b/.test(key);
+}
+
 export function buildInsightLines(facts: InsightFacts, formatDate: (date: string) => string, m: (paise: number) => string): BriefingLine[] {
   const lines: BriefingLine[] = [];
   const add = (line: BriefingLine) => lines.push(line);
@@ -89,7 +99,9 @@ export function buildInsightLines(facts: InsightFacts, formatDate: (date: string
     }
   }
 
-  const riser = [...facts.moved].filter((r) => r.currentPaise > r.previousPaise).sort((a, b) => b.currentPaise - b.previousPaise - (a.currentPaise - a.previousPaise))[0];
+  const riser = [...facts.moved]
+    .filter((r) => r.currentPaise > r.previousPaise && !isFixedCost(r, facts.fixedCategoryIds))
+    .sort((a, b) => b.currentPaise - b.previousPaise - (a.currentPaise - a.previousPaise))[0];
   if (riser) {
     const extra = riser.currentPaise - riser.previousPaise;
     if (extra >= 500_00) {

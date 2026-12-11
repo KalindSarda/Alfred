@@ -29,7 +29,7 @@ describe("the briefing and overdue loans", () => {
     const s = await setup();
     await s.api("POST", "/api/debts", { name: "Rahul", direction: "lent", amountPaise: 5_000_00, date: "2026-10-01", dueDate: "2026-10-10", accountId: s.bank.id });
     const line = (await s.line())!;
-    expect(line.text).toBe("Rahul still owes you ₹5,000, which was due 10 Oct.");
+    expect(line.text).toBe("Rahul still owes you ₹5K, which was due 10 Oct.");
     expect(line.to).toBe("/accounts?view=commitments#lent");
   });
 
@@ -37,7 +37,7 @@ describe("the briefing and overdue loans", () => {
     const s = await setup();
     await s.api("POST", "/api/debts", { name: "Asha", direction: "borrowed", amountPaise: 8_000_00, date: "2026-09-01", dueDate: "2026-09-20", accountId: s.bank.id });
     await s.api("POST", "/api/debts", { name: "Rahul", direction: "lent", amountPaise: 5_000_00, date: "2026-10-01", dueDate: "2026-10-10", accountId: s.bank.id });
-    expect((await s.line())!.text).toBe("You owe Asha ₹8,000, which was due 20 Sep. 1 more loan is overdue too.");
+    expect((await s.line())!.text).toBe("You owe Asha ₹8K, which was due 20 Sep. 1 more loan is overdue too.");
   });
 
   it("stops once it is paid", async () => {

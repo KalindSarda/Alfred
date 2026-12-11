@@ -70,9 +70,36 @@ describe("date phrases", () => {
 
   it("phrases them naturally", () => {
     expect(inDays(0)).toBe("today");
-    expect(inDays(-2)).toBe("today");
+    expect(inDays(-2)).toBe("overdue");
     expect(inDays(1)).toBe("tomorrow");
     expect(inDays(11)).toBe("in 11 days");
+  });
+
+  it("labels past, today and tomorrow loan due dates properly and formats with glance", async () => {
+    const { formatGlance } = await import("../src/domain/money");
+    const base = {
+      today: "2026-12-11",
+      periodKey: "cycle",
+      cycleStartDay: 1,
+      safeToSpendPaise: 1_02_000_00,
+      setAsidePaise: 0,
+      expensePaise: 0,
+      previousExpensePaise: 0,
+      uncategorizedCount: 0,
+      draftCount: 0,
+      cards: [],
+      budgets: [],
+      holds: [],
+      emi: { toComePaise: 0, next: null },
+      recurring: null,
+    };
+    const past = buildBriefingLines({ ...base, loans: { next: { name: "Demo Bike loan", totalPaise: 5_330_93, date: "2026-12-08", accountName: "HDFC" } } }, (d) => d, formatGlance).find((l) => l.key === "loans")?.text;
+    const todayLine = buildBriefingLines({ ...base, loans: { next: { name: "Demo Bike loan", totalPaise: 5_330_93, date: "2026-12-11", accountName: "HDFC" } } }, (d) => d, formatGlance).find((l) => l.key === "loans")?.text;
+    const tomorrow = buildBriefingLines({ ...base, loans: { next: { name: "Demo Bike loan", totalPaise: 5_330_93, date: "2026-12-12", accountName: "HDFC" } } }, (d) => d, formatGlance).find((l) => l.key === "loans")?.text;
+    expect(past).toContain("₹5.3K is due on 2026-12-08 (overdue)");
+    expect(past).not.toContain("(today)");
+    expect(todayLine).toContain("(today)");
+    expect(tomorrow).toContain("(tomorrow)");
   });
 });
 
@@ -308,8 +335,8 @@ describe("GET /api/alfred/briefing", () => {
     await api("POST", "/api/transactions", { type: "expense", amountPaise: 1_000_00, txnDate: "2026-10-20", accountId: bank.id });
     const res = (await api("GET", "/api/alfred/briefing")).json;
     const byKey = Object.fromEntries(res.lines.map((l: { key: string; text: string }) => [l.key, l.text]));
-    expect(byKey.position).toBe("₹9,000 is available to spend, as recorded.");
-    expect(byKey.spend).toContain("You have spent ₹1,000 so far this month.");
+    expect(byKey.position).toBe("₹9K is available to spend, as recorded.");
+    expect(byKey.spend).toContain("You have spent ₹1K so far this month.");
     expect(byKey.uncategorized).toBe("1 entry needs a category.");
   });
 

@@ -37,6 +37,19 @@ describe("GET /api/alfred/brief", () => {
     expect(month.lines[0].text).toContain("brought in ₹80K");
   });
 
+  it("matches Home hero glance rounding (₹1.02L) in both /api/alfred/brief and /api/alfred/briefing", async () => {
+    const { api } = await session();
+    await api("POST", "/api/accounts", { kind: "bank", name: "HDFC", openingBalancePaise: 1_02_000_00 });
+    const [brief, briefing] = await Promise.all([api("GET", "/api/alfred/brief"), api("GET", "/api/alfred/briefing")]);
+    expect(brief.status).toBe(200);
+    expect(briefing.status).toBe(200);
+    const briefPos = (brief.json.sections as Json[]).find((s) => s.key === "position")?.lines[0]?.text;
+    const homePos = (briefing.json.sections as Json[]).find((s) => s.key === "position")?.lines[0]?.text;
+    expect(briefPos).toContain("₹1.02L");
+    expect(homePos).toContain("₹1.02L");
+    expect(briefPos).toBe(homePos);
+  });
+
   it("leaves Home's briefing as it was: capped, with none of the worked-out sections", async () => {
     const { api } = await session();
     await api("POST", "/api/accounts", { kind: "bank", name: "HDFC", openingBalancePaise: 1_000_00 });

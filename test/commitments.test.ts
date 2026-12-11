@@ -156,7 +156,7 @@ describe("the briefing", () => {
     await rule(w);
     // The web shows lakhs compactly.
     const position = (await lines()).find(([k]) => k === "position");
-    expect(position![1]).toBe("₹1.28 L is free to spend until 1 Nov. You have ₹1.5 L in hand, with ₹22,000 still to leave in 1 payment.");
+    expect(position![1]).toBe("₹1.28L is free to spend until 1 Nov. You have ₹1.5L in hand, with ₹22K still to leave in 1 payment.");
   });
 });
 

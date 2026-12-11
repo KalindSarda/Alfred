@@ -176,6 +176,6 @@ describe("GET /api/alfred/briefing", () => {
   it("shows lakhs compactly on the web", async () => {
     const w = await world();
     const text = (await get(w)).lines.find((l: Json) => l.key === "position").text as string;
-    expect(text).toContain("₹1.5 L");
+    expect(text).toContain("₹1.5L");
   });
 });

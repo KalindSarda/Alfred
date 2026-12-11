@@ -44,6 +44,25 @@ describe("how the month is going", () => {
   it("stays quiet about a small rise", () => {
     expect(find("riser", { moved: [{ categoryId: "c1", name: "Dining", currentPaise: 2_300_00, previousPaise: 2_000_00 }] })).toBeUndefined();
   });
+  it("skips Rent and other fixed or recurring costs when picking the top riser", () => {
+    const withRentTop = find("riser", {
+      moved: [
+        { categoryId: "c-rent", name: "Rent", currentPaise: 22_000_00, previousPaise: 15_000_00 },
+        { categoryId: "c-dining", name: "Dining", currentPaise: 6_000_00, previousPaise: 2_000_00 },
+      ],
+    });
+    expect(withRentTop?.text).toContain("Dining is what has grown most");
+    expect(withRentTop?.text).not.toContain("Rent");
+
+    const onlyFixed = find("riser", {
+      moved: [
+        { categoryId: "c-rent", name: "Rent", currentPaise: 22_000_00, previousPaise: 15_000_00 },
+        { categoryId: "c-rec", name: "Gym", currentPaise: 5_000_00, previousPaise: 1_000_00 },
+      ],
+      fixedCategoryIds: new Set(["c-rec"]),
+    });
+    expect(onlyFixed).toBeUndefined();
+  });
 });
 
 describe("the cushion", () => {

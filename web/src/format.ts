@@ -1,32 +1,14 @@
-import { formatAmountInput, formatRupees, parsePaise } from "../../src/domain/money";
+import { formatAmountInput, formatGlance, formatRupees, parsePaise } from "../../src/domain/money";
 import { todayIst } from "../../src/domain/dates";
 
 export const rupees = (paise: number): string => formatRupees(paise);
-
-/** Trims trailing zeros after a decimal point: "74.50" to "74.5", "15.0" to "15", but "100" stays "100". */
-function trimZeros(text: string): string {
-  return text.includes(".") ? text.replace(/\.?0+$/, "") : text;
-}
 
 /**
  * An amount for a glance (design system, P2.1): whole rupees under ₹1,000 ("₹649"), then K with one decimal ("₹74.5K",
  * "₹15K"), then L for lakhs with up to two decimals ("₹1.5L", "₹1.41L"), then Cr ("₹2.1Cr"). A negative gets a real minus
  * ("−₹24.3K"). It rounds, so it is never the figure to store or to type into a box; tapping an `<Amount>` shows the exact one.
  */
-export function glance(paise: number): string {
-  if (!Number.isInteger(paise)) throw new RangeError("glance expects integer paise");
-  const abs = Math.abs(paise);
-  const wholeRupees = Math.round(abs / 100);
-  const sign = paise < 0 && wholeRupees > 0 ? "−" : "";
-  if (wholeRupees < 1000) return `${sign}₹${wholeRupees}`;
-  // Tenths of a thousand; a figure that rounds up to 100K is a lakh, one that rounds up to 100L is a crore.
-  const tenthsOfK = Math.round(abs / 10_000);
-  if (tenthsOfK < 1000) return `${sign}₹${trimZeros((tenthsOfK / 10).toFixed(1))}K`;
-  const hundredthsOfL = Math.round(abs / 100_000);
-  if (hundredthsOfL < 10_000) return `${sign}₹${trimZeros((hundredthsOfL / 100).toFixed(2))}L`;
-  const hundredthsOfCr = Math.round(abs / 10_000_000);
-  return `${sign}₹${trimZeros((hundredthsOfCr / 100).toFixed(2))}Cr`;
-}
+export const glance = formatGlance;
 
 /** The glance format under its older name; every screen that showed a compact figure now shows this one. */
 export const rupeesCompact = glance;

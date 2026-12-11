@@ -104,8 +104,8 @@ describe("putting money toward a goal", () => {
     await s.put(g.id, 5_000_00);
     const lines = (await s.api("GET", "/api/alfred/briefing")).json.lines as Json[];
     const line = lines.find((l) => l.key === "goals")!;
-    expect(line.text).toContain("₹5,000 is put toward a savings goal");
-    expect(line.text).toContain("Laptop still needs ₹15,000 by 10 Nov");
+    expect(line.text).toContain("₹5K is put toward a savings goal");
+    expect(line.text).toContain("Laptop still needs ₹15K by 10 Nov");
     expect(line.to).toBe("/plan?view=goals");
   });
 });

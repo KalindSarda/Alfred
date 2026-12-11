@@ -10,6 +10,7 @@ import { getDailySpending } from "./dashboard";
 import { listHoldings } from "./holdings";
 import { listAccountsWithFigures } from "./ledger";
 import { getMonthly } from "./monthly";
+import { listRules } from "./recurring";
 import { getRunway } from "./runway";
 import { getSettings } from "./settings";
 
@@ -27,19 +28,21 @@ const QUIET_AFTER_DAYS = 30;
  */
 export async function getInsightLines(db: Db, userId: string, today: IstDate, money: (paise: number) => string): Promise<BriefingLine[]> {
   const settings = await getSettings(db, userId);
-  const [monthly, runway, figures, commitments, holdings, daily, lastEntries] = await Promise.all([
+  const [monthly, runway, figures, commitments, holdings, daily, rules, lastEntries] = await Promise.all([
     getMonthly(db, userId, today, 4, settings.periodStartDay),
     getRunway(db, userId, today),
     listAccountsWithFigures(db, userId, today),
     getCommitments(db, userId, today),
     listHoldings(db, userId, today, "active"),
     getDailySpending(db, userId, addDays(today, -30), today),
+    listRules(db, userId, today),
     db
       .select({ accountId: transactions.accountId, last: max(transactions.txnDate) })
       .from(transactions)
       .where(and(eq(transactions.userId, userId), isNull(transactions.deletedAt), eq(transactions.status, "confirmed"), sql`${transactions.txnDate} <= ${today}`))
       .groupBy(transactions.accountId),
   ]);
+  const fixedCategoryIds = new Set(rules.filter((r) => r.status === "active" && r.type === "expense" && r.categoryId).map((r) => r.categoryId as string));
 
   const overview = balanceOverview(figures);
   const inHandPaise = overview.countedPaise - overview.blockedPaise;
@@ -64,6 +67,7 @@ export async function getInsightLines(db: Db, userId: string, today: IstDate, mo
       today,
       months: monthly.months,
       moved: monthly.moved.rows,
+      fixedCategoryIds,
       runway: { months: runway.months, burnPaise: runway.burnPaise, liquidPaise: runway.liquidPaise, solid: runway.solid, basedOnDays: runway.basedOnDays },
       investmentsPaise: holdings.holdings.reduce((sum, h) => sum + h.valuePaise, 0),
       emergency: fundPaise > 0 ? { fundPaise, targetMonths: settings.emergencyMonths } : null,
