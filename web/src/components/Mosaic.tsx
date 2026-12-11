@@ -1,4 +1,5 @@
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { spreadColors } from "../homeModel";
 import { layoutMosaic, type MosaicItem, SURFACE_HEX, type Tile, tileLabel } from "../mosaic";
 import { isDark } from "../theme";
 
@@ -47,9 +48,8 @@ export function Mosaic({
   const here = path.length > 0 ? ((path[path.length - 1] as MosaicItem).children ?? []) : items;
   const shown = useMemo<MosaicItem[]>(() => {
     if (path.length === 0) return [...here];
-    const parent = path[path.length - 1] as MosaicItem;
-    // Tiles inside a tile keep their own colours.
-    return [...here].sort((a, b) => b.paise - a.paise);
+    // Tiles inside a drill-in keep their own colours, spread so none repeat in that view.
+    return spreadColors([...here].sort((a, b) => b.paise - a.paise).map((i) => ({ ...i })));
   }, [here, path]);
   const tiles = useMemo(() => layoutMosaic(shown, width, height, { surfaceHex: dark ? SURFACE_HEX.dark : SURFACE_HEX.light, groupTail: path.length === 0 }), [shown, width, height, dark, path.length]);
 
