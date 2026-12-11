@@ -46,7 +46,7 @@ export const priceRoutes = new Hono<AppEnv>()
   /** Matches for a name, for the person to confirm. */
   .get("/suggest", async (c) => {
     const { q, kind } = parseQuery(c, SuggestQuery);
-    return c.json({ items: await viaFeed(() => suggestMatches(c.var.priceFetch, kind, q)) });
+    return c.json({ items: await viaFeed(() => suggestMatches(c.var.priceFetch, kind, q, requestToday(c.var.auth))) });
   })
   .put("/links/:holdingId", async (c) => c.json(await viaFeed(async () => linkPrice(c.var.auth.db, c.var.userId, c.req.param("holdingId"), await parseJson(c, LinkPrice), requestToday(c.var.auth), c.var.priceFetch))))
   .delete("/links/:holdingId", async (c) => {

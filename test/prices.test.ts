@@ -415,4 +415,24 @@ describe("the price routes", () => {
     expect(body.priceLinks).toEqual([expect.objectContaining({ code: "TATAPOWER.NS" })]);
     expect(JSON.stringify(body.priceLinks)).not.toContain("userId");
   });
+
+  it("fetches and parses the AMFI NAV file at most once per IST day across repeated fund searches", async () => {
+    let calls = 0;
+    const baseFetch = fakeFetch({ NAVAll: AMFI_TEXT });
+    const spyFetch: FetchFn = async (input, init) => {
+      calls += 1;
+      return baseFetch(input, init);
+    };
+
+    const a = await suggestMatches(spyFetch, "fund", "parag parikh", TODAY);
+    const b = await suggestMatches(spyFetch, "fund", "flexi", TODAY);
+    const c = await suggestMatches(spyFetch, "fund", "direct", TODAY);
+    expect(a.length).toBeGreaterThan(0);
+    expect(b.length).toBeGreaterThan(0);
+    expect(c.length).toBeGreaterThan(0);
+    expect(calls).toBe(1);
+
+    await suggestMatches(spyFetch, "fund", "parag", "2026-11-27");
+    expect(calls).toBe(2);
+  });
 });

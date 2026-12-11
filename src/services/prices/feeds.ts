@@ -1,4 +1,4 @@
-import { type IstDate, toIstDate } from "../../domain/dates";
+import { type IstDate, toIstDate, todayIst } from "../../domain/dates";
 
 /**
  * The places prices come from, one small adapter each, so a source that changes or goes away is swapped in one place:
@@ -135,10 +135,48 @@ export function parseAmfi(text: string): AmfiScheme[] {
   return out;
 }
 
-export async function amfiSchemes(fetchFn: FetchFn): Promise<AmfiScheme[]> {
+const amfiMemo = new WeakMap<FetchFn, Map<IstDate, Promise<AmfiScheme[]>>>();
+
+async function fetchAndParseAmfi(fetchFn: FetchFn): Promise<AmfiScheme[]> {
   const schemes = parseAmfi(await getText(fetchFn, AMFI_URL));
   if (schemes.length < 100) throw new FeedError("AMFI's file looked wrong, so none of it was used");
   return schemes;
+}
+
+/**
+ * Daily AMFI scheme list: fetched and parsed at most once per IST day per `fetchFn` (in-isolate memo + Cloudflare
+ * Cache API for production `fetch`), so neither fund search nor price refresh re-parses the 16k-line file.
+ */
+export async function amfiSchemes(fetchFn: FetchFn, today: IstDate = todayIst()): Promise<AmfiScheme[]> {
+  let byDay = amfiMemo.get(fetchFn);
+  if (!byDay) {
+    byDay = new Map();
+    amfiMemo.set(fetchFn, byDay);
+  }
+  const existing = byDay.get(today);
+  if (existing) return existing;
+
+  const task = (async () => {
+    const cache = fetchFn === globalThis.fetch && typeof caches !== "undefined" ? caches.default : null;
+    const cacheKey = `https://amfi-cache.internal/v1/schemes?day=${today}`;
+    if (cache) {
+      const hit = await cache.match(cacheKey);
+      if (hit) return (await hit.json()) as AmfiScheme[];
+    }
+    const schemes = await fetchAndParseAmfi(fetchFn);
+    if (cache) {
+      await cache.put(cacheKey, new Response(JSON.stringify(schemes), { headers: { "content-type": "application/json", "cache-control": "public, max-age=86400" } }));
+    }
+    return schemes;
+  })();
+
+  byDay.set(today, task);
+  try {
+    return await task;
+  } catch (err) {
+    byDay.delete(today);
+    throw err;
+  }
 }
 
 /** Schemes whose names hold every word asked for, the Direct Growth plan first (what most people hold), then the shortest name. */
