@@ -10,9 +10,9 @@ import { useToast } from "./toast";
 import { Amount, Card, Sheet, Spinner } from "./ui";
 
 const BAND_FILL = {
-  needs: "bg-d-blue text-d-blue-ink",
-  wants: "bg-d-purple text-d-purple-ink",
-  saved: "bg-d-green text-d-green-ink",
+  needs: "bg-[var(--tile-teal)] text-[var(--tile-teal-ink)]",
+  wants: "bg-[var(--tile-purple)] text-[var(--tile-purple-ink)]",
+  saved: "bg-[var(--tile-mint)] text-[var(--tile-mint-ink)]",
 } as const;
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
@@ -224,7 +224,7 @@ export function FoundationsCard() {
                     </p>
                   )}
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-sunk">
-                    <div className={`h-full rounded-full ${show.tick ? "bg-good-fill" : show.focus ? "bg-wants-fill" : "bg-accent-fill"}`} style={{ width: `${show.fillPct}%` }} />
+                    <div className={`h-full rounded-full ${show.tick ? "bg-good-fill" : show.focus ? "bg-wants-fill" : "bg-[var(--tile-teal)]"}`} style={{ width: `${show.fillPct}%` }} />
                   </div>
                 </button>
               );
@@ -244,7 +244,7 @@ export function FoundationsCard() {
                   <span className="font-display text-2xl font-extrabold text-ink">{show.tick ? "100%" : show.text}</span>
                 </div>
                 <div className="h-2.5 w-full overflow-hidden rounded-full bg-sunk">
-                  <div className={`h-full rounded-full ${show.tick ? "bg-good-fill" : show.focus ? "bg-wants-fill" : "bg-accent-fill"}`} style={{ width: `${show.fillPct}%` }} />
+                  <div className={`h-full rounded-full ${show.tick ? "bg-good-fill" : show.focus ? "bg-wants-fill" : "bg-[var(--tile-teal)]"}`} style={{ width: `${show.fillPct}%` }} />
                 </div>
                 <p className="text-sm text-ink">{openRow.detail}</p>
                 <dl className="divide-y divide-line rounded-xl bg-chip px-3 text-sm">
@@ -328,7 +328,7 @@ export function EmergencyFundCard() {
                 </span>
               </div>
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-sunk">
-                <div className="h-full rounded-full bg-accent-fill" style={{ width: `${Math.min(100, Math.max(0, lifePct))}%` }} />
+                <div className="h-full rounded-full bg-[var(--tile-teal)]" style={{ width: `${Math.min(100, Math.max(0, lifePct))}%` }} />
               </div>
             </div>
 
