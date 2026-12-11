@@ -1,3 +1,4 @@
+import { pickProverb } from "../domain/alfredVoice/proverbs";
 import { type BriefingLine, dayPart } from "./voice";
 
 /**
@@ -32,6 +33,7 @@ const OPENING = {
 const GOOD_MOOD = ["A calm one, actually.", "Nothing needs you today, which is how I like it.", "Quiet, in the best way."];
 const STEADY_MOOD = ["Nothing alarming, but there is a little to tidy.", "A few things for your attention, none of them urgent.", "All in hand, with one or two things to see to."];
 
+const GOOD_CLOSE_PLAIN = ["Go and enjoy your chai.", "That is everything. Have a good day."];
 const GOOD_CLOSE = ["Go and enjoy your chai.", "That is everything. Have a good day.", "Chalo, off you go."];
 const STEADY_CLOSE = ["Shall I remind you again this evening?", "That is the lot. I will keep watch.", "Say the word and I will take care of the rest."];
 const HEAVY_CLOSE = [
@@ -39,6 +41,20 @@ const HEAVY_CLOSE = [
   "You are covered. Shall we go through it together when you are ready?",
   "It is manageable, and I will keep watching it. Tell me where you would like to start.",
 ];
+
+/**
+ * Which good-news event wins when more than one is on the page (Kalind, 2026-12-11): a reached goal, then the emergency
+ * fund, then extra income, then a goal back on track, then streaks and the rest. Only events the briefing can detect today
+ * are listed; the others in the approved table (goal reached, extra income, no-spend and logging streaks, bills, cashback)
+ * have no signal in the briefing's lines yet and are left out rather than guessed.
+ */
+export const EVENT_PRIORITY = ["goal-reached", "emergency-fund", "extra-income", "goal-back-on-track", "streak", "saving"] as const;
+
+/** The good-news tags in the lines, best first. */
+export function eventTags(lines: readonly BriefingLine[]): string[] {
+  const found = new Set(lines.flatMap((l) => (l.event ? [l.event] : [])));
+  return [...EVENT_PRIORITY.filter((t) => found.has(t)), ...[...found].filter((t) => !(EVENT_PRIORITY as readonly string[]).includes(t))];
+}
 
 export interface BriefFrame {
   mood: Mood;
@@ -66,7 +82,11 @@ export function briefFrame(input: { name: string; now: Date; lines: readonly Bri
       : mood === "steady"
         ? pick(STEADY_MOOD, day)
         : `${COUNT_WORD[Math.min(needs, 5)] ?? "Several"} ${needs === 1 ? "thing needs" : "things need"} you today, and I would rather you heard ${needs === 1 ? "it" : "them"} from me.`;
-  const closing = pick(mood === "good" ? GOOD_CLOSE : mood === "steady" ? STEADY_CLOSE : HEAVY_CLOSE, day);
+  // A proverb only on a good day, one at most, never heavy. The plain closings are used so the day has one Hindi touch, not two.
+  const proverb = mood === "good" ? pickProverb({ eventTags: eventTags(input.lines), badNews: false, seed: day }) : null;
+  const closing = proverb
+    ? `${pick(GOOD_CLOSE_PLAIN, day)} ${proverb.text}. ${proverb.meaning}.`
+    : pick(mood === "good" ? GOOD_CLOSE : mood === "steady" ? STEADY_CLOSE : HEAVY_CLOSE, day);
   return { mood, opening, moodLine, closing };
 }
 
