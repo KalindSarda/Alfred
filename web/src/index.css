@@ -296,10 +296,21 @@ body {
   font-variant-numeric: tabular-nums;
   transition: filter 180ms ease;
 }
+/* Hidden: the digits are not drawn at all and a soft pill of the same ink stands where they were, so nothing can be read
+   back from a blur or a screenshot, and it looks the same on a tile, a row and a dark theme. The text keeps its width, so
+   nothing shifts when the eye is toggled. */
 :root[data-hide-amounts="true"] .amt {
-  filter: blur(13px);
-  opacity: 0.75;
+  -webkit-text-fill-color: transparent;
+  background: color-mix(in oklab, currentColor 30%, transparent);
+  border-radius: 0.4em;
   user-select: none;
+}
+/* A browser that cannot do the above still gets the old blur rather than showing the amount. */
+@supports not (-webkit-text-fill-color: transparent) {
+  :root[data-hide-amounts="true"] .amt {
+    filter: blur(13px);
+    opacity: 0.75;
+  }
 }
 
 /* Reduced motion: nothing moves for decoration (design system section 4). */
